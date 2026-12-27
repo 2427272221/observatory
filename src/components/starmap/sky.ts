@@ -1,0 +1,241 @@
+import {valleyView,fogTop} from './landscape';
+import {patterns} from './catalog';
+import {engrave,hoops,lathe,pose,ringFragment,ringVertex} from './engraving';
+import {crossing,smooth,track,type Frame} from './math';
+import {dust,dustFragment,dustVertex,makeLights,spriteFragment,spriteVertex} from './stars';
+
+const plane=`#version 300 es
+out vec2 uv;
+void main(){
+  vec2 a=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+  gl_Position=vec4(a*2.-1.,0.,1.);
+  uv=vec2(a.x,1.-a.y);
+}`;
+const backdrop=`#version 300 es
+precision mediump float;
+in vec2 uv;
+uniform vec4 pan,light;
+uniform sampler2D river;
+out vec4 frag;
+void main(){
+  vec2 p=uv-.5;
+  vec3 stars=texture(river,p*pan.xy+.5+pan.zw).rgb;
+  vec3 c=mix(vec3(.007,.014,.04),stars*vec3(.69,.75,.91)+vec3(.003,.009,.029),light.x);
+  float vignette=max(0.,1.-1.73*dot(p,p));
+  c*=.67+.36*vignette;
+  c+=vec3(.071,.112,.206)*uv.y*uv.y*light.x;
+  c+=vec3(.91,.57,.24)*light.y*(.135+.42*vignette);
+  c+=vec3(.69,.54,.36)*light.z*vignette*vignette;
+  frag=vec4(c,1.);
+}`;
+
+// 每层只访问落在其投影范围内的山脊与雾纹。雾在中景背后流动，山前不做整屏泛白。
+const mountainFS=`#version 300 es
+precision highp float;
+in vec2 uv;
+uniform sampler2D farView,skyline,crag,slope,pines,mist;
+uniform vec4 layers[5],breeze[4];
+uniform float weight;
+out vec4 frag;
+vec2 localUV(int i){
+  vec4 p=layers[i];
+  return (uv-vec2(.5,.42)-p.xy)*p.zw+vec2(.5,.42);
+}
+vec3 mountain(vec3 col,sampler2D art,vec2 q,vec3 wash){
+  if(q.y<.2)return col;
+  // 保留轮廓与松枝，只取少量明暗作皴纹，逐层由远青过渡到近墨。
+  vec4 ridge=texture(art,vec2(q.x,(q.y-.2)*1.25));
+  float grain=min(.54,dot(ridge.rgb,vec3(.24,.66,.10)));
+  vec3 ink=wash*(1.-.48*smoothstep(.32,1.,q.y))+vec3(.16,.18,.21)*grain;
+  return mix(col,ink,ridge.a);
+}
+vec3 foggy(vec3 col,int i,vec2 q){
+  vec4 wind=breeze[i];
+  vec2 p=vec2((q.x+.08-wind.x)/1.16,(q.y-wind.y)/.29);
+  if(p.y<=0.||p.y>=1.)return col;
+  vec4 haze=texture(mist,p);
+  return mix(col,vec3(.39,.47,.57),haze.a*wind.z);
+}
+void main(){
+  float y=uv.y;
+  vec3 col=mix(vec3(.021,.049,.108),vec3(.19,.305,.414),smoothstep(.04,.45,y));
+  col+=vec3(.19,.105,.032)*exp(-pow(abs(y-.468)*9.,2.));
+  vec2 p=localUV(0);
+  col=foggy(mountain(col,farView,p,vec3(.105,.166,.236)),0,p);
+  p=localUV(1);
+  col=foggy(mountain(col,skyline,p,vec3(.064,.108,.173)),1,p);
+  p=localUV(2);
+  col=foggy(mountain(col,crag,p,vec3(.032,.064,.122)),2,p);
+  p=localUV(3);
+  col=foggy(mountain(col,slope,p,vec3(.017,.036,.081)),3,p);
+  col=mountain(col,pines,localUV(4),vec3(.009,.018,.044));
+  float edge=1.-.7*dot(uv-.5,uv-.5);
+  frag=vec4(col*edge,weight*smoothstep(.01,.316,y));
+}`;
+
+export async function createSky(canvas:HTMLCanvasElement,first:Frame){
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance',depth:true,stencil:false});
+  if(!gl)throw Error('WebGL2 unavailable');
+  const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:import.meta.env.BASE_URL+'/';
+  const image=new Image();
+  image.src=base+'art/river.webp';
+  const texture=(source:TexImageSource,unit:number)=>{
+    const handle=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.bindTexture(gl.TEXTURE_2D,handle);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,unit===1?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+    if(unit===1)gl.generateMipmap(gl.TEXTURE_2D);
+    return handle;
+  };
+  function pipeline(g:WebGL2RenderingContext,vs:string,fs:string){
+    const program=g.createProgram()!;
+    for(const [type,source] of [[g.VERTEX_SHADER,vs],[g.FRAGMENT_SHADER,fs]] as const){
+      const shader=g.createShader(type)!;
+      g.shaderSource(shader,source);g.compileShader(shader);g.attachShader(program,shader);g.deleteShader(shader);
+    }
+    g.linkProgram(program);
+    const vao=g.createVertexArray();
+    g.bindVertexArray(vao);
+    const buffers=(array:Float32Array,sizes:number[],instanced:boolean,dynamic=false)=>{
+      const buffer=g.createBuffer();
+      g.bindBuffer(g.ARRAY_BUFFER,buffer);
+      g.bufferData(g.ARRAY_BUFFER,array,dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW);
+      const stride=sizes.reduce((s,n)=>s+4*n,0);
+      let offset=0;
+      sizes.forEach((size,i)=>{
+        g.enableVertexAttribArray(i);
+        g.vertexAttribPointer(i,size,g.FLOAT,false,stride,offset);
+        if(instanced)g.vertexAttribDivisor(i,1);
+        offset+=4*size;
+      });
+      return buffer;
+    };
+    const keys:Record<string,WebGLUniformLocation>={};
+    function ready(){
+      if(!g.getProgramParameter(program,g.LINK_STATUS)){
+        throw Error([g.getProgramInfoLog(program),...g.getAttachedShaders(program)!.map(s=>g.getShaderInfoLog(s))].join('\n'));
+      }
+      for(let i=0;i<g.getProgramParameter(program,g.ACTIVE_UNIFORMS);i++){
+        const name=g.getActiveUniform(program,i)!.name;
+        keys[name]=g.getUniformLocation(program,name)!;
+      }
+    }
+    function use(){g.useProgram(program);g.bindVertexArray(vao);return keys}
+    return {buffers,ready,use};
+  }
+  const hills=pipeline(gl,plane,mountainFS);
+  const mist=new Image();
+  mist.src=base+'art/mist.webp';
+  const ranges=[...document.querySelectorAll<HTMLImageElement>('.range img'),mist];
+  const pixels=Promise.all([image,...ranges].map(source=>source.decode()));
+  const sky=pipeline(gl,plane,backdrop);
+  const ring=pipeline(gl,ringVertex,ringFragment);
+  const mesh=lathe();
+  ring.buffers(mesh.vertices,[2,4],false);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
+  const cloud=pipeline(gl,dustVertex,dustFragment);
+  const pts=dust();
+  cloud.buffers(pts,[3,3],true);
+  const sprite=pipeline(gl,spriteVertex,spriteFragment);
+  const lights=makeLights();
+  const live=sprite.buffers(new Float32Array(12288),[3,3,3,3],true,true);
+  let sector=Math.floor(first.longitude/15);
+  let glyphs=texture(engrave(sector),1);
+  await pixels;
+  texture(image,0);
+  for(const pipe of [sky,ring,cloud,sprite,hills])pipe.ready();
+  const mountains=hills.use();
+  ranges.forEach((source,i)=>{
+    texture(source,i+2);
+    gl.uniform1i(mountains[['farView','skyline','crag','slope','pines','mist'][i]],i+2);
+  });
+  const offsets=new Float32Array(20),wind=new Float32Array(16);
+  function valley(f:Frame,weight:number){
+    if(!gl)return;
+    const width=f.w/f.h<=1.2?1.32:1.2;
+    for(let i=0;i<5;i++){
+      const v=valleyView(f,i);
+      offsets.set([v.x,v.y,1/(v.scale*width),1/v.scale],i*4);
+      if(i<4)wind.set([v.wind/width,v.lift+fogTop[i],[.72,.84,.78,.57][i],0],i*4);
+    }
+    gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    const keys=hills.use();
+    gl.uniform4fv(keys['layers[0]'],offsets);gl.uniform4fv(keys['breeze[0]'],wind);
+    gl.uniform1f(keys.weight,weight);gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  gl.uniform1i(ring.use().script,1);
+  let primed=false;
+  const prior=[0,0,0];
+  let width=0,height=0;
+  return (f:Frame)=>{
+    const {w,h,intro:t,view,eye,travel}=f;
+    if(width!==w||height!==h){
+      width=w;height=h;
+      const ratio=Math.min(devicePixelRatio,1.64,Math.sqrt(1320000/(w*h)));
+      canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+      gl.viewport(0,0,canvas.width,canvas.height);
+    }
+    if(sector!==Math.floor(f.longitude/15)){
+      sector=Math.floor(f.longitude/15);
+      gl.deleteTexture(glyphs);glyphs=texture(engrave(sector),1);
+    }
+    const dx=2/w,dy=2/h;
+    const fly=t<6.35,glow=Math.max(0,...f.glow);
+    const step=fly?track(t+.024):eye.map((v,i)=>(v-prior[i])*.64);
+    if(fly)for(let k=0;k<3;k++)step[k]-=eye[k];
+    prior.splice(0,3,...eye);
+    const flash=crossing.reduce((s,c)=>s+Math.exp(-(((t-c-.14)/.16)**2))*.33+
+      Math.exp(-(((t-c-.72)/.14)**2))*.13,0);
+    const lens=(u:Record<string,WebGLUniformLocation>)=>{
+      gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.view,false,view);
+      gl.uniform4f(u.lens,dx*f.focal,dy*f.focal,f.cx*dx-1,1-f.cy*dy);
+    };
+    gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);
+    const bg=sky.use();
+    const scale=.845+.08*smooth(0,6,t)-.1*travel;
+    gl.uniform4f(bg.pan,scale*Math.min(1,w/h*.6),scale*Math.min(1,h/w/.6),
+      Math.sin(f.yaw)*.035+.00063*eye[0]+f.driftX*.005,.028*f.pitch-.00038*eye[1]+.005*f.driftY);
+    gl.uniform4f(bg.light,smooth(.02,3.05,t)*(1-.26*glow),flash,f.warp*.75,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    if(f.world===1){valley(f,1);return}
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.DEPTH_TEST);
+    const band=ring.use();lens(band);
+    gl.uniform3fv(band['captions[0]'],f.captions);
+    gl.uniform4f(band.captionBox,w/canvas.width,h/canvas.height,...f.captionHalf);
+    gl.uniform1f(band.viewportHeight,h);
+    gl.uniform1f(band.lodgeLight,f.lodges);
+    const fade=(1-.64*glow)*(1-smooth(.06,.58,travel));
+    for(const [i,m] of hoops.entries()){
+      const p=pose(f,i);
+      if(p.reveal*fade<.002)continue;
+      gl.uniform4f(band.tilt,p.x,p.y,p.c,p.s);
+      gl.uniform4f(band.shape,m.r,m.w/2,m.h/2,p.gap);
+      gl.uniform3f(band.axis,p.z,p.spin,i);
+      gl.uniform4f(band.tone,p.reveal,p.pulse,f.time*.54+i,fade);
+      gl.drawElements(gl.TRIANGLES,mesh.indices.length,gl.UNSIGNED_SHORT,0);
+    }
+    gl.depthMask(false);
+    gl.blendFunc(gl.ONE,gl.ONE);
+    const motes=cloud.use();lens(motes);
+    gl.uniform2f(motes.px,dx,dy);
+    gl.uniform3fv(motes.stepEye,step.slice(0,3));
+    gl.uniform1f(motes.destination,t<5.9?0:f.destination);
+    gl.uniform4f(motes.clock,t+f.time,t,f.warp,travel);
+    gl.uniform4f(motes.weights,smooth(.13,2.9,t)*(1-.52*glow)*(1-f.world),smooth(.12,.85,t)*(1-smooth(4.1,5.9,t)),
+      Math.max(smooth(.09,.77,t)*(1-smooth(2.7,4,t)),smooth(.31,.74,travel)*(1-f.world)),f.mobile?.8:1);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,pts.length/6);
+    const geometry=lights(f);
+    const s=sprite.use();
+    gl.uniform2f(s.px,dx,-dy);
+    gl.bindBuffer(gl.ARRAY_BUFFER,live);gl.bufferSubData(gl.ARRAY_BUFFER,0,geometry);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,geometry.length/12);
+    if((f.world>0&&patterns[f.destination]?.id==='visual')||!primed){valley(f,f.world);primed=true}
+  };
+}

@@ -1,0 +1,55 @@
+import {smooth,type Frame} from './math';
+import {patterns} from './catalog';
+
+const element=(id:string)=>document.getElementById(id)!;
+function move(el:HTMLElement,x:number,y:number,s=1){
+  el.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) scale('+s.toFixed(5)+')';
+}
+
+// 山谷摄像机。GPU、作品题签和降级画面共享投影，避免灯位浮离山脊。
+export const depths=[12,7.6,5.2,3.8,2.7];
+export const fogTop=[.32,.42,.54,.66];
+export function valleyView(f:Frame,i:number){
+  const k=f.world,t=f.time;
+  const approach=.63*(1-k)+.062*Math.cos(t*.26);
+  const sx=.34*Math.sin(t*.32)+.6*(f.driftX+Math.sin(f.yaw)*.62);
+  const sy=f.driftY+Math.sin(f.pitch)*.82;
+  const z=depths[i];
+  const scale=Math.max(.88,z/(z+approach));
+  return {x:-.13*sx/z,y:(.055*sy+.07*(1-k))/z,scale,
+    wind:.086*Math.sin(t*(.112+i*.03)+i*1.2),lift:5*Math.cos(t*.49+i)/f.h};
+}
+
+export function landscape(){
+  const peaks=element('peaks'),ridge=element('ridge'),valley=element('valley'),horizon=element('horizon');
+  const terrace=element('terrace'),moon=element('luna'),world=element('mountains');
+  const ranges=Array.from(document.querySelectorAll<HTMLElement>('.range'));
+  const fog=Array.from(document.querySelectorAll<HTMLElement>('.fog'));
+  return (f:Frame)=>{
+    const {w,h,time:t}=f;
+    const k=patterns[f.destination]?.id==='visual'?f.world:0;
+    const x=f.driftX+Math.sin(f.yaw)*.62,y=f.driftY+Math.sin(f.pitch)*.82;
+    const arrival=1-smooth(4.07,6.76,f.intro);
+    const wind=Math.sin(t*.19);
+    const final=1-smooth(.12,.65,f.travel);
+    terrace.style.opacity=String(Math.max(.004,(1-arrival)*final));
+    if(arrival!==1&&final>0){
+      const sweep=(arrival+f.travel)*h;
+      move(peaks,-x*4,3*y+.054*sweep,1+arrival*.073+.08*f.travel);
+      move(ridge,-x*Math.min(w*.027,26),y*8+.133*sweep,1+arrival*.16+f.travel*.21);
+      move(horizon,-x*7-wind*.023*w,4*y+3*Math.sin(t*.28)+.025*sweep);
+      move(valley,-x*13+w*.036*Math.sin(t*.23+.7),6*y+4*wind+.068*sweep);
+    }
+    const rise=smooth(5.45,7.33,f.intro);
+    moon.style.opacity=String(Math.max(.004,rise*(final+k)));
+    move(moon,3*x-k*w*.1,(1-rise)*76+3*y-k*h*.052,1+.25*k);
+    world.style.opacity=String(k);
+    if(k===0)return;
+    // 从谷口向内推进。透视平面按各自视距投影，灯火题签和山脊处于同一深度。
+    for(let i=0;i<ranges.length;i++){
+      const view=valleyView(f,i);
+      move(ranges[i],w*view.x,h*view.y,view.scale);
+      if(i<fog.length)move(fog[i],w*view.wind,h*view.lift);
+    }
+  };
+}

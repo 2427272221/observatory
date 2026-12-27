@@ -1,0 +1,258 @@
+@font-face{font-family:Atlas;src:url(/fonts/Atlas.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Brush;src:url(/fonts/Brush.woff2) format("woff2");font-display:swap}
+:root{
+  color-scheme:dark;--paper:#f2efe6;--gold:#e4c88b;--gilt:#c9a227;--seal:#c73e2c;
+  --serif:Atlas,"Songti SC","STSong","SimSun",serif;
+  --brush:Brush,"Kaiti SC","KaiTi",var(--serif);
+  --mono:"SFMono-Regular",Consolas,monospace;
+  --side:max(env(safe-area-inset-left),3.6vw);--edge:clamp(22px,4.5vh,64px);
+  background:#020408;color:var(--paper);font:16px var(--serif)
+}
+*{box-sizing:border-box}
+body,h1,h2,p,figure,ul{margin:0}
+body{overflow-x:clip}
+html{scrollbar-width:none}
+html:has(#directory[open]){overflow:hidden}
+button{background:none;border:none;padding:0;color:inherit;font:inherit;cursor:pointer;letter-spacing:.14em;display:inline-flex;align-items:center;justify-content:center;gap:.65em;min-height:44px;transition:color .2s}
+button:hover,button:focus-visible{color:#ffdc92}
+:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stage{position:relative;isolation:isolate;width:100%;height:100vh;height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.skip-journal{position:fixed;top:-6rem;left:1rem;z-index:5;color:var(--paper);background:#071326;padding:12px}
+.skip-journal:focus{top:1rem}
+.frame:not([inert]) a{pointer-events:auto;color:inherit;text-decoration:none}
+#field,.frame,#river,#sky,#chart,#shade,#labels{position:absolute;inset:0;width:100%;height:100%}
+#field{overflow:hidden;cursor:grab}
+#stage[data-mode=opening] #field{cursor:default}
+#field.dragging{cursor:grabbing}
+#field.target{cursor:pointer}
+#river{background:linear-gradient(#030b21a8,#0816328f),url(/art/river.webp) center/cover;opacity:0}
+#terrace{position:absolute;bottom:-12px;width:106%;left:-3%;height:clamp(180px,31vh,30vw);opacity:0;pointer-events:none;transform-origin:50% 100%}
+#peaks,#ridge,#ridge img{position:absolute;width:100%;height:100%;bottom:0;left:0}
+#ridge,#peaks,.cloud{transform-origin:50% 100%;will-change:transform}
+.cloud{position:absolute;width:123%;height:88%;bottom:28%;left:-12%;background:url(/art/mist.webp) center/100% 100%;opacity:.32}
+#valley{bottom:11%;height:68%;opacity:.38}
+.pavilion{position:absolute;left:85.2%;bottom:34%;transform:translateX(-50%);width:clamp(82px,8.7vw,16vh);filter:drop-shadow(0 0 16px #ffc5841c)}
+#shade{background:linear-gradient(0deg,#020612a1,transparent 14%,transparent 83%,#01041150),radial-gradient(ellipse at center,transparent 46%,#02061566 100%);pointer-events:none}
+#seed{position:absolute;top:50%;left:50%;width:10px;height:10px;border-radius:50%;background:#ffffed;transform:translate(-50%,-50%);box-shadow:0 0 7px 3px #fff1b4,0 0 22px 7px #e0a043,0 0 80px 30px #efa74450;animation:breathe 2s infinite alternate ease-in-out;pointer-events:none}
+#seed:before,#seed:after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:128px;height:2px;background:linear-gradient(90deg,transparent,#fff5d4,transparent)}
+#seed:after{transform:translate(-50%,-50%) rotate(90deg);width:156px}
+@keyframes breathe{to{opacity:.78;filter:brightness(1.4);scale:1.1}}
+#signature,#skip{position:absolute;bottom:var(--edge);height:44px;display:flex;align-items:center}
+#signature{left:var(--side);font:13px var(--mono);letter-spacing:.16em}
+#skip{right:var(--side);font-size:15px;z-index:2}
+#skip svg{height:15px}
+#skip[inert],#signature{pointer-events:none}
+.frame{pointer-events:none;opacity:0;text-shadow:0 2px 8px #010715}
+.frame:not([inert]) button{pointer-events:auto}
+header,footer,.actions,.tools,.calendar,#guide,#guide span,h1,.directory-head{display:flex;align-items:center}
+header{justify-content:space-between;position:absolute;left:var(--side);right:var(--side);top:max(env(safe-area-inset-top),var(--edge));z-index:3}
+h1{font-size:clamp(22px,1.9vw,34px);letter-spacing:.22em;font-weight:400;white-space:nowrap}
+.sigil{width:1.46em;height:1.46em;margin-right:.51em;color:var(--gold)}
+h1 span{font:14px var(--mono);letter-spacing:.12em;color:#f1d8a8;border-left:1px solid #ecce8966;padding-left:1.45em;margin-left:1.15em}
+.actions{gap:1.4vw;font-size:15px}
+.icon{display:block;flex-shrink:0}
+.square,.tools button{min-width:44px;height:44px}
+.divide{display:block;width:1px;height:16px;background:#e8cf9c54}
+:root:not(:fullscreen) .i-shrink,:root:fullscreen .i-expand,#pause:not([data-paused]) .i-play,#pause[data-paused] .i-pause{display:none}
+#luna{position:absolute;top:20%;right:9.4vw;text-align:center;color:#efddb6;filter:drop-shadow(0 0 20px #c0ac7930)}
+#luna div{position:relative;width:clamp(66px,9.8vh,125px);margin:auto;border-radius:50%;box-shadow:0 0 20px #ffe6ad2e,0 0 90px 20px #ffecae12}
+#luna div:before,#luna div:after{content:"";position:absolute;inset:-11%;border-radius:50%;border:1px solid #eec88743}
+#luna div:after{inset:-21%;border-style:dotted;border-color:#eec88750;clip-path:polygon(0 0,100% 0,85% 90%,20% 72%)}
+#moon{display:block;width:100%}
+figcaption{margin-top:24px;font-size:15px;letter-spacing:.18em}
+#lit{display:block;margin-top:7px;font:11px var(--mono);letter-spacing:.15em}
+.inscription{writing-mode:vertical-rl;font:clamp(37px,min(3.9vw,6.5vh),78px)/1.3 var(--brush);letter-spacing:.13em}
+#motto,#detail{position:absolute;top:46%;left:12%;transform:translate(-50%,-50%);text-shadow:0 2px 8px #020719,0 0 24px #020715;}
+.col span{margin-top:-.1em;font-family:KaiTi,serif;font-size:.62em}
+.last{margin-top:1em;color:#f4e4bd}
+#chop{position:relative;display:block;inline-size:max-content;block-size:max-content;color:#fff2d2;background:var(--seal);box-shadow:0 0 0 2px #b23c29,0 0 14px #d96c3320;outline:1px solid #f4c293;outline-offset:-2px;letter-spacing:.04em;font:clamp(13px,1.18vw,23px)/1.44 var(--brush);padding:.23em 0;margin:.68em auto 0;border-radius:7% 4% 9% 3%;rotate:-3deg}
+#chop:before{content:"";position:absolute;inset:-3px;box-shadow:0 0 6px 1px #d7472b,0 0 15px 4px #cf3f28;opacity:var(--ink,0);transform:scale(var(--bleed,1));border-radius:8% 3% 14% 9%;pointer-events:none}
+#detail{width:22%;text-align:center}
+#detail .inscription{margin:auto;color:#ffe1a3}
+#detail-name{padding-left:.18em}
+#verse{margin-top:1.2em;color:var(--paper);font:clamp(15px,1.36vw,23px)/1.6 var(--serif)}
+#entries{padding:0;list-style:none;font-size:clamp(13px,1.04vw,17px);letter-spacing:.1em;line-height:2;color:#f3e4c5}
+#entries:not(:empty):before{content:"";width:60px;display:block;margin:20px auto 14px;height:1px;background:linear-gradient(90deg,transparent,#eec477,transparent)}
+.label{position:absolute;top:0;left:0;min-width:max(44px,1.38em);height:2.62em;will-change:transform,opacity;letter-spacing:.1em;font-size:clamp(24px,min(2.25vw,3.54vh),42px);line-height:1;white-space:nowrap}
+.label span{position:relative;isolation:isolate;width:1em;line-height:1.21;letter-spacing:0;white-space:normal;word-break:break-all;color:#fff2d5;text-shadow:0 1px 4px #020713,0 0 10px #000517}
+/* 墨底随题字走。转动时经过题字的环线隐入底色，不挪动标签。 */
+.label span:before{content:"";position:absolute;inset:-.13em -.14em;z-index:-1;background:#071126;box-shadow:0 0 .3em .08em #071126,0 0 .7em .14em #061024bd;border-radius:25% / 13%;pointer-events:none}
+.label[inert]{pointer-events:none!important}
+.label.active span{color:#ffdf99;text-shadow:0 0 .48em #eda7469c}
+.label.active span:after{content:"";position:absolute;background:#e6c58d;height:4px;width:4px;left:50%;bottom:-9px;rotate:45deg}
+.calendar,footer,.tools{position:absolute;bottom:max(env(safe-area-inset-bottom),var(--edge));height:46px}
+.calendar{left:var(--side);color:var(--gold);gap:14px}
+#term{font-size:19px;letter-spacing:.26em;color:#f7e1b8}
+#today{display:block;font:12px var(--mono);letter-spacing:.12em;margin-top:4px;color:#cfced3}
+footer{left:50%;transform:translateX(-50%);white-space:nowrap}
+#guide{gap:2vw;font-size:14px;letter-spacing:.12em;color:#e5e3dd}
+#guide span{gap:.65em}
+#guide svg{color:var(--gold);width:17px}
+#guide .touch{display:none}
+#back{font-size:16px;color:#f7e1b5;padding:0 .8em;border-bottom:1px solid #d9b47c75}
+.tools{right:var(--side);gap:2px}
+.tools .divide{margin:0 .6vw}
+.tools svg{width:20px;height:20px}
+#stage[data-mode=explore]:not([data-world]) :is(header,.calendar,footer,.tools,#luna figcaption){transition:opacity .14s}
+#stage[data-mode=explore][data-idle]:not([data-world]) :is(header,.calendar,footer,.tools,#luna figcaption){opacity:.3;transition-duration:.45s}
+#directory{color:var(--paper);background:#0a1528;border:1px solid #dabb7959;padding:clamp(20px,4vw,48px);width:min(560px,92vw);max-height:90dvh;overflow:auto;touch-action:pan-y}
+#directory::backdrop{background:#020612d1}
+.directory-head{justify-content:space-between;margin-bottom:22px;color:var(--gold)}
+h2{font-size:25px;letter-spacing:.19em;font-weight:400}
+#directory nav button{width:100%;min-height:clamp(50px,7vh,68px);border-top:1px solid #dfc38238;text-align:left;justify-content:flex-start;gap:1em}
+#directory small{font:12px var(--mono);color:var(--gold)}
+#directory strong{font:20px var(--serif);white-space:nowrap}
+#directory span,#directory p{font-size:14px;color:#c5cbda;letter-spacing:.05em}
+#directory p{text-align:center;margin-top:26px}
+#directory nav svg{margin-left:auto}
+@media(max-width:1080px){
+  .tools{gap:0}.tools button{min-width:38px}
+  #guide{font-size:13px;gap:1.4vw}
+  #luna{right:8vw}
+}
+@media(max-aspect-ratio:6/5),(max-width:760px) and (orientation:portrait){
+  :root{--side:5.8vw;--edge:3.6vh}
+  #motto,#detail{top:18%;left:var(--side);transform:translateY(-50%);width:auto}
+  .inscription{font-size:clamp(21px,3.45vh,34px);writing-mode:horizontal-tb;letter-spacing:.1em}
+  .col{display:inline}
+  .last{margin:0}
+  #chop{display:inline-block;vertical-align:middle;writing-mode:vertical-rl;margin:0 0 0 .1em;font-size:11px}
+  #detail .inscription{text-align:left;font-size:23px}
+  #verse{font-size:14px;margin:3px 0;white-space:nowrap}
+  #entries{font-size:12px;text-align:left;letter-spacing:.02em;line-height:1.55;max-width:70vw}
+  #entries:not(:empty):before{display:none}
+  #luna{top:12.8%;right:7vw}
+  #luna div{width:clamp(33px,5.8vh,60px)}
+  figcaption{margin-top:13px;font-size:12px}
+  #lit{display:none}
+  #terrace{height:24vh;width:148%;left:-42%}
+  .pavilion{width:clamp(74px,15vw,126px)}
+  footer{bottom:calc(var(--edge) + 67px)}
+  #guide{gap:5vw}
+  #guide .mouse{display:none}
+  #guide .touch{display:flex}
+  #guide svg{display:none}
+  #guide span+span:before{content:"";width:3px;height:3px;background:var(--gold);rotate:45deg;margin-left:-2.7vw;margin-right:.6vw}
+  #guide .mouse+#guide .touch:before{display:none}
+  .calendar{gap:9px}
+  .calendar svg{width:26px}
+  #term{font-size:17px}
+  #today{font-size:10px}
+  .label{font-size:clamp(22.5px,4.2vw,31.5px)}
+  .actions{gap:10px;font-size:14px}
+  .actions .icon{width:18px}
+}
+@media(max-width:580px){
+  h1{font-size:20px;letter-spacing:.13em}h1 span{font-size:11px;margin-left:10px;padding-left:10px}
+  .actions{font-size:13px;letter-spacing:.08em;gap:6px}
+  .actions .divide{display:none}
+  .actions .square{min-width:36px}
+  .actions .i-index{display:none}
+  .inscription{font-size:min(5.7vw,3.2vh);letter-spacing:.04em}
+  #directory nav button{gap:.6em}#directory span,#directory p{font-size:12px}#directory strong{font-size:17px}
+  .tools .divide{margin:0 3px}.tools button{min-width:36px}
+}
+@media(max-width:359px){.calendar svg,.actions .square{display:none}.tools button{min-width:34px}#guide{font-size:12px}}
+@media(orientation:landscape) and (max-height:600px){
+  :root{--edge:2vh;--side:3vw}
+  .inscription{font-size:6vh}.label{font-size:18px}
+  .calendar svg, #lit, #guide, .actions .divide{display:none}
+  .tools button{min-width:32px}
+  #luna{top:23%}#luna div{width:11vh}
+  h1{font-size:18px}h1 span{font-size:11px}
+  #detail .inscription{writing-mode:horizontal-tb}#verse{margin:.5em 0;font-size:12px}
+  #entries{font-size:12px}#entries:not(:empty):before{margin:7px auto}
+  .pavilion{width:74px}#terrace{height:32vh}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#replay,#pause{display:none}}
+#stage[data-world=visual] #entries{visibility:hidden;height:0}
+#stage[data-empty] #verse{letter-spacing:.26em;color:#f2deb5}
+@media(max-aspect-ratio:6/5){
+  #motto{white-space:nowrap}
+  #detail{top:18.5%}
+  #detail .inscription{margin:0}
+  #entries{display:flex;flex-wrap:wrap;column-gap:.8em}
+  #luna{right:6.8vw}
+}
+@media(max-width:450px){
+  #luna div{width:min(10vw,5.5vh)}
+  #motto .inscription,#motto{font-size:min(5.55vw,3.15vh)}
+  #guide{font-size:12px}
+}
+@media(max-aspect-ratio:6/5) and (max-height:735px){
+  :root{--edge:2vh}
+  footer{bottom:calc(var(--edge) + 51px)}
+  #guide{font-size:11px}
+  #detail{top:19%;max-width:70vw}
+  #detail .inscription{font-size:18px}
+  #verse{font-size:12px}
+  #entries{font-size:11px}
+}
+
+/* 浑天仪前后是两重实景，雾带分别夹在山脊间。 */
+#sky,#chart,#terrace,#mountains{pointer-events:none}
+#mountains{position:absolute;inset:0;z-index:-1;overflow:hidden;opacity:0;background:linear-gradient(180deg,#060f2200 5%,#18294057 17%,#394e639c 34%,#79634c99 51%,#142338 72%,#070e20)}
+.range{position:absolute;inset:0 -10%;transform-origin:50% 42%;overflow:visible}
+.range img{width:100%;height:80%;position:absolute;bottom:0;filter:brightness(.72) saturate(.54) blur(.7px)}
+.fog{position:absolute;left:-8%;width:116%;height:29%;background:url(/art/mist.webp) center/100% 100% no-repeat;opacity:.72;pointer-events:none}
+.range:nth-child(1) .fog{top:32%}
+.range:nth-child(2) .fog{top:42%;opacity:.84}
+.range:nth-child(3) .fog{top:54%;opacity:.78}
+.range:nth-child(4) .fog{top:66%;opacity:.57}
+#mountains[inert] .lantern{pointer-events:none}
+.lantern{position:absolute;width:clamp(56px,7.5vh,80px);aspect-ratio:1;transform:translate(-50%,-50%);color:#ffedc3;border-radius:50%;background:radial-gradient(#ffd383aa,transparent 66%);letter-spacing:.12em}
+.range:nth-child(2) .lantern{left:calc(38.9% + var(--dx));top:calc(39.2% + var(--dy))}
+.range:nth-child(3) .lantern{left:calc(66.6% + var(--dx));top:calc(49.8% + var(--dy))}
+.lantern:before,.lantern i,.lantern:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%}
+.lantern:before{width:112%;aspect-ratio:1;background:radial-gradient(#ffcd70ba,#ff9d363d 40%,transparent 70%)}
+.lantern i{width:33%;height:41%;background:#ffcc6e;border-block:2px solid #faad4a;box-shadow:0 0 11px 4px #ffab40ad,0 0 36px 10px #ffa03557}
+.lantern:after{width:19%;height:29%;background:#fffbea;box-shadow:0 0 6px 2px #fff4b3,0 0 9px 4px #ffda7d}
+.lantern:is(:hover,:focus-visible) i{box-shadow:0 0 15px 6px #ffc65ac9,0 0 42px 12px #ffa03580}
+.work-note{position:absolute;bottom:calc(100% + 20px);left:50%;width:max-content;max-width:65vw;transform:translateX(-50%);padding:14px 22px 15px;background:linear-gradient(105deg,#0a192ef5,#060f21f5);border-block:1px solid #efd2988c;box-shadow:0 8px 30px #01071566;visibility:hidden;opacity:0;transition:opacity .18s;pointer-events:none}
+.work-note:after{content:"";position:absolute;left:50%;top:100%;width:1px;height:24px;background:linear-gradient(#f4ddac77,#ffdc92)}
+.work-note strong{display:block;font-size:clamp(18px,1.55vw,26px);font-weight:400;letter-spacing:.16em;color:#ffdfa1}
+.work-note span{display:block;margin-top:6px;font-size:clamp(13px,1vw,16px);line-height:1.55;letter-spacing:.06em;color:#e4e8ef}
+.lantern:focus .work-note{visibility:visible;opacity:1}
+@media(hover:hover){
+  #mountains:has(.lantern:hover) .lantern:not(:hover) .work-note{visibility:hidden;opacity:0}
+  .lantern:hover .work-note{visibility:visible;opacity:1}
+}
+#stage[data-world] #guide,#stage[data-world] .tools{visibility:hidden}
+#stage[data-world] #luna figcaption{opacity:0}
+#luna,#chop,#terrace,.col,header,.calendar,footer,.tools,#signature,#skip{will-change:transform,opacity}
+#field #shade{pointer-events:none}
+.frame[inert] .label{pointer-events:none}
+
+.label{touch-action:none}
+#detail{pointer-events:none}
+#ridge .pavilion,#luna{filter:none}
+#seed{background-color:#fff8e0;z-index:1}
+#stage:not([data-ready]) #field{visibility:hidden}
+#signature{color:#efdbb8}
+@media(max-aspect-ratio:6/5){
+  #motto{writing-mode:vertical-rl;display:flex;flex-direction:column;top:max(10.5vh,65px);font-size:clamp(14px,min(4.6vw,2.34vh),24px);transform:none;letter-spacing:.07em}
+  #motto .col{display:block}
+  #motto .last{margin-top:.3em}
+  #motto #chop{display:inline-block;font-size:.53em;margin:.65em 0 0}
+  .range{left:-16%;right:-16%}
+  .work-note{padding:10px 12px;bottom:calc(100% + 10px)}
+  .work-note:after{height:14px}
+  .range:nth-child(3) .work-note{transform:translateX(-65%);top:calc(100% + 10px);bottom:auto}
+  .range:nth-child(3) .work-note:after{left:65%;top:auto;bottom:100%}
+  #stage[data-world] footer{bottom:calc(var(--edge) + 8px)}
+  #stage[data-world] .calendar{visibility:hidden}
+  #stage[data-world] #luna{top:21%}
+  #stage[data-world] #detail{top:15%}
+}
+@media(max-width:359px){
+  #motto{top:60px}
+}
+
+#stage[data-ready] #seed{opacity:.55;animation:kindle .76s ease-in-out infinite alternate}
+@keyframes kindle{from{opacity:.32;rotate:-3deg}to{opacity:.84;rotate:3deg}}
+#stage[data-renderer=webgl2] #mountains{background:none}
+#stage[data-renderer=webgl2] .range img,#stage[data-renderer=webgl2] .fog{display:none}
+.frame{contain:layout style}
+#chop:before{will-change:opacity,transform}

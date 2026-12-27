@@ -1,0 +1,30 @@
+---
+import { type Pattern } from '../starmap/catalog';
+import { type Star, position } from '../../lib/stars';
+
+interface Props { pattern: Pattern; stars: Star[]; current?: Star }
+const { pattern, stars, current } = Astro.props;
+const xs = pattern.points.map(([x]) => x);
+const ys = pattern.points.map(([,y]) => y);
+const mid = (ns: number[]) => (Math.min(...ns) + Math.max(...ns)) / 2;
+const scale = Math.min(94 / (Math.max(...xs)-Math.min(...xs)), 64 / (Math.max(...ys)-Math.min(...ys)));
+const points = pattern.points.map(([x, y,, power]) => ({
+  x: 72 + (x-mid(xs))*scale, y: 52 - (y-mid(ys))*scale, power
+}));
+const pins = stars.map(star => {
+  const { x, y } = position(star);
+  return { x: 34+76*x, y: 25+54*y, r: 1+star.data.brightness*.47, active: star.id === current?.id };
+});
+---
+<svg class="star-chart" viewBox="0 0 144 104" fill="none" aria-hidden="true">
+  <g stroke="currentColor" stroke-width=".8">
+    <circle cx="72" cy="52" r="48" opacity=".32" stroke-dasharray="1 3.19"/>
+    <path d="M4 52H29M115 52H140M72 0V7M72 97V104" opacity=".45"/>
+    {pattern.edges.map(([a,b]) => <line x1={points[a].x} y1={points[a].y} x2={points[b].x} y2={points[b].y} opacity=".7"/>)}
+  </g>
+  {points.map(p => <circle cx={p.x} cy={p.y} r={1+1.75*p.power} fill="currentColor"/>)}
+  {pins.map(p => <g transform={'translate('+p.x+' '+p.y+')'}>
+    {p.active && <circle r="9" stroke="currentColor" opacity=".75"/>}
+    <circle r={p.r} fill="#fff4cd" style="filter:drop-shadow(0 0 4px #ffbe54)"/>
+  </g>)}
+</svg>

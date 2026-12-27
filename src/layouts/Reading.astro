@@ -1,0 +1,89 @@
+---
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import StarChart from '../components/ui/StarChart.astro';
+import Icon from '../components/ui/Icon.astro';
+import { dateOf, hrefFor, patternFor, types, type Star } from '../lib/stars';
+import '../styles/reading.css';
+
+interface Props { star: Star; siblings: Star[]; previous?: Star; next?: Star }
+const { star, siblings, previous, next } = Astro.props;
+const { title, constellation, type, summary, tags, cover, visibility } = star.data;
+const pattern = patternFor(constellation);
+const pins = siblings.some(s=>s.id===star.id) ? siblings : [...siblings,star];
+const { Content } = await render(star);
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+const back = base + '#map-' + constellation;
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="theme-color" content="#071020"/>
+  <meta name="description" content={summary||title}/>
+  {visibility !== 'public' && <meta name="robots" content="noindex, nofollow"/>}
+  <title>{title} · {pattern.name} · 观星台 · pub.kk</title>
+  <link rel="icon" href={base+'seal.svg'} type="image/svg+xml"/>
+</head>
+<body>
+  <header class="masthead">
+    <a href={back} id="return"><Icon name="back"/> 回到星图</a>
+    <a class="imprint" href={base+'#journal'}>观星台 <span>pub.kk</span></a>
+  </header>
+  <main>
+    <article>
+      <header class="opening">
+        <div class="bearing">
+          <span>{pattern.name}</span>
+          <StarChart pattern={pattern} stars={pins} current={star}/>
+        </div>
+        <h1>{title}</h1>
+        <div class="meta">
+          <time datetime={dateOf(star)}>{dateOf(star).replaceAll('-','.')}</time>
+          <i></i><span>{types[type]}</span>
+        </div>
+      </header>
+      <div class="prose">
+        {cover && (typeof cover === 'string' ? <img src={cover} alt={title} /> :
+          <Image src={cover} alt={title} width={Math.min(1600,cover.width)} loading="eager"/>)}
+        <Content/>
+      </div>
+      <footer>
+        {tags.length>0 && <ul class="tags">{tags.map(tag=><li>{tag}</li>)}</ul>}
+        <nav aria-label={pattern.name+' · 同星座阅读'}>
+          {previous && <a href={hrefFor(previous)} rel="prev"><small>上一篇</small>{previous.data.title}</a>}
+          {next && <a href={hrefFor(next)} rel="next"><small>下一篇</small>{next.data.title}</a>}
+        </nav>
+        <a href={back} class="home"><Icon name="back"/> 回到星图</a>
+      </footer>
+    </article>
+  </main>
+  <dialog aria-label="图片放大预览">
+    <button type="button" aria-label="关闭图片" autofocus><Icon name="close"/></button>
+    <img alt=""/>
+  </dialog>
+  <script>
+    const viewer = document.querySelector('dialog')!;
+    const large = viewer.querySelector('img')!;
+    for (const img of document.querySelectorAll<HTMLImageElement>('.prose img')) {
+      if (img.closest('a,button')) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'zoom';
+      button.setAttribute('aria-label','放大图片 '+img.alt);
+      img.before(button);
+      button.append(img);
+      button.onclick = () => {
+        large.src = img.currentSrc || img.src;
+        large.alt = img.alt;
+        viewer.showModal();
+      };
+    }
+    viewer.onclick = () => viewer.close();
+    document.addEventListener('keydown', e=>{
+      if (e.key==='Escape' && !viewer.open && !e.defaultPrevented) document.getElementById('return')!.click();
+    });
+  </script>
+</body>
+</html>

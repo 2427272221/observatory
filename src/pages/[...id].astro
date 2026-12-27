@@ -1,0 +1,20 @@
+---
+import { getCollection } from 'astro:content';
+import Reading from '../layouts/Reading.astro';
+import { neighbours, published, type Star } from '../lib/stars';
+
+export async function getStaticPaths() {
+  const stars = await getCollection('stars', ({data}) => data.visibility !== 'private');
+  const listed = published(stars);
+  return stars.map(star => ({
+    params: { id: star.id },
+    props: {
+      star,
+      siblings: listed.filter(s => s.data.constellation === star.data.constellation),
+      ...neighbours(star, listed)
+    }
+  }));
+}
+interface Props { star: Star; siblings: Star[]; previous?: Star; next?: Star }
+---
+<Reading {...Astro.props}/>

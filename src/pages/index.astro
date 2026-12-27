@@ -1,0 +1,167 @@
+---
+import { getCollection } from 'astro:content';
+import Icon from '../components/ui/Icon.astro';
+import Pavilion from '../components/ui/Pavilion.astro';
+import Journal from '../components/Journal.astro';
+import StarChart from '../components/ui/StarChart.astro';
+import { patterns } from '../components/starmap/catalog';
+import { hrefFor, position, published } from '../lib/stars';
+import '../styles/map.css';
+import '../styles/worlds.css';
+
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+const entries = published(await getCollection('stars'));
+const visual = patterns.findIndex(p=>p.id==='visual');
+const groups = patterns.map(p => entries.filter(e=>e.data.constellation === p.id));
+const catalog = groups.map(group=>group.map(e=>({
+  title:e.data.title, href:hrefFor(e), point:position(e), brightness:e.data.brightness,
+  cover:e.data.constellation==='image' ? (typeof e.data.cover==='string'?e.data.cover:e.data.cover.src) : ''
+})));
+const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star)}));
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <meta name="theme-color" content="#070f21"/>
+  <meta name="description" content="学完，就去看世界。沿着二十八宿和二十四节气，探索 pub.kk 的个人星图，读造物、研究与生活的八个侧面。"/>
+  <title>观星台 · pub.kk 的个人星图</title>
+  <link rel="icon" href={base+'seal.svg'} type="image/svg+xml"/>
+  <link rel="preload" as="font" type="font/woff2" href={base+'fonts/Atlas.woff2'} crossorigin/>
+  <link rel="preload" as="font" type="font/woff2" href={base+'fonts/Brush.woff2'} crossorigin/>
+  <link rel="preload" as="image" href={base+'art/river.webp'}/>
+  <link rel="preload" as="image" href={base+'art/mist.webp'}/>
+</head>
+<body>
+<a class="skip-journal" href="#journal">跳至最近更新</a>
+<main id="stage" data-mode="opening" tabindex="-1">
+  <div id="field" aria-hidden="true">
+    <div id="river"></div>
+    <canvas id="sky"></canvas>
+    <div id="terrace">
+      <div id="horizon" class="cloud"></div>
+      <img id="peaks" src={base+'art/peaks.webp'} alt="" width="3000" height="780" />
+      <div id="valley" class="cloud"></div>
+      <div id="ridge">
+        <img src={base+'art/ridge.webp'} alt="" width="3000" height="780" />
+        <Pavilion/>
+      </div>
+    </div>
+    <div id="shade"></div>
+    <canvas id="chart"></canvas>
+  </div>
+  <div id="seed" aria-hidden="true"></div>
+  <span id="signature" aria-hidden="true">pub.kk</span>
+  <button id="skip">跳过 <Icon name="skip"/></button>
+  <div class="frame" id="frame" inert>
+    <header>
+      <h1>
+        <svg class="sigil" viewBox="-20 -20 40 40" aria-hidden="true" fill="none" stroke="currentColor">
+          <circle r="15"/><circle r="12.4" stroke-dasharray="1 2.24"/>
+          <path d="M0 -19Q1 -1 19 0Q1 1 0 19Q-1 1 -19 0Q-1 -1 0 -19" fill="currentColor"/>
+          <path d="M-16 9Q0 9 13 -13M-11 -11L11 11"/>
+          <circle cx="-12.5" cy="8" r="2.3" fill="currentColor"/>
+        </svg>
+        观星台<span>pub.kk</span>
+      </h1>
+      <div class="actions">
+        <button id="index" aria-haspopup="dialog"><Icon name="index"/>星图索引</button>
+        <i class="divide"></i>
+        <button id="fullscreen" class="square" aria-label="进入全屏" title="进入全屏"><Icon name="expand"/><Icon name="shrink"/></button>
+      </div>
+    </header>
+    <figure id="luna">
+      <div><canvas id="moon" width="256" height="256" aria-hidden="true"></canvas></div>
+      <figcaption><span id="phase"></span><span id="lit"></span></figcaption>
+    </figure>
+    <div class="inscription" id="motto" aria-label="学完，就去看世界。">
+      <div aria-hidden="true" class="col">学完<span>，</span></div>
+      <div aria-hidden="true" class="col last">就去看世界<span>。</span><b id="chop">观星</b></div>
+    </div>
+    <aside id="detail" hidden>
+      <div class="inscription"><div id="detail-name"></div><div id="verse"></div><img class="impression" src={base+'seal.svg'} width="20" height="20" alt=""/></div>
+      <ul id="entries"></ul>
+    </aside>
+    <nav id="labels" aria-label="八个星座">
+      {patterns.map(p=><button class="label" data-id={p.id} aria-label={p.name} aria-description={p.verse} aria-pressed="false"><span>{p.name}</span></button>)}
+    </nav>
+    <div class="calendar">
+      <svg width="36" height="36" viewBox="-20 -20 40 40" fill="none" stroke="currentColor" aria-hidden="true">
+        <circle r="8"/><circle r="16" stroke-dasharray=".65 3.54"/>
+        {Array.from({length:12},(_,i)=><path d={'M0 -10v-'+(i%3?3:9)} transform={'rotate('+30*i+')'}/>)}
+      </svg>
+      <div><span id="term"></span><time id="today"></time></div>
+    </div>
+    <footer>
+      <a id="guide" href="#journal" aria-label="向下阅读最近更新">
+        <span><Icon name="drag"/>拖动环视</span>
+        <span class="mouse"><Icon name="wheel"/>滚轮缩放</span>
+        <span class="touch">双指缩放</span>
+        <span><Icon name="star"/>点击观星</span>
+      </a>
+      <button id="back" hidden><Icon name="back"/>返回星图</button>
+    </footer>
+    <div id="micro" hidden inert>
+      <div id="artwork" aria-hidden="true"></div>
+      <nav id="pins" aria-label="内容星位"></nav>
+      <div id="sheets" hidden>
+        <button id="prev-stars" aria-label="上一组星位"><Icon name="back"/></button>
+        <span id="sheet" aria-live="polite"></span>
+        <button id="next-stars" aria-label="下一组星位"><Icon name="next"/></button>
+      </div>
+      <div id="folio" aria-hidden="true">
+        {patterns.map((p,i)=><div data-chart={p.id} hidden>
+          <StarChart pattern={p} stars={[]}/>
+          <div>星表<small>{String(i+1).padStart(2,'0')} / 08</small></div>
+        </div>)}
+      </div>
+      <div id="turn"><Icon name="drag"/>拖动旋转<span> · 方向键</span></div>
+    </div>
+    <div id="mountains" inert>
+      {Array.from({length:5},(_,k)=>(
+        <div class="range">
+          <img src={base+'art/range-'+k+'.webp'} width="1600" height="576" alt="" fetchpriority="low" />
+          {k<4&&<div class="fog"></div>}
+          {k>0&&k<3&&works[k-1]&&(
+            <a class="lantern" href={hrefFor(works[k-1])} aria-labelledby={'work-'+k} aria-describedby={'summary-'+k}
+              style={{'--dx':(works[k-1].point.x-.5)*6+'%','--dy':(works[k-1].point.y-.5)*8+'%'}}>
+              <i aria-hidden="true"></i>
+              <span class="work-note">
+                <strong id={'work-'+k}>{works[k-1].data.title}</strong>
+                <span id={'summary-'+k}>{works[k-1].data.summary}</span>
+              </span>
+            </a>
+          )}
+        </div>
+      ))}
+    </div>
+    <div class="tools" role="group" aria-label="星图控制">
+      <button id="replay" aria-label="重播开场" title="重播开场"><Icon name="replay"/></button>
+      <button id="pause" aria-label="暂停动画" title="暂停动画"><Icon name="pause"/><Icon name="play"/></button>
+      <i class="divide"></i>
+      <button id="minus" aria-label="缩小" title="缩小"><Icon name="minus"/></button>
+      <button id="home" aria-label="浑天仪归位" title="浑天仪归位"><Icon name="locate"/></button>
+      <button id="plus" aria-label="放大" title="放大"><Icon name="plus"/></button>
+    </div>
+  </div>
+  <p id="status" class="sr" role="status"></p>
+  <dialog id="directory" aria-labelledby="directory-title">
+    <div class="directory-head"><h2 id="directory-title">星图索引</h2><button id="close" class="square" aria-label="关闭索引"><Icon name="close"/></button></div>
+    <nav aria-label="选择星座">
+      {patterns.map((p,i)=><button data-target={p.id}><small>{'0'+(i+1)}</small><strong>{p.name}</strong><span>{p.verse}</span><Icon name="next"/></button>)}
+    </nav>
+    <p>方向键选星座 · 回车进入 · Esc 返回</p>
+  </dialog>
+</main>
+<noscript>
+  <style is:inline>#stage,.skip-journal,.to-map{display:none!important}</style>
+  <h1 style="padding:2rem 6%">观星台<span>pub.kk</span></h1>
+</noscript>
+<Journal stars={entries}/>
+<script id="catalog" type="application/json" set:html={JSON.stringify(catalog).replaceAll('<','\\u003c')}></script>
+<script>
+  import '../components/starmap/explore';
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+#journal{
+  --line:#d9bd822f;
+  position:relative;isolation:isolate;overflow:clip;min-height:100dvh;
+  background:linear-gradient(180deg,#040817,#09152b 37%,#071123 76%,#050c19);
+  color:var(--paper);font-family:var(--serif);
+}
+#journal:focus,#stage:focus{outline:none}
+#journal::before{
+  content:"";position:absolute;z-index:-1;inset:0 0 auto;height:365px;
+  background:linear-gradient(#040817,transparent 48%,#09152b 96%),
+    linear-gradient(90deg,#09142c40,#07112ad4 50%,#08132b44),
+    url(/art/range-2.webp) 50% 75%/100% 90% no-repeat,
+    url(/art/river.webp) center 45%/cover;
+  opacity:.64;mask-image:linear-gradient(black 72%,transparent);
+}
+.folio{width:min(1080px,88%);margin:auto;padding:clamp(44px,7vh,80px) 0 36px;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between}
+.folio a{color:inherit;text-decoration:none;transition:color .2s}
+.folio a:hover,.folio a:focus-visible{color:#ffdb95}
+.rubric,.to-map,.colophon,.colophon span,.postscripts a{display:flex;align-items:center}
+.rubric{gap:24px}
+.rubric h2{font-size:clamp(23px,2vw,31px);letter-spacing:.18em}
+.rubric::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#dcb77970,var(--line))}
+.rubric .to-map{order:2;color:#e4cfaa;gap:.65rem;min-height:44px;letter-spacing:.13em;font-size:14px}
+.to-map svg{rotate:-90deg;width:16px}
+.silent{text-align:center;padding:clamp(38px,6vh,74px) 0 clamp(60px,8vh,96px)}
+.silent svg{width:146px;color:var(--gold);filter:drop-shadow(0 0 9px #fdb45575)}
+.silent p{margin-top:14px;letter-spacing:.32em;color:#e4e2db;font-size:17px}
+.timeline,.atlas-index{list-style:none;padding:0}
+.timeline{margin:24px 0 64px}
+.timeline li{border-bottom:1px solid var(--line)}
+.timeline a{display:grid;align-items:baseline;grid-template-columns:8rem 7rem minmax(0,1fr) 22px;gap:18px;padding:28px 0;overflow-wrap:anywhere}
+.timeline time,.colophon small{font:13px/1.6 var(--mono);letter-spacing:.08em;color:#bfcbdf}
+.timeline span{color:var(--gold);font-size:14px}
+.folio h3{font-size:21px;font-weight:400;letter-spacing:.08em;margin:0}
+.timeline p,.chapter p,.postscripts a{font:16px/1.8 system-ui,sans-serif;color:#c3cede;margin-top:10px}
+.timeline svg{align-self:center}
+.atlas-index{display:grid;grid-template-columns:repeat(4,1fr);row-gap:22px;margin:36px 0 48px}
+.atlas-index a{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.3vw,24px);font-size:21px;letter-spacing:.2em;min-height:76px}
+.atlas-index li:not(:nth-child(4n+1)){border-left:1px solid var(--line)}
+.atlas-index svg{width:clamp(66px,7.5vw,105px);color:#d3bc8b;opacity:.87;transition:filter .3s,opacity .3s}
+.atlas-index a:is(:hover,:focus-visible) svg{filter:drop-shadow(0 0 7px #f6bc5a);opacity:1}
+.chapter{display:none;position:relative;margin:0 0 38px;scroll-margin-top:30px;border-block:1px solid var(--line);padding:24px 44px 24px 0}
+.chapter:target{display:block}
+.chapter a{display:block;width:fit-content;padding:10px 0;color:#f0d49c;overflow-wrap:anywhere}
+.chapter .fold{position:absolute;right:0;top:12px;padding:12px}
+.postscripts{display:grid;grid-template-columns:1fr 1fr;gap:7%;margin-bottom:38px}
+.postscripts section{border-top:1px solid var(--line);padding:24px 0;min-width:0}
+.postscripts h2{font-size:21px;letter-spacing:.1em}
+.postscripts [lang=en]{font:normal 1.12em Georgia,serif;letter-spacing:.04em}
+.postscripts h2[lang=en]{font-size:24px}
+.postscripts a{gap:12px;overflow-wrap:anywhere}
+.colophon{justify-content:space-between;border-top:1px solid var(--line);padding-top:26px;color:#dcc89e}
+.colophon span{gap:14px;letter-spacing:.25em}
+@media(max-width:760px){
+  #journal::before{background-size:auto,auto,auto 75%,cover;height:300px}
+  .rubric{gap:14px}
+  .rubric .to-map{font-size:13px;gap:6px}
+  .atlas-index{grid-template-columns:1fr 1fr;row-gap:12px;margin:24px 0 30px}
+  .atlas-index li:nth-child(odd){border:0}
+  .atlas-index a{font-size:18px;min-height:60px;gap:8px}
+  .atlas-index svg{width:clamp(58px,18vw,78px)}
+  .timeline a{grid-template-columns:auto 1fr 20px;gap:10px 15px;padding:20px 0}
+  .timeline div{grid-area:2/1/3/4}
+  .timeline time,.timeline span{font-size:12px}
+  .timeline h3{font-size:19px}
+  .timeline p{font-size:15px}
+  .postscripts{margin-bottom:20px}
+  .postscripts h2{font-size:17px}
+  .postscripts h2[lang=en]{font-size:20px}
+  .colophon small{font-size:11px}
+}

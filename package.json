@@ -1,0 +1,35 @@
+{
+  "name": "personal-star-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1",
+    "check": "astro sync && tsc --noEmit",
+    "build": "astro build",
+    "preview": "astro preview --host 127.0.0.1",
+    "new": "node scripts/new-content.mjs",
+    "verify": "node scripts/verify.mjs && node scripts/verify-content.mjs && node scripts/verify-worlds.mjs",
+    "test": "npm run verify"
+  },
+  "dependencies": {
+    "astro": "7.5.3",
+    "astronomy-engine": "2.1.19",
+    "gsap": "3.15.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource/ma-shan-zheng": "6.0.0",
+    "@fontsource/noto-serif-sc": "6.0.0",
+    "@types/node": "24.19.5",
+    "@types/three": "0.188.0",
+    "lighthouse": "13.9.1",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
+    "sharp": "0.35.6",
+    "typescript": "6.0.3"
+  }
+}

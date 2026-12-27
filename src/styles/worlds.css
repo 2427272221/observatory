@@ -1,0 +1,61 @@
+/* 一张竖题，一枚朱印。星表序号与星图索引一致。 */
+.impression,#turn{display:none}
+#micro,#artwork,#artwork canvas,#pins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#micro{z-index:-1;isolation:isolate;overflow:hidden;opacity:0}
+#artwork{background:#050d20}
+#artwork:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 55% 48%,transparent 48%,#01071555 96%),linear-gradient(#0205165c,transparent 18%,transparent 77%,#01051280)}
+#stage[data-world] #entries{display:none}
+#stage[data-micro] #detail{top:46%;left:12%;width:auto;transform:translate(-50%,-50%)}
+#stage[data-micro] #detail .inscription{writing-mode:vertical-rl;position:relative;letter-spacing:.14em;text-align:left;font-size:clamp(34px,min(4.35vw,7vh),80px);line-height:1.26;white-space:nowrap}
+#stage[data-micro] #detail-name{padding-left:.12em}
+#stage[data-micro] #verse{margin:1.4em .45em 0 0;font:clamp(15px,1.36vw,23px)/1.55 var(--serif);letter-spacing:.28em;min-height:7em}
+#stage[data-micro] .impression{display:block;position:absolute;top:2.61em;right:.43em;width:.39em;height:.39em;rotate:-4deg}
+#folio,#turn,#sheets{position:absolute;right:var(--side);bottom:max(env(safe-area-inset-bottom),var(--edge));color:#ebcd94;display:flex;align-items:center;gap:10px;height:46px}
+#folio>div{display:flex;align-items:center;gap:10px;font-size:16px;letter-spacing:.24em}
+#folio svg{width:67px;height:50px;color:#e1bf81}
+#folio small{display:block;font:11px var(--mono);letter-spacing:.09em;margin-top:5px;color:#c2d1df}
+#turn{display:none;font-size:13px;letter-spacing:.14em;bottom:calc(max(env(safe-area-inset-bottom),var(--edge)) + 55px);color:#d2dfec}
+#turn svg{width:18px;color:var(--gold)}
+#stage[data-world=research] #micro:not([inert]) #artwork{touch-action:none;cursor:grab;pointer-events:auto}
+#stage[data-world=research] #micro #artwork.held{cursor:grabbing}
+#stage[data-world=research] #turn{display:flex}
+#sheets{justify-content:center;left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--edge) + 52px);font:13px var(--mono)}
+#sheets button{min-width:44px}
+#micro[inert] :is(a,button){pointer-events:none}
+.pin{position:absolute;top:0;left:0;display:grid;place-items:center;min-width:46px;min-height:46px;z-index:1;border-radius:50%}
+.pin:before,.pin:after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%)}
+.pin:before{width:calc(var(--size) * 3.6);aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff6cd 7%,#ffba51bf 14%,#ff98494d 36%,transparent 72%)}
+.pin:after{width:calc(var(--size) * 2);aspect-ratio:1;clip-path:polygon(50% 0,57% 41%,100% 50%,57% 59%,50% 100%,43% 59%,0 50%,43% 41%);background:#fffee4}
+/* 内容星落在原有灯芯、卷心和航点内，点击范围保留 46px。 */
+#pins:is([data-world=life],[data-world=text],[data-world=far]) .pin:after{clip-path:none;border-radius:50%;width:var(--size);box-shadow:0 0 5px #fff4bf,0 0 16px #ffbd40}
+#pins[data-world=life] .pin:after{height:calc(var(--size) * 1.25)}
+.pin img{position:relative;z-index:2;width:clamp(44px,min(9.2vw,12vh),144px);aspect-ratio:1.5;object-fit:cover;border:2px solid #efe3bd;box-shadow:0 5px 24px #000a;transition:scale .24s}
+.pin span{display:none;position:absolute;top:calc(100% + 16px);left:50%;transform:translateX(calc(-50% + var(--shift)));background:#061528ee;border-block:1px solid #ebcf8f88;padding:.55em .84em;width:max-content;max-width:min(242px,58vw);text-align:center;overflow-wrap:anywhere;line-height:1.6;letter-spacing:.09em;color:#ffe6b1}
+.pin:not(.below) span{top:auto;bottom:calc(100% + 16px)}
+.pin:is(:hover,:focus-visible){z-index:3}
+.pin:is(:hover,:focus-visible) img{scale:1.43}
+.pin:is(:hover,:focus-visible) span{display:block}
+@media(max-aspect-ratio:6/5){
+  #stage[data-micro] #detail{top:max(12vh,72px);left:var(--side);transform:none}
+  #stage[data-micro] #detail .inscription{font-size:clamp(27px,min(9vw,4.35vh),48px)}
+  #stage[data-micro] #verse{margin:1em .28em 0 0;font-size:clamp(13px,1.75vh,18px);letter-spacing:.2em}
+  #folio{bottom:calc(var(--edge) + 8px)}
+  #folio>div{font-size:13px;gap:3px}
+  #folio svg{width:44px}
+  #folio small{font-size:10px}
+  #turn{left:var(--side);right:auto;bottom:calc(var(--edge) + 8px);gap:5px;font-size:12px;letter-spacing:.06em}
+  #turn span{display:none}
+  #sheets{bottom:calc(var(--edge) + 57px)}
+}
+@media(max-width:470px){
+  #folio svg{display:none}
+  #folio small{letter-spacing:0}
+  #turn svg{display:none}
+  .pin span{font-size:13px}
+}
+@media(max-width:360px),(max-height:500px){
+  #stage[data-micro] #back{font-size:14px}
+  #stage[data-micro] #detail .inscription{font-size:clamp(19px,5.5vh,28px)}
+  #stage[data-micro] #verse{font-size:12px}
+  #folio svg,#turn span{display:none}
+}

@@ -1,0 +1,40 @@
+---
+const floors = [{ x:0, y:0, s:.66 }, { x:0, y:48, s:.84 }, { x:0, y:104, s:1 }];
+---
+<svg class="pavilion" viewBox="-128 -25 256 270" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="roof" x2="0" y2="1">
+      <stop stop-color="#47444a"/><stop offset=".82" stop-color="#101929"/><stop offset="1" stop-color="#050d1e"/>
+    </linearGradient>
+    <linearGradient id="lamp" x2="0" y2="1">
+      <stop stop-color="#894428"/><stop offset=".56" stop-color="#ffcc76"/><stop offset="1" stop-color="#b9753a"/>
+    </linearGradient>
+    <radialGradient id="fire"><stop stop-color="#ffbe50" stop-opacity=".6"/><stop offset="1" stop-color="#ff822e" stop-opacity="0"/></radialGradient>
+    <g id="eaves">
+      <path d="M-56 42H56V103H-56Z" fill="#070e1b"/>
+      {Array.from({length:9},(_,i)=>(
+        <g transform={'translate('+(i*11-48)+',52)'}>
+          <rect width="7" height="17" fill="url(#lamp)" opacity={.68+.26*Math.sin(i*2)} />
+          <path d="M3.5 0V17M0 6H7M0 13H7" stroke="#602d18" stroke-width="1"/>
+        </g>
+      ))}
+      <path d="M-65 49H65L54 56H-54ZM-72 70H72L61 78H-61Z" fill="#050b16" stroke="#73543d" stroke-width="1"/>
+      <path d="M-64 74V62H65V74M-64 65H65" stroke="#080e1c" stroke-width="2"/>
+      {Array.from({length:17},(_,i)=><path d={'M'+(i*8-64)+' 62v9'} stroke="#070d18" stroke-width="1.6"/>)}
+      <path d="M-85 29Q-63 48 -12 3L0 0L12 3Q63 48 85 29Q76 50 47 51H-47Q-76 50 -85 29" fill="url(#roof)"/>
+      {[-1,1].map(side=><g transform={'scale('+side+',1)'}>
+        {Array.from({length:17},(_,i)=><path d={'M'+i*.67+' 4 Q'+(2+i*2.2)+' 28 '+i*4.4+' '+(43-i*i*.03)} stroke="#b19a67" opacity=".34" stroke-width=".6"/>)}
+        <path d="M0 4Q7 5 14 3Q63 47 85 28L89 23M0 46Q81 45 88 26" stroke="#cfac73" stroke-width="1.4"/>
+        <path d="M74 42v15" stroke="#8d7049"/><ellipse cx="74" cy="52" rx="3" ry="5" fill="#ff9c42"/><circle cx="74" cy="52" r="14" fill="url(#fire)"/>
+      </g>)}
+    </g>
+  </defs>
+  <path d="M0 8V-22M-5 2H5M-4 -3H4" stroke="#e1be7d" stroke-width="2"/>
+  <circle cy="-9" r="3" fill="#f3ca87"/>
+  <path d="M-78 190H78L105 229H-105Z" fill="#050c19"/>
+  {floors.map(({y,s})=><use href="#eaves" transform={'translate(0,'+y+') scale('+s+')'}/>)}
+  <path d="M-103 204V183H103V204M-103 189H103" stroke="#080e19" stroke-width="3"/>
+  <path d="M-103 181H103M-100 199H100" stroke="#937345" stroke-width="1"/>
+  {Array.from({length:21},(_,i)=><path d={'M'+(i*10-100)+' 183v16'} stroke="#070c17" stroke-width="3"/>)}
+  <path d="M-124 200H124L126 217L114 221L126 245H-128Z" fill="#060e1d"/>
+</svg>

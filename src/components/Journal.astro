@@ -1,0 +1,77 @@
+---
+import StarChart from './ui/StarChart.astro';
+import Icon from './ui/Icon.astro';
+import { patterns } from './starmap/catalog';
+import { dateOf, hrefFor, patternFor, types, type Star } from '../lib/stars';
+import '../styles/journal.css';
+
+interface Props { stars: Star[] }
+const { stars } = Astro.props;
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+const chapters = patterns.map(pattern=>({ pattern, items:stars.filter(s=>s.data.constellation===pattern.id) }));
+const now = stars.find(s=>s.id==='life/now'||(s.data.constellation==='life' && s.data.tags.includes('Now')));
+---
+<section id="journal" aria-labelledby="latest-title" tabindex="-1">
+  <div class="folio">
+    <section class="latest">
+      <div class="rubric">
+        <h2 id="latest-title">最近更新</h2>
+        <a class="to-map" href="#stage">回到星图 <Icon name="next"/></a>
+      </div>
+      {stars.length ? (
+        <ol class="timeline">
+          {stars.map(star=>(
+            <li>
+              <a href={hrefFor(star)}>
+                <time datetime={dateOf(star)}>{dateOf(star).replaceAll('-','.')}</time>
+                <span>{patternFor(star.data.constellation).name} · {types[star.data.type]}</span>
+                <div><h3>{star.data.title}</h3>{star.data.summary && <p>{star.data.summary}</p>}</div>
+                <Icon name="next"/>
+              </a>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div class="silent">
+          <svg viewBox="-80 -20 160 40" aria-hidden="true" fill="none" stroke="currentColor">
+            <path d="M-76 0H-18M18 0H76" opacity=".48"/>
+            <path d="M0 -13Q1 -1 10 0Q1 1 0 13Q-1 1 -10 0Q-1 -1 0 -13Z" fill="currentColor"/>
+            <circle r="18" stroke-dasharray="1 4"/>
+          </svg>
+          <p>还没有更新</p>
+        </div>
+      )}
+    </section>
+    <nav aria-labelledby="nav-title">
+      <div class="rubric"><h2 id="nav-title">八个星座</h2></div>
+      <ul class="atlas-index">
+        {chapters.map(({pattern,items})=>(
+          <li>
+            <a href={'#chapter-'+pattern.id} data-visit={items.length?undefined:pattern.id}>
+              <StarChart pattern={pattern} stars={items}/>
+              <span>{pattern.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {chapters.map(({pattern,items})=>(
+        <section class="chapter" id={'chapter-'+pattern.id} tabindex="-1">
+          <h3>{pattern.name}</h3>
+          {items.length ? items.map(s=><a href={hrefFor(s)}>{s.data.title}</a>) : <p>此星未亮</p>}
+          <a class="fold" href="#nav-title" aria-label="收起星座目录"><Icon name="close"/></a>
+        </section>
+      ))}
+    </nav>
+    <div class="postscripts">
+      <section id="now">
+        <h2 lang="en">Now</h2>
+        {now && <a href={hrefFor(now)}>{now.data.summary||now.data.title} <Icon name="next"/></a>}
+      </section>
+      <section id="about"><h2>关于 <span lang="en">pub.kk</span></h2><slot name="about"/></section>
+    </div>
+    <div class="colophon" role="contentinfo">
+      <span><img src={base+'seal.svg'} alt="" width="24" height="24"/> 观星台</span>
+      <small>© {new Date().getFullYear()} pub.kk</small>
+    </div>
+  </div>
+</section>

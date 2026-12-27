@@ -1,0 +1,495 @@
+import {patterns,type Pair} from './catalog';
+import {paintMoon,skyAt} from './ephemeris';
+import {overLodges} from './engraving';
+import {createFallback} from './fallback';
+import {camera,clamp,duration,initFrame,labelAt,mix,nodeAt,pointers,rotationPerSecond,smooth,type Frame} from './math';
+import {createSky} from './sky';
+import {landscape} from './landscape';
+import {isMicro,worlds,type Entry} from './worlds';
+
+const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
+const stage=el('stage'),frame=el('frame'),field=el('field'),skipButton=el('skip');
+const labels=Array.from(document.querySelectorAll<HTMLButtonElement>('.label'));
+const directory=el<HTMLDialogElement>('directory');
+const chart=el<HTMLCanvasElement>('chart'),sky=el<HTMLCanvasElement>('sky');
+const catalog:Entry[][]=JSON.parse(el('catalog').textContent!);
+const micro=worlds();
+const returnIndex=patterns.findIndex(p=>location.hash==='#map-'+p.id);
+const visual=patterns.findIndex(p=>p.id==='visual');
+const paintLandscape=landscape();
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const f=initFrame();
+let paint:(f:Frame)=>void;
+let aim=1,speed=0,vertical=0,mx=-400,my=-400,hover=-1,selected=-1;
+let mouseOnField=false;
+let reduce=motion.matches,paused=false,dirty=true,ready=false;
+let skipRequested=returnIndex>=0||!!location.hash;
+let last=0,start=-1,extra=0,clock=0,origin:Pair=[0,0],moved=false,lastMove=0,stretch=0;
+let restoreFocus:HTMLElement|null=null,queued=-1;
+const cols=Array.from(document.querySelectorAll<HTMLElement>('#motto .col'));
+const trim=Array.from(stage.querySelectorAll<HTMLElement>('header,.calendar,footer,.tools'));
+const mountains=el('mountains');
+let idleTimer=0;
+function wakeControls(){
+  clearTimeout(idleTimer);
+  stage.removeAttribute('data-idle');
+  if(f.intro!==duration||selected>=0||clock||directory.open)return;
+  idleTimer=window.setTimeout(()=>{
+    if(selected<0&&!clock&&!pointers.size&&!directory.open)stage.setAttribute('data-idle','');
+  },3000);
+}
+const labelPoints=patterns.map<Pair>(()=>[0,0]);
+const seed=el('seed'),signature=el('signature'),chop=el('chop');
+const order=[0,5,6,7,1,2,4,3];
+
+function size(){
+  f.w=stage.clientWidth;f.h=stage.clientHeight;
+  f.mobile=f.w<=760||(navigator.maxTouchPoints>0&&f.w<=1024);
+  dirty=true;
+}
+let lastDate='';
+function calendar(){
+  const now=new Date();
+  const pad=(n:number)=>String(n).padStart(2,'0');
+  const date=[now.getFullYear(),pad(now.getMonth()+1),pad(now.getDate())];
+  const sun=skyAt(now);
+  if(lastDate===date.join('-')&&f.longitude&&Math.floor(f.longitude/15)===sun.sector)return;
+  lastDate=date.join('-');
+  el('today').textContent=date.join('.');
+  el('today').setAttribute('datetime',lastDate);
+  el('term').textContent=sun.term;el('phase').textContent=sun.name;
+  el('lit').textContent=(sun.fraction*100).toFixed(1)+'%';
+  paintMoon(el<HTMLCanvasElement>('moon'),sun.phase);
+  f.longitude=sun.longitude;dirty=true;
+}
+function intro(t:number){
+  f.intro=clamp(t,0,duration);
+  const end=t>=duration;
+  if(stage.dataset.mode!==(end?'explore':'opening')){
+    stage.dataset.mode=end?'explore':'opening';
+    frame.inert=!end;
+    wakeControls();
+    if(end)el('status').textContent='星图已展开。按方向键选择星座，回车观星。';
+  }
+  signature.inert=end;
+  signature.style.opacity=String(1-smooth(6.8,7.86,t));
+  skipButton.style.opacity=String(1-smooth(8.62,9.4,t));skipButton.inert=end;skipButton.hidden=reduce;
+  for(const [i,e] of trim.entries())e.style.opacity=end?'':String(Math.max(.004,smooth(i>1?8.48:7.88,i>1?9.24:9.04,t)));
+  cols.forEach((c,i)=>{
+    const v=smooth(7.26+i*.36,8.24+i*.5,t);
+    c.style.opacity=String(Math.max(.004,v));
+    c.style.transform='translateY('+(-44*(1-v)**2)+'px)';
+  });
+  const press=smooth(8.68,9.025,t),release=smooth(9.025,9.23,t);
+  chop.style.opacity=String(Math.max(.004,smooth(8.68,8.94,t)));
+  chop.style.transform='scale('+(2.5-1.62*press+.12*release)+')';
+  chop.style.setProperty('--ink',String(.72*press*(1-smooth(9.02,9.36,t))));
+  chop.style.setProperty('--bleed',String(1+.85*smooth(9.02,9.4,t)));
+  for(const [j,i] of order.entries()){
+    const wake=5.65+j*.207;
+    f.draw[i]=i===0?mix(1-smooth(2.11,3.73,t)*.96,1,smooth(wake,wake+.62,t)):smooth(wake,wake+.84,t);
+  }
+  dirty=true;
+}
+function skip(){skipRequested=true;if(ready)intro(duration)}
+function pause(value:boolean){
+  paused=value;
+  el('pause').toggleAttribute('data-paused',value);
+  const text=value?'继续动画':'暂停动画';
+  el('pause').title=text;el('pause').setAttribute('aria-label',text);
+  dirty=true;
+}
+function reset(){
+  selected=hover=-1;f.yaw=f.pitch=speed=vertical=f.travel=f.warp=f.world=clock=0;
+  f.zoom=aim=1;f.driftX=f.driftY=0;dirty=true;
+  f.glow.fill(0);restoreFocus=null;f.destination=queued=-1;
+  micro.clear();
+  delete stage.dataset.world;delete stage.dataset.arrived;
+  mountains.inert=true;navigation();wakeControls();
+  field.classList.remove('target');showDetail(-1,0,true);
+}
+function replay(){
+  if(reduce||!ready)return;
+  reset();skipRequested=false;extra=f.time=0;start=-1;pause(false);
+  mx=my=-400;intro(0);skipButton.focus({preventScroll:true});
+}
+const motto=el('motto'),detail=el('detail'),verse=el('verse'),entries=el('entries');
+let shown=-1,inside=false,opacity=1;
+// 只保留一份题诗。上一句完全隐去才换字，快速划过或折返时只追踪最新目标。
+function showDetail(i:number,dt:number,immediate=false){
+  const entering=selected>=0;
+  const still=immediate||paused||reduce;
+  const changing=shown!==i||inside!==entering;
+  if(changing){
+    const changingVerse=shown===i&&i>=0;
+    opacity=still?0:Math.max(0,opacity-dt/.105);
+    const old=shown<0?motto:changingVerse?verse:detail;
+    old.style.opacity=String(opacity);
+    if(opacity>0)return;
+    shown=i;inside=entering;
+    const empty=inside&&!catalog[i].length;
+    stage.toggleAttribute('data-empty',empty);
+    stage.toggleAttribute('data-micro',inside&&isMicro(patterns[i].id));
+    detail.hidden=i<0;motto.hidden=i>=0;
+    detail.style.opacity=motto.style.opacity=verse.style.opacity='';
+    entries.replaceChildren();
+    if(i>=0){
+      el('detail-name').textContent=patterns[i].name;
+      verse.textContent=empty?'此星未亮':patterns[i].verse;
+      if(!stage.dataset.world)entries.replaceChildren(...catalog[i].slice(0,3).map(({title})=>{
+        const li=document.createElement('li');
+        li.textContent=title;
+        return li;
+      }));
+    }
+  }
+  // 到达前只留题名，回程穿出隧道后才恢复星图题签。
+  const wait=inside?f.destination>=0&&f.world<.42:clock>.12;
+  opacity=still?1:wait?0:Math.min(1,opacity+dt/.19);
+  if(i<0)motto.style.opacity=String(opacity);
+  else if(inside)verse.style.opacity=String(opacity);
+  else detail.style.opacity=String(opacity);
+}
+function navigation(){
+  el('guide').hidden=selected>=0;el('back').hidden=selected<0;
+}
+function enter(i:number){
+  if(i<0||f.intro<duration)return;
+  if(directory.open)directory.close();
+  if(selected===i)return;
+  if(selected>=0)back(false);
+  if(clock){queued=i;return}
+  restoreFocus=null;
+  selected=i;hover=-1;speed=vertical=0;aim=f.zoom;
+  wakeControls();
+  const id=patterns[i].id;
+  // 电路和卷轴响应的是本次到达后的指针，不能沿用上一个世界的触点。
+  if(id==='make'||id==='text')mx=my=-400;
+  stage.dataset.world=id;f.destination=i;
+  if(isMicro(id))micro.start(id,catalog[i],f);
+  field.classList.remove('target');dirty=true;
+  el('status').textContent=[patterns[i].name,...(catalog[i].length?catalog[i].map(e=>e.title):['此星未亮'])].join('。');
+  navigation();
+  el('back').focus({preventScroll:true});
+}
+function back(restore=true){
+  queued=-1;
+  if(selected<0)return;
+  const i=selected;
+  selected=hover=-1;dirty=true;
+  mountains.inert=true;micro.activate(false);wakeControls();
+  delete stage.dataset.arrived;
+  el('status').textContent='已返回星图';
+  if(restore&&document.activeElement?.matches(':focus-visible'))restoreFocus=labels[i];
+  if(!clock)land();
+}
+function land(){
+  f.destination=-1;delete stage.dataset.world;
+  micro.clear();navigation();wakeControls();
+  if(queued>=0){
+    const next=queued;queued=-1;enter(next);
+  }
+}
+function setZoom(multiplier:number){
+  if(selected>=0||clock)return;
+  pointAt(-1);aim=clamp(aim*multiplier,1,2.45);dirty=true;
+}
+function step(dt:number){
+  const still=reduce||paused;
+  const response=still?1:1-Math.exp(-dt*7.6);
+  const track=mx>=0&&!still?smooth(6.8,8.1,f.intro):0;
+  f.driftX=mix(f.driftX,(mx/f.w-.5)*2*track,response);
+  f.driftY=mix(f.driftY,(my/f.h-.5)*2*track,response);
+  if(f.intro===duration){
+    f.zoom=mix(f.zoom,aim,response);
+    if(!still&&!pointers.size&&selected<0&&!clock&&hover<0){
+      f.yaw+=(rotationPerSecond+speed)*dt;speed*=Math.exp(-dt*4);
+      f.pitch=clamp(f.pitch+vertical*dt,-1.24,1.24);vertical*=Math.exp(-dt*5);
+    }
+    const zooming=selected>=0&&selected===f.destination;
+    clock=still?Number(zooming):clamp(clock+(zooming?1:-1)*dt/1.68);
+    // 前半程瞄准主星，最后一段跨过星位。返回时沿同一轨迹逆行。
+    f.travel=smooth(.02,.88,clock);f.warp=Math.sin(smooth(.16,.94,clock)*Math.PI)**3;
+    f.world=smooth(.565,.918,clock);
+    if(zooming&&f.world===1&&!stage.dataset.arrived){
+      stage.dataset.arrived=patterns[selected].id;
+      if(selected===visual)mountains.inert=false;
+      else micro.activate(true);
+    }else if(f.world<1&&stage.dataset.arrived)delete stage.dataset.arrived;
+    if(clock===0&&!zooming&&stage.dataset.world){
+      land();
+    }
+  }
+  camera(f);
+  const highlight=selected>=0?selected:clock?f.destination:hover;
+  const over=mouseOnField&&highlight<0&&!clock&&!pointers.size&&f.intro===duration&&overLodges(f,mx,my);
+  f.lodges=mix(f.lodges,over?1:0,still?1:1-Math.exp(-dt*12));
+  if(f.intro===duration)showDetail(selected<0&&clock?-1:highlight,dt);
+  for(let i=0;i<patterns.length;i++){
+    const want=highlight<0?0:i===highlight?1:-1;
+    f.glow[i]=mix(f.glow[i],want,still?1:1-Math.exp(-dt*8));
+  }
+  return highlight;
+}
+// 先放近星，再避让后排标签。命中区与投影坐标同时冻结，不随前浮移动。
+function placeLabels(){
+  const placed:Pair[]=[];
+  const targets=patterns.map((_,i)=>({i,p:labelAt(f,i)})).sort((a,b)=>a.p[2]-b.p[2]);
+  const height=labels[0].offsetHeight,width=labels[0].offsetWidth;
+  const text=labels[0].querySelector('span')!;
+  f.captionHalf=[text.offsetWidth/2+2,text.offsetHeight/2+2];
+  for(const {i,p:[x,y]} of targets){
+    let best=1e9,u=x,v=y;
+    for(let j=0;j<19;j++){
+      const a=j*Math.PI*.77,r=j===0?0:26+3.7*j;
+      const q=x+Math.cos(a)*r,b=y+Math.sin(a)*r;
+      let cost=r;
+      for(const [k,l] of placed)cost+=Math.max(0,1-Math.max(Math.abs(q-k)/width,Math.abs(b-l)/height))*510;
+      if(q<width/2||q>f.w-width/2||b<height/2||b>f.h-height/2)cost+=120;
+      if(cost<best){u=q;v=b;best=cost}
+      if(!cost)break;
+    }
+    const pt=labelPoints[i];
+    pt[0]=u;pt[1]=v;placed.push(pt);
+  }
+}
+let hold=false;
+function render(dt:number){
+  const highlight=step(dt);
+  if(f.intro>5.24){
+    if(!hold||highlight<0||f.intro<duration)placeLabels();
+    hold=highlight>=0;
+  }
+  labels.forEach((label,i)=>{
+    const [x,y]=labelPoints[i];
+    const active=i===highlight;
+    const wake=5.95+order.indexOf(i)*.207;
+    const fade=smooth(wake,wake+.61,f.intro);
+    f.captions.set([x,y,fade],3*i);
+    const offscreen=x<0||x>f.w||y<0||y>f.h;
+    if(!clock)label.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%)';
+    label.style.opacity=String(Math.max(.004,fade)*(1+.73*Math.min(0,f.glow[i]))*(1-smooth(.03,active?.48:.3,f.travel)));
+    label.classList.toggle('active',active);
+    const pressed=String(selected===i);if(label.getAttribute('aria-pressed')!==pressed)label.setAttribute('aria-pressed',pressed);
+    const inert=(selected>=0||clock>0||offscreen)&&label!==document.activeElement;
+    if(label.inert!==inert)label.inert=inert;
+  });
+  if(restoreFocus&&!clock){
+    const target=restoreFocus.inert?el('index'):restoreFocus;
+    restoreFocus=null;target.focus({preventScroll:true});
+  }
+  if(f.world!==1||f.destination===visual)paint(f);
+  paintLandscape(f);micro.draw(f,mx,my,reduce||paused);
+}
+function loop(now:number){
+  requestAnimationFrame(loop);
+  const dt=last?clamp((now-last)*.001,0,.12):0;last=now;
+  if(document.hidden||directory.open)return;
+  if(f.intro<duration){
+    if(start<0)start=now;
+    intro((now-start)*.001+extra);
+  }else if((paused||reduce)&&!dirty)return;
+  else if(!paused&&!reduce)f.time+=dt;
+  dirty=false;render(dt);
+}
+function hit(x:number,y:number){
+  if(selected>=0||clock||f.intro<duration)return -1;
+  let min=f.mobile?29:21,who=-1;
+  patterns.forEach((p,i)=>{
+    const pts=p.points.map((_,j)=>nodeAt(f,i,j));
+    for(const [u,v] of [...pts,labelPoints[i]]){
+      const dist=Math.hypot(u-x,v-y);
+      if(dist<min){who=i;min=dist}
+    }
+    for(const [a,b] of p.edges){
+      const [u,v]=pts[a],[q,r]=pts[b];
+      const span=clamp(((x-u)*(q-u)+(y-v)*(r-v))/((q-u)**2+(r-v)**2));
+      const dist=Math.hypot(u+span*(q-u)-x,v+span*(r-v)-y);
+      if(dist<Math.min(min,10)){min=dist;who=i}
+    }
+  });
+  return who;
+}
+function pointAt(i:number){
+  hover=i;dirty=true;
+  if(i>=0){speed=vertical=0;aim=f.zoom}
+}
+const gap=()=>{const [p,q]=Array.from(pointers.values());return Math.hypot(q[0]-p[0],q[1]-p[1])};
+function down(e:PointerEvent){
+  if(e.button!==0)return;
+  if(stage.dataset.arrived==='make'||stage.dataset.arrived==='text'){mx=e.clientX;my=e.clientY+scrollY;dirty=true}
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  origin=[e.clientX,e.clientY+scrollY];pointers.set(e.pointerId,origin);
+  moved=pointers.size>1;lastMove=e.timeStamp;speed=vertical=0;
+  if(pointers.size===2)stretch=gap();
+}
+function move(e:PointerEvent){
+  mouseOnField=e.currentTarget===field&&e.pointerType!=='touch';
+  mx=e.clientX;my=e.clientY+scrollY;dirty=true;
+  const p=pointers.get(e.pointerId);
+  if(!p){
+    if(e.currentTarget===field){
+      const next=e.pointerType==='touch'?-1:hit(mx,my);
+      if(hover!==next)pointAt(next);
+      field.classList.toggle('target',hover>=0);
+    }
+    return;
+  }
+  pointers.set(e.pointerId,[mx,my]);
+  if(pointers.size>1){
+    if(pointers.size===2&&f.intro===duration){
+      const next=gap();if(stretch>2)setZoom(next/stretch);stretch=next;
+    }
+    return;
+  }
+  if(Math.hypot(mx-origin[0],my-origin[1])>5)moved=true;
+  if(!moved||f.intro<duration||selected>=0||clock)return;
+  const da=(p[0]-mx)*3.8/Math.min(f.w,f.h),db=(my-p[1])*3.1/Math.min(f.w,f.h);
+  f.yaw+=da;f.pitch=clamp(f.pitch+db,-1.24,1.24);
+  speed=clamp(da*1000/Math.max(e.timeStamp-lastMove,10),-2.7,2.7);
+  vertical=clamp(db*1000/Math.max(e.timeStamp-lastMove,10),-1.6,1.6);
+  lastMove=e.timeStamp;hover=-1;field.classList.add('dragging');
+}
+function up(e:PointerEvent){
+  if(!pointers.delete(e.pointerId))return;
+  if(!pointers.size)field.classList.remove('dragging');
+  if(e.timeStamp-lastMove>120||reduce||paused)speed=vertical=0;
+  if(!moved&&e.currentTarget===field){
+    if(f.intro<duration)extra+=1.18;
+    else if(selected<0)enter(hit(e.clientX,e.clientY+scrollY));
+  }
+}
+for(const target of [field,...labels]){
+  target.onpointerdown=down;target.onpointermove=move;target.onpointerup=up;
+  target.onpointercancel=e=>{pointers.delete(e.pointerId);moved=true;speed=vertical=0;field.classList.remove('dragging')};
+}
+field.onpointerleave=e=>{
+  mouseOnField=false;dirty=true;
+  if(!pointers.size&&(!stage.dataset.world||(['make','text'].includes(stage.dataset.world)&&e.pointerType!=='touch'))){
+    hover=-1;mx=my=-400;dirty=true;
+  }
+};
+el('pins').onpointermove=move;
+el('pins').addEventListener('focusin',()=>{dirty=true});
+el('pins').addEventListener('focusout',()=>{dirty=true});
+el('artwork').addEventListener('pointermove',()=>{dirty=true});
+mountains.onpointermove=move;
+// 在普通层使用原生滚动和锚点。空星座仍可从文字索引进入原有场景。
+document.querySelectorAll<HTMLAnchorElement>('[data-visit]').forEach(link=>{
+  link.onclick=e=>{
+    if(!ready||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();skip();reset();window.scrollTo(0,0);
+    enter(patterns.findIndex(p=>p.id===link.dataset.visit));
+  };
+});
+el('journal').querySelector<HTMLAnchorElement>('.to-map')!.onclick=()=>{
+  skip();reset();stage.focus({preventScroll:true});
+};
+for(const event of ['pointermove','pointerdown','pointerup','pointercancel','wheel','keydown','focusin']){
+  document.addEventListener(event,wakeControls,{passive:true});
+}
+directory.addEventListener('close',wakeControls);
+stage.addEventListener('wheel',e=>{
+  if(directory.open||e.ctrlKey||scrollY>0)return;
+  // 最远处继续向下滚动，交还给文档。已放大时仍先缩回全景。
+  if(f.intro===duration&&(selected>=0||clock||(e.deltaY>0&&aim===1)))return;
+  e.preventDefault();
+  if(f.intro<duration)extra+=Math.min(.7,Math.abs(e.deltaY)*.004);
+  else setZoom(Math.exp(-clamp(e.deltaY,-160,160)*.0025));
+},{passive:false});
+labels.forEach((label,i)=>{
+  label.onclick=e=>{if(!moved||e.detail===0)enter(i)};
+  label.onpointerenter=e=>{if(e.pointerType!=='touch'&&selected<0&&!clock&&!pointers.size)pointAt(i)};
+  label.onfocus=()=>pointAt(i);
+  label.onpointerleave=label.onblur=()=>{if(hover===i)pointAt(-1)};
+});
+document.addEventListener('keydown',e=>{
+  if(directory.open||e.ctrlKey||e.altKey||e.metaKey)return;
+  if((e.target as Element).closest('#journal,.skip-journal')||scrollY>=stage.clientHeight)return;
+  if(f.intro<duration){
+    if(['Escape',' ','Enter'].includes(e.key)){e.preventDefault();skip()}return;
+  }
+  if(e.key==='Escape'){back();return}
+  if(e.key.startsWith('Arrow')&&micro.turn(e.key)){e.preventDefault();dirty=true;return}
+  if(e.key==='+'||e.key==='=')setZoom(1.22);
+  if(e.key==='-')setZoom(1/1.22);
+  if(e.key==='Home'){reset();return}
+  if(selected>=0||!e.key.startsWith('Arrow'))return;
+  e.preventDefault();
+  const dir=['ArrowRight','ArrowDown'].includes(e.key)?1:-1;
+  let i=labels.indexOf(document.activeElement as HTMLButtonElement);
+  i=i<0?0:(i+dir+8)%8;
+  if(labels[i].inert){hover=-1;hold=false;f.zoom=aim=1;render(.016)}
+  labels[i].focus({preventScroll:true});dirty=true;
+});
+el('skip').onclick=skip;
+el('replay').onclick=replay;
+el('pause').onclick=()=>pause(!paused);
+el('back').onclick=()=>back();
+el('home').onclick=reset;
+el('plus').onclick=()=>setZoom(1.25);
+el('minus').onclick=()=>setZoom(.8);
+el('index').onclick=()=>directory.showModal();
+el('close').onclick=()=>directory.close();
+directory.onclick=e=>{if(e.target===directory)directory.close()};
+directory.querySelectorAll<HTMLButtonElement>('[data-target]').forEach((b,i)=>b.onclick=()=>enter(i));
+el('fullscreen').hidden=!document.fullscreenEnabled;
+el('fullscreen').onclick=async()=>{
+  if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();
+};
+document.addEventListener('fullscreenchange',()=>{
+  const label=document.fullscreenElement?'退出全屏':'进入全屏';
+  el('fullscreen').title=label;el('fullscreen').setAttribute('aria-label',label);
+});
+motion.onchange=()=>{reduce=motion.matches;if(reduce)skip();dirty=true};
+window.addEventListener('resize',()=>{size();hold=false});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&f.intro<duration){start=-1;extra=f.intro}
+});
+sky.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback()});
+function useFallback(){
+  sky.hidden=true;chart.hidden=false;stage.dataset.renderer='canvas';dirty=true;
+  el('river').style.opacity='1';paint=createFallback(chart);
+}
+async function boot(){
+  const fonts=Promise.all([document.fonts.load('16px Atlas','星'),document.fonts.load('26px Brush','学')]);
+  size();calendar();
+  await fonts.catch(()=>{});
+  try{
+    paint=await createSky(sky,f);
+    stage.dataset.renderer='webgl2';chart.hidden=true;
+    // 起镜前实际绘制一次所有材质，避免在第一次穿环时编译字带程序。
+    f.intro=6.35;camera(f);f.draw.fill(1);paint(f);
+  }catch(error){console.warn('WebGL2',error);useFallback()}
+  micro.preloadFilm(f);
+  // 远方地貌在开场前完成分帧预备，点击时只切换已完成的画布，不再阻塞跃迁。
+  await micro.preloadFar(f);
+  setInterval(calendar,60_000);
+  // 预合成一次山景、字形和印章。留在各自的合成层上，直到片尾。
+  f.intro=duration;camera(f);placeLabels();
+  intro(0);
+  frame.style.opacity='1';
+  await Promise.all([...stage.querySelectorAll('img')].filter(im=>!im.closest('.range')).map(im=>im.decode().catch(()=>{})));
+  render(0);stage.dataset.ready='';
+  // 字形与山景已经进入合成器，等待 GPU 完成首个提交后再开始计时。
+  if(!reduce&&!skipRequested){
+    // 以浏览器真正提交的帧作为起镜边界。冷启动时等待首次合成完成，最长 2.2 秒。
+    await new Promise<void>(resolve=>{
+      const before=performance.now();
+      let stable=0,previous=0;
+      const warm=(now:number)=>{
+        stable=now-previous<25?stable+1:0;previous=now;
+        if(stable>=10||skipRequested||performance.now()-before>2200){resolve();return}
+        paint(f);
+        requestAnimationFrame(warm);
+      };
+      requestAnimationFrame(warm);
+    });
+  }
+  ready=true;
+  intro(skipRequested||reduce?duration:0);render(0);
+  if(returnIndex>=0)labels[returnIndex].focus({preventScroll:true});
+  seed.hidden=true;
+  requestAnimationFrame(loop);
+}
+void boot();

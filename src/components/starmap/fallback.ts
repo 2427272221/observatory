@@ -1,3 +1,4 @@
+import {weatherCanvas} from './weather';
 import {patterns,lodges,terms} from './catalog';
 import {onHoop,pose} from './engraving';
 import {nodeAt,project,random,smooth,tau,type Frame} from './math';
@@ -13,6 +14,7 @@ export function createFallback(canvas:HTMLCanvasElement){
       w=canvas.width=f.w;h=canvas.height=f.h;ctx.textAlign='center';
     }
     ctx.clearRect(0,0,w,h);
+    weatherCanvas(ctx,f);
     ctx.strokeStyle=ctx.fillStyle='#f4ce88';ctx.lineWidth=.55;
     for(let i=0;i<4;i++){
       const p=pose(f,i);

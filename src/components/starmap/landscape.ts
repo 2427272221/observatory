@@ -30,7 +30,9 @@ export function landscape(){
     const k=patterns[f.destination]?.id==='visual'?f.world:0;
     const x=f.driftX+Math.sin(f.yaw)*.62,y=f.driftY+Math.sin(f.pitch)*.82;
     const arrival=1-smooth(4.07,6.76,f.intro);
-    const wind=Math.sin(t*.19);
+    const wind=Math.sin(t*.19)+f.wind;
+    horizon.style.opacity=String(.32+.54*f.fog+.16*f.rain);
+    valley.style.opacity=String(.38+.5*f.fog+.19*f.snow);
     const final=1-smooth(.12,.65,f.travel);
     terrace.style.opacity=String(Math.max(.004,(1-arrival)*final));
     if(arrival!==1&&final>0){
@@ -38,7 +40,7 @@ export function landscape(){
       move(peaks,-x*4,3*y+.054*sweep,1+arrival*.073+.08*f.travel);
       move(ridge,-x*Math.min(w*.027,26),y*8+.133*sweep,1+arrival*.16+f.travel*.21);
       move(horizon,-x*7-wind*.023*w,4*y+3*Math.sin(t*.28)+.025*sweep);
-      move(valley,-x*13+w*.036*Math.sin(t*.23+.7),6*y+4*wind+.068*sweep);
+      move(valley,-x*13+w*.036*(Math.sin(t*.23+.7)+f.wind),6*y+4*wind+.068*sweep);
     }
     const rise=smooth(5.45,7.33,f.intro);
     moon.style.opacity=String(Math.max(.004,rise*(final+k)));

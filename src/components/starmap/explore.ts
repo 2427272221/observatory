@@ -7,6 +7,8 @@ import {createSky} from './sky';
 import {landscape} from './landscape';
 import {isMicro,worlds,type Entry} from './worlds';
 import {Soundscape} from './soundscape';
+import {firmament} from './firmament';
+import {atmosphere} from './weather';
 
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const stage=el('stage'),frame=el('frame'),field=el('field'),skipButton=el('skip');
@@ -25,6 +27,10 @@ let paint:(f:Frame)=>void;
 let aim=1,speed=0,vertical=0,mx=-400,my=-400,hover=-1,selected=-1;
 let mouseOnField=false;
 let reduce=motion.matches,paused=false,dirty=true,ready=false;
+const invalidate=()=>{dirty=true};
+const heavens=firmament(f,invalidate);
+const weather=atmosphere(f,soundscape,invalidate);
+const modalOpen=()=>directory.open||heavens.dialog.open;
 let skipRequested=returnIndex>=0||!!location.hash;
 let last=0,start=-1,extra=0,clock=0,origin:Pair=[0,0],moved=false,lastMove=0,stretch=0;
 let restoreFocus:HTMLElement|null=null,queued=-1;
@@ -35,9 +41,9 @@ let idleTimer=0;
 function wakeControls(){
   clearTimeout(idleTimer);
   stage.removeAttribute('data-idle');
-  if(f.intro!==duration||selected>=0||clock||directory.open)return;
+  if(f.intro!==duration||selected>=0||clock||modalOpen())return;
   idleTimer=window.setTimeout(()=>{
-    if(selected<0&&!clock&&!pointers.size&&!directory.open)stage.setAttribute('data-idle','');
+    if(selected<0&&!clock&&!pointers.size&&!modalOpen())stage.setAttribute('data-idle','');
   },3000);
 }
 const labelPoints=patterns.map<Pair>(()=>[0,0]);
@@ -55,6 +61,8 @@ function calendar(){
   const pad=(n:number)=>String(n).padStart(2,'0');
   const date=[now.getFullYear(),pad(now.getMonth()+1),pad(now.getDate())];
   const sun=skyAt(now);
+  weather.update(now,sun.longitude);
+  dirty=true;
   if(lastDate===date.join('-')&&f.longitude&&Math.floor(f.longitude/15)===sun.sector)return;
   lastDate=date.join('-');
   el('today').textContent=date.join('.');
@@ -239,12 +247,17 @@ function step(dt:number){
   return highlight;
 }
 // 先放近星，再避让后排标签。命中区与投影坐标同时冻结，不随前浮移动。
+// 尺寸只在字体或视口改变时重读，不在写入变换后每帧触发布局。
+let labelWidth=0,labelHeight=0;
 function placeLabels(){
   const placed:Pair[]=[];
   const targets=patterns.map((_,i)=>({i,p:labelAt(f,i)})).sort((a,b)=>a.p[2]-b.p[2]);
-  const height=labels[0].offsetHeight,width=labels[0].offsetWidth;
-  const text=labels[0].querySelector('span')!;
-  f.captionHalf=[text.offsetWidth/2+2,text.offsetHeight/2+2];
+  if(!labelWidth){
+    labelHeight=labels[0].offsetHeight;labelWidth=labels[0].offsetWidth;
+    const text=labels[0].querySelector('span')!;
+    f.captionHalf=[text.offsetWidth/2+2,text.offsetHeight/2+2];
+  }
+  const height=labelHeight,width=labelWidth;
   for(const {i,p:[x,y]} of targets){
     let best=1e9,u=x,v=y;
     for(let j=0;j<19;j++){
@@ -263,16 +276,20 @@ function placeLabels(){
 let hold=false;
 function render(dt:number){
   const highlight=step(dt);
+  weather.step(dt,reduce||paused);
   if(f.intro>5.24){
-    if(!hold||highlight<0||f.intro<duration)placeLabels();
+    if(!clock&&(!hold||highlight<0||f.intro<duration))placeLabels();
     hold=highlight>=0;
   }
+  const pixel=pointers.size&&moved?devicePixelRatio:100;
   labels.forEach((label,i)=>{
-    const [x,y]=labelPoints[i];
+    // 题签、着色器避让区和命中区共用同一帧的中心，拖动中对齐物理像素。
+    const [u,v]=labelPoints[i];
+    const x=Math.round(u*pixel)/pixel,y=Math.round(v*pixel)/pixel;
     const active=i===highlight;
     const wake=5.95+order.indexOf(i)*.207;
     const fade=smooth(wake,wake+.61,f.intro);
-    f.captions.set([x,y,fade],3*i);
+    f.captions[3*i]=x;f.captions[3*i+1]=y;f.captions[3*i+2]=fade;
     const offscreen=x<0||x>f.w||y<0||y>f.h;
     if(!clock)label.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%)';
     label.style.opacity=String(Math.max(.004,fade)*(1+.73*Math.min(0,f.glow[i]))*(1-smooth(.03,active?.48:.3,f.travel)));
@@ -285,13 +302,21 @@ function render(dt:number){
     const target=restoreFocus.inert?el('index'):restoreFocus;
     restoreFocus=null;target.focus({preventScroll:true});
   }
+  heavens.draw(Date.now(),paused||reduce);
   if(f.world!==1||f.destination===visual)paint(f);
   paintLandscape(f);micro.draw(f,reduce||paused);
 }
+let lastChart=0;
 function loop(now:number){
   requestAnimationFrame(loop);
   const dt=last?clamp((now-last)*.001,0,.12):0;last=now;
   if(document.hidden||directory.open)return;
+  if(heavens.dialog.open){
+    if(dirty||(!reduce&&!paused&&now-lastChart>=10000)){
+      heavens.draw(Date.now(),true);lastChart=now;
+    }
+    dirty=false;return;
+  }
   if(f.intro<duration){
     if(start<0)start=now;
     intro((now-start)*.001+extra);
@@ -353,7 +378,14 @@ function move(e:PointerEvent){
     }
     return;
   }
-  if(Math.hypot(mx-origin[0],my-origin[1])>5)moved=true;
+  if(!moved&&Math.hypot(mx-origin[0],my-origin[1])>5){
+    moved=true;
+    if(selected<0&&!clock&&f.intro===duration){
+      // 松开标题悬停的锁定，并同步清掉旧题名，不让同一名称在侧栏拖尾。
+      hold=false;hover=-1;f.glow.fill(0);showDetail(-1,0,true);
+      field.classList.remove('target');
+    }
+  }
   if(!moved||f.intro<duration||selected>=0||clock)return;
   const da=(p[0]-mx)*3.8/Math.min(f.w,f.h),db=(my-p[1])*3.1/Math.min(f.w,f.h);
   f.yaw+=da;f.pitch=clamp(f.pitch+db,-1.24,1.24);
@@ -363,7 +395,10 @@ function move(e:PointerEvent){
 }
 function up(e:PointerEvent){
   if(!pointers.delete(e.pointerId))return;
-  if(!pointers.size)field.classList.remove('dragging');
+  if(!pointers.size){
+    field.classList.remove('dragging');
+    if(e.pointerType==='touch'&&selected<0){mx=my=-400;dirty=true}
+  }
   if(e.timeStamp-lastMove>120||reduce||paused)speed=vertical=0;
   if(!moved&&e.currentTarget===field){
     if(f.intro<duration)extra+=1.18;
@@ -371,8 +406,12 @@ function up(e:PointerEvent){
   }
 }
 for(const target of [field,...labels]){
+  target.ondragstart=e=>e.preventDefault();
   target.onpointerdown=down;target.onpointermove=move;target.onpointerup=up;
-  target.onpointercancel=e=>{pointers.delete(e.pointerId);moved=true;speed=vertical=0;field.classList.remove('dragging')};
+  target.onpointercancel=e=>{
+    pointers.delete(e.pointerId);moved=true;speed=vertical=0;dirty=true;
+    if(!pointers.size){field.classList.remove('dragging');mx=my=-400;hover=-1}
+  };
 }
 field.onpointerleave=e=>{
   mouseOnField=false;dirty=true;
@@ -400,8 +439,9 @@ for(const event of ['pointermove','pointerdown','pointerup','pointercancel','whe
   document.addEventListener(event,wakeControls,{passive:true});
 }
 directory.addEventListener('close',wakeControls);
+heavens.dialog.addEventListener('close',wakeControls);
 stage.addEventListener('wheel',e=>{
-  if(directory.open||e.ctrlKey||scrollY>0)return;
+  if(modalOpen()||e.ctrlKey||scrollY>0)return;
   // 最远处继续向下滚动，交还给文档。已放大时仍先缩回全景。
   if(f.intro===duration&&(selected>=0||clock||(e.deltaY>0&&aim===1)))return;
   e.preventDefault();
@@ -415,7 +455,7 @@ labels.forEach((label,i)=>{
   label.onpointerleave=label.onblur=()=>{if(hover===i)pointAt(-1)};
 });
 document.addEventListener('keydown',e=>{
-  if(directory.open||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(modalOpen()||e.ctrlKey||e.altKey||e.metaKey)return;
   if((e.target as Element).closest('#journal,.skip-journal')||scrollY>=stage.clientHeight)return;
   if(f.intro<duration){
     if(['Escape',' ','Enter'].includes(e.key)){e.preventDefault();skip()}return;
@@ -454,8 +494,10 @@ document.addEventListener('fullscreenchange',()=>{
   el('fullscreen').title=label;el('fullscreen').setAttribute('aria-label',label);
 });
 motion.onchange=()=>{reduce=motion.matches;if(reduce)skip();dirty=true};
-window.addEventListener('resize',()=>{size();hold=false});
+window.addEventListener('resize',()=>{size();hold=false;labelWidth=0});
+document.fonts.addEventListener('loadingdone',()=>{hold=false;labelWidth=0;dirty=true});
 document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){calendar();dirty=true}
   if(!document.hidden&&f.intro<duration){start=-1;extra=f.intro}
 });
 sky.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback()});
@@ -466,6 +508,9 @@ function useFallback(){
 async function boot(){
   const fonts=Promise.all([document.fonts.load('16px Atlas','星'),document.fonts.load('26px Brush','学')]);
   size();calendar();
+  heavens.draw(Date.now(),true);
+  // 星表失败时仍可游览浑天仪。下载和栅格化与场景预热并行。
+  void heavens.load();
   await fonts.catch(()=>{});
   try{
     paint=await createSky(sky,f);
@@ -485,17 +530,17 @@ async function boot(){
   render(0);stage.dataset.ready='';
   // 字形与山景已经进入合成器，等待 GPU 完成首个提交后再开始计时。
   if(!reduce&&!skipRequested){
-    // 以浏览器真正提交的帧作为起镜边界。冷启动时等待首次合成完成，最长 2.2 秒。
+    // 按真实合成间隔和排队延迟判断预热，另设墙钟兜底，避免后台暂停 rAF 后一直等加载星。
     await new Promise<void>(resolve=>{
-      const before=performance.now();
-      let stable=0,previous=0;
+      let stable=0,previous=0,raf=0;
+      const done=()=>{cancelAnimationFrame(raf);clearTimeout(timer);resolve()};
+      const timer=window.setTimeout(done,2400);
       const warm=(now:number)=>{
-        stable=now-previous<25?stable+1:0;previous=now;
-        if(stable>=10||skipRequested||performance.now()-before>2200){resolve();return}
-        paint(f);
-        requestAnimationFrame(warm);
+        stable=now-previous<22&&performance.now()-now<14?stable+1:0;previous=now;
+        if(stable>=16||skipRequested||reduce){done();return}
+        render(0);raf=requestAnimationFrame(warm);
       };
-      requestAnimationFrame(warm);
+      raf=requestAnimationFrame(warm);
     });
   }
   ready=true;

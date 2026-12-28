@@ -32,7 +32,7 @@ layout(location=0)in vec3 point;
 layout(location=1)in vec3 seed;
 uniform mat3 view;
 uniform vec3 eye,stepEye;
-uniform vec4 lens,clock,weights;
+uniform vec4 lens,clock,weights,gravity;
 uniform float destination;
 uniform vec2 px;
 out vec2 uv;
@@ -42,6 +42,13 @@ void main(){
   float d=-p.z;
   vec2 q=p.xy*lens.xy/max(d,.01)+lens.zw;
   if((seed.z==1.&&weights.y==0.)||(seed.z>=2.&&seed.z!=2.+destination)||d<.35||max(abs(q.x),abs(q.y))>1.55){gl_Position=vec4(2.,2.,2.,1.);return;}
+  // 光标附近的星尘被牵引成细流，远处星壳保持原位，减小对主星图的扰动。
+  if(gravity.w>0.){
+    vec2 pull=gravity.xy-q;
+    float radius=length(pull);
+    float field=gravity.z*smoothstep(1.12,0.,radius);
+    q+=pull*field*(.42+.58*smoothstep(1.12,.12,radius));
+  }
   vec2 v=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.;
   uv=v;
   float k=seed.x*seed.x*seed.x;

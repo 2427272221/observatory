@@ -150,13 +150,15 @@ export function scrolls(p:Plate):Scene {
     light.begin();
     for(const [i,s] of pages.entries()){
       const a=time*.33+i*1.84,dx=Math.sin(a)*unit*4,dy=Math.cos(a*.86)*unit*9;
-      const u=s.x+dx,v=s.y+dy;
+      const wind=!still&&mx>=0&&my>=0?clamp(1-Math.hypot(mx-s.x,my-s.y)/270):0;
+      const windX=(s.x-mx)*.022*wind,windY=(s.y-my)*.014*wind;
+      const u=s.x+dx+windX,v=s.y+dy+windY;
       slots[i][0]=u;slots[i][1]=v;
       const dist=Math.hypot(Math.max(0,Math.abs(mx-u)-s.w*.43),Math.max(0,Math.abs(my-v)-s.h*.47));
       const target=focus>=0?Number(i===focus):chosen>=0?Number(chosen===i):clamp(1-dist/(s.w*.38));
       s.amount=mix(s.amount,target,speed);
       const angle=layout[i][4]+.013*Math.sin(a*.64);
-      s.style.transform='translate3d('+dx+'px,'+dy+'px,0) rotate('+angle+'rad) scale('+(1+.032*s.amount)+','+(.94+.098*s.amount)+')';
+      s.style.transform='translate3d('+(dx+windX)+'px,'+(dy+windY)+'px,0) rotate('+angle+'rad) scale('+(1+.032*s.amount)+','+(.94+.098*s.amount)+')';
       s.style.filter='brightness('+(.83+(i===2?.13:0)+.22*s.amount).toFixed(3)+')';
       light.point(u,v,s.w*.19,0xffd785,.08+.3*s.amount,soft);
     }

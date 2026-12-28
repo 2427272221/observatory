@@ -6,6 +6,7 @@ import {camera,clamp,duration,initFrame,labelAt,mix,nodeAt,pointers,rotationPerS
 import {createSky} from './sky';
 import {landscape} from './landscape';
 import {isMicro,worlds,type Entry} from './worlds';
+import {Soundscape} from './soundscape';
 
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const stage=el('stage'),frame=el('frame'),field=el('field'),skipButton=el('skip');
@@ -14,6 +15,7 @@ const directory=el<HTMLDialogElement>('directory');
 const chart=el<HTMLCanvasElement>('chart'),sky=el<HTMLCanvasElement>('sky');
 const catalog:Entry[][]=JSON.parse(el('catalog').textContent!);
 const micro=worlds();
+const soundscape=new Soundscape();
 const returnIndex=patterns.findIndex(p=>location.hash==='#map-'+p.id);
 const visual=patterns.findIndex(p=>p.id==='visual');
 const paintLandscape=landscape();
@@ -104,6 +106,7 @@ function reset(){
   f.zoom=aim=1;f.driftX=f.driftY=0;dirty=true;
   f.glow.fill(0);restoreFocus=null;f.destination=queued=-1;
   micro.clear();
+  soundscape.setWorld(null);
   delete stage.dataset.world;delete stage.dataset.arrived;
   mountains.inert=true;navigation();wakeControls();
   field.classList.remove('target');showDetail(-1,0,true);
@@ -166,6 +169,7 @@ function enter(i:number){
   // 电路和卷轴响应的是本次到达后的指针，不能沿用上一个世界的触点。
   if(id==='make'||id==='text')mx=my=-400;
   stage.dataset.world=id;f.destination=i;
+  soundscape.setWorld(id);
   if(isMicro(id))micro.start(id,catalog[i],f);
   field.classList.remove('target');dirty=true;
   el('status').textContent=[patterns[i].name,...(catalog[i].length?catalog[i].map(e=>e.title):['此星未亮'])].join('。');
@@ -177,6 +181,7 @@ function back(restore=true){
   if(selected<0)return;
   const i=selected;
   selected=hover=-1;dirty=true;
+  soundscape.setWorld(null);
   mountains.inert=true;micro.activate(false);wakeControls();
   delete stage.dataset.arrived;
   el('status').textContent='已返回星图';
@@ -200,6 +205,8 @@ function step(dt:number){
   const track=mx>=0&&!still?smooth(6.8,8.1,f.intro):0;
   f.driftX=mix(f.driftX,(mx/f.w-.5)*2*track,response);
   f.driftY=mix(f.driftY,(my/f.h-.5)*2*track,response);
+  f.cursor[0]=still?-400:mx;
+  f.cursor[1]=still?-400:my;
   if(f.intro===duration){
     f.zoom=mix(f.zoom,aim,response);
     if(!still&&!pointers.size&&selected<0&&!clock&&hover<0){
@@ -279,7 +286,7 @@ function render(dt:number){
     restoreFocus=null;target.focus({preventScroll:true});
   }
   if(f.world!==1||f.destination===visual)paint(f);
-  paintLandscape(f);micro.draw(f,mx,my,reduce||paused);
+  paintLandscape(f);micro.draw(f,reduce||paused);
 }
 function loop(now:number){
   requestAnimationFrame(loop);
@@ -317,7 +324,11 @@ function pointAt(i:number){
 const gap=()=>{const [p,q]=Array.from(pointers.values());return Math.hypot(q[0]-p[0],q[1]-p[1])};
 function down(e:PointerEvent){
   if(e.button!==0)return;
-  if(stage.dataset.arrived==='make'||stage.dataset.arrived==='text'){mx=e.clientX;my=e.clientY+scrollY;dirty=true}
+  if(stage.dataset.arrived==='make'||stage.dataset.arrived==='text'){
+    mx=e.clientX;my=e.clientY+scrollY;
+    if(reduce||paused)micro.press(mx,my);
+    dirty=true;
+  }
   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   origin=[e.clientX,e.clientY+scrollY];pointers.set(e.pointerId,origin);
   moved=pointers.size>1;lastMove=e.timeStamp;speed=vertical=0;
@@ -425,6 +436,7 @@ document.addEventListener('keydown',e=>{
 el('skip').onclick=skip;
 el('replay').onclick=replay;
 el('pause').onclick=()=>pause(!paused);
+el('soundscape').onclick=()=>soundscape.toggle();
 el('back').onclick=()=>back();
 el('home').onclick=reset;
 el('plus').onclick=()=>setZoom(1.25);

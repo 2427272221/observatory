@@ -17,12 +17,14 @@ export type Frame={
   // 题签居中坐标、显现程度和字面半宽高，均以画面 CSS 像素为准。
   captions:Float32Array;captionHalf:Pair;
   longitude:number;mobile:boolean;lodges:number;
+  // 光标位置以 CSS 像素记录。移动端触摸结束后会清空，避免引力停在旧位置。
+  cursor:Pair;
 };
 export function initFrame():Frame{
   return {w:0,h:0,cx:0,cy:0,focal:1,intro:0,time:0,zoom:1,yaw:0,pitch:0,
     view:new Float32Array(9),eye:[0,0,0],warp:0,travel:0,world:0,destination:-1,driftX:0,driftY:0,
     glow:patterns.map(()=>0),draw:patterns.map(()=>0),captions:new Float32Array(3*patterns.length),
-    captionHalf:[0,0],longitude:0,mobile:false,lodges:0};
+    captionHalf:[0,0],longitude:0,mobile:false,lodges:0,cursor:[-400,-400]};
 }
 
 // 时间、横移、升降、视距、侧倾。两道环的开口与路径共用相交点。

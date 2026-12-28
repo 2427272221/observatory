@@ -52,6 +52,9 @@ h1{font-size:clamp(22px,1.9vw,34px);letter-spacing:.22em;font-weight:400;white-s
 .sigil{width:1.46em;height:1.46em;margin-right:.51em;color:var(--gold)}
 h1 span{font:14px var(--mono);letter-spacing:.12em;color:#f1d8a8;border-left:1px solid #ecce8966;padding-left:1.45em;margin-left:1.15em}
 .actions{gap:1.4vw;font-size:15px}
+.actions #soundscape{color:#d7cfbd;letter-spacing:.11em}
+.sound-mark{display:inline-block;width:1.05em;color:var(--gold);font-size:1.45em;line-height:1;transform:translateY(-.02em)}
+#soundscape[data-on="false"] .sound-mark{opacity:.48}
 .icon{display:block;flex-shrink:0}
 .square,.tools button{min-width:44px;height:44px}
 .divide{display:block;width:1px;height:16px;background:#e8cf9c54}
@@ -149,6 +152,7 @@ h2{font-size:25px;letter-spacing:.19em;font-weight:400}
   .actions{font-size:13px;letter-spacing:.08em;gap:6px}
   .actions .divide{display:none}
   .actions .square{min-width:36px}
+  #soundscape span:last-child{display:none}
   .actions .i-index{display:none}
   .inscription{font-size:min(5.7vw,3.2vh);letter-spacing:.04em}
   #directory nav button{gap:.6em}#directory span,#directory p{font-size:12px}#directory strong{font-size:17px}

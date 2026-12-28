@@ -227,10 +227,11 @@ export function town(p:Plate):Scene {
     const u=rng()**1.5;
     pine(c,w*((side===1?1:0)-side*u*.33),h*1.03,h*(.06+.27*(1-u)*rng()),rng);
   }
-  return {slots,drift:t=>[w*.009*Math.sin(t*.155),h*.004*Math.cos(t*.13)],draw(time,_pointer,still){
+  return {slots,drift:t=>[w*.009*Math.sin(t*.155),h*.004*Math.cos(t*.13)],draw(time,[mx,my],still){
     light.begin(true);
     for(const [x,y,r,phase] of lamps){
-      const s=.5+.47*Math.sin(phase+time*(.59+phase*.08));
+      const proximity=mx>=0&&my>=0?clamp(1-Math.hypot(mx-x,my-y)/210):0;
+      const s=(.5+.47*Math.sin(phase+time*(.59+phase*.08)))*(1+.72*proximity*proximity);
       light.point(x,y,r*6.8,0xff9828,.24*s,soft);
       light.point(x,y,r*1.87,0xffedaf,s*.66,soft);
     }

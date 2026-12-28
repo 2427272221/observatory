@@ -187,13 +187,14 @@ export async function earth(p:Plate):Promise<Scene> {
     arc(c,x,y,size*1.56,'#ffd9959b',.76);
     line(c,[[x,y-size*1.58],[x,y-size*2.72]],'#ffe79a',1);
   }
-  return {slots,draw(time){
+  return {slots,draw(time,[mx,my]){
     light.begin(true);
     for(const [i,[x,y]] of glows.entries()){
       light.point(x,y,5*unit,0xffb462,.33+.26*Math.sin(i+time*.67),soft);
     }
     for(const {at,warm,phase,period} of flights){
-      const t=(phase+time/period)%1;
+      const midpoint=at(.5),proximity=mx>=0&&my>=0?clamp(1-Math.hypot(mx-midpoint[0],my-midpoint[1])/240):0;
+      const t=(phase+time*(1+.8*proximity*proximity)/period)%1;
       const f=smooth(0,.064,t)*smooth(0,.064,1-t);
       const color=warm?0xffc05c:0x8acbff;
       for(let j=0;j<22;j++){

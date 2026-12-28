@@ -25,7 +25,7 @@ export function worlds(){
   let live:ReturnType<typeof lights>|undefined;
   let width=0,height=0,sheet=0;
   let links:{node:HTMLAnchorElement;index:number}[]=[];
-  const pointer:Pair=[-400,-400];
+  let pressed:Pair|undefined;
   let drag:{x:number;y:number;pointer:number}|undefined;
   type CachedFrame={base:HTMLCanvasElement;scene:Scene;w:number;h:number;ratio:number};
   let farFrame:CachedFrame|undefined;
@@ -74,6 +74,7 @@ export function worlds(){
     c.fillStyle=gradient;c.fillRect(0,0,w,h);
   }
   function layout(f:Frame){
+    pressed=undefined;
     width=f.w;height=f.h;
     live??=lights();
     const {layer,pen}=live;
@@ -169,7 +170,8 @@ export function worlds(){
       root.style.opacity='0';root.hidden=false;root.inert=true;
     },
     preloadFar,
-    draw(f:Frame,mx:number,my:number,still:boolean){
+    press(x:number,y:number){pressed=[x,y]},
+    draw(f:Frame,still:boolean){
       if(!scene)return;
       if(f.w!==width||f.h!==height)layout(f);
       if(id==='far'&&farFrame&&farFrame.w===width&&farFrame.h===height&&scene!==farFrame.scene){
@@ -180,9 +182,10 @@ export function worlds(){
       const [dx,dy]=scene.drift&&!still?scene.drift(f.time):[0,0];
       const scale=(scene.drift?1.024:1)+.11*(1-f.world);
       art.style.transform=scale===1?'':'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
-      pointer[0]=mx;pointer[1]=my;
+      // 静止时只保留本次按下的命中位置，移动和松手不改变已点亮的线路或卷轴。
+      if(!still)pressed=undefined;
       const focus=links.find(link=>link.node===document.activeElement)?.index??-1;
-      scene.draw(f.time,pointer,still,focus);
+      scene.draw(f.time,pressed??f.cursor,still,focus);
       locate(scale,dx,dy);
     },
     turn(key:string){

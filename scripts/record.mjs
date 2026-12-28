@@ -1,15 +1,17 @@
 // 仅从 Chrome 的 Page.startScreencast 视频流录制本地构建。全程不用截图或补间。
 import {chromium} from 'playwright';
+import sharp from 'sharp';
 import {spawn} from 'node:child_process';
 import {appendFileSync,mkdirSync,unlinkSync,writeFileSync} from 'node:fs';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
 import {preview} from './serve.mjs';
+import {captureSound,phoneControls,watchGravity} from './acceptance.mjs';
 
 const server=preview(0);
 await once(server,'listening');
 const url='http://127.0.0.1:'+server.address().port+'/';
-const browser=await chromium.launch({channel:'chrome',args:['--disable-background-timer-throttling','--disable-renderer-backgrounding']});
+const browserArgs=['--disable-background-timer-throttling','--disable-renderer-backgrounding'];
 const sync=process.argv.includes('--sync');
 const out=process.env.CAPTURE_DIR||'artifacts/review';
 const fps=Number(process.env.CAPTURE_FPS||60);
@@ -18,22 +20,30 @@ mkdirSync('.cache/review',{recursive:true});
 // 2A 只录制空山景的往返，单独命名，保留此前的作品录屏与采集日志。
 const empty=process.argv.includes('--empty');
 const complete=process.argv.includes('--all-worlds');
-const tour=complete||process.argv.includes('--worlds');
-const worlds=complete?['life','make','research','visual','image','sound','text','far']:['make','research','image','sound'];
+const acceptance=process.argv.includes('--acceptance');
+const tour=complete||acceptance||process.argv.includes('--worlds');
+const worlds=complete?['life','make','research','visual','image','sound','text','far']:acceptance?['life','far']:['make','research','image','sound'];
 const leg=9.25;
-const movies=tour?[{name:complete?'04-tour':'05-worlds',duration:leg*worlds.length,interactive:true}]:empty?[{name:'03-empty-visual',duration:12,interactive:true}]:[
+const lead=acceptance?3:0;
+const reviewDuration=lead+leg*worlds.length+2;
+const rate=48000;
+const movies=acceptance?[
+  {name:'06-3a-desktop',duration:reviewDuration,interactive:true,acceptance:true},
+  {name:'07-3a-mobile',duration:reviewDuration,interactive:true,phone:true,acceptance:true},
+]:tour?[{name:complete?'04-tour':'05-worlds',duration:leg*worlds.length,interactive:true}]:empty?[{name:'03-empty-visual',duration:12,interactive:true}]:[
   {name:'01-opening',duration:11.25},
   {name:'02-visual',duration:14.5,interactive:true},
   {name:'03-mobile',duration:11.25,phone:true},
 ];
 const errors=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function encode(name,data,duration,spool){
+async function encode(name,data,duration,spool,audio){
   const dest=out+'/'+name+'.mp4';
   const enc=spawn('ffmpeg',['-loglevel','error','-y','-f','image2pipe','-framerate',String(fps),'-threads','2','-vcodec','mjpeg','-i',spool||'pipe:0',
+    ...(audio?['-f','f32le','-ar',String(rate),'-ac','1','-i',audio]:[]),
     '-vf','scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p',
     '-c:v','libx264','-preset','fast','-crf',complete?'18':'15','-threads','4','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
-    '-movflags','+faststart','-an',dest],{windowsHide:true,stdio:['pipe','ignore','inherit']});
+    '-movflags','+faststart',...(audio?['-c:a','aac','-b:a','160k']:['-an']),dest],{windowsHide:true,stdio:['pipe','ignore','inherit']});
   const exit=once(enc,'exit');
   let k=0;
   for(let i=0;!spool&&i<Math.round(duration*fps);i++){
@@ -47,12 +57,16 @@ async function encode(name,data,duration,spool){
   assert.equal(code,0);
   console.log('Saved',dest);
 }
-async function movie({name,duration,phone=false,interactive=false}){
+async function movie(browser,{name,duration,phone=false,interactive=false,acceptance=false}){
   const width=phone?390:Number(process.env.CAPTURE_WIDTH||(sync?1440:1280));
   const height=phone?844:width*5/8;
   const page=await browser.newPage({viewport:{width,height},isMobile:phone,hasTouch:phone,deviceScaleFactor:phone?2:1,reducedMotion:'no-preference'});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  if(acceptance){
+    await page.addInitScript(captureSound,{duration,rate});
+    await page.addInitScript(watchGravity);
+  }
   if(sync)await page.addInitScript(()=>{
     // 当采集端跟不上时，等到上一帧交付再走下一帧。保留原站的动画回调、时间线、着色器和事件处理。
     const native=window.requestAnimationFrame.bind(window);
@@ -89,24 +103,25 @@ async function movie({name,duration,phone=false,interactive=false}){
   await page.waitForTimeout(550);
   if(interactive){
     // 浏览器录屏流没有系统指针。只在本次录制的标签页里跟随真实鼠标事件绘制指针和按下反馈。
-    await page.evaluate(()=>{
+    await page.evaluate(touch=>{
       const cursor=document.createElement('div');
       cursor.style.cssText='position:fixed;top:0;left:0;width:19px;height:25px;z-index:99999;pointer-events:none;filter:drop-shadow(0 1px 2px #0009)';
       cursor.innerHTML='<svg width="19" height="25" viewBox="0 0 19 25"><path d="M1 1L17 15H10L14 22L10 24L6 16L1 21Z" fill="#fff9e9" stroke="#171615" stroke-width="1.25" stroke-linejoin="round"/></svg>';
       const feedback=document.createElement('div');
       feedback.style.cssText='position:absolute;left:-15px;top:-15px;width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 1px #ffe5a4,0 0 22px #d9aa4c;opacity:0';
+      if(touch)cursor.replaceChildren();
       cursor.append(feedback);
       document.body.append(cursor);
       window.onpointermove=e=>cursor.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0)';
-      window.onpointerdown=()=>feedback.style.opacity='1';
+      window.onpointerdown=e=>{window.onpointermove(e);feedback.style.opacity='1'};
       window.onpointerup=()=>feedback.style.opacity='0';
-    });
-    await page.mouse.move(width*.8,height*.62);
+    },phone);
+    if(!phone)await page.mouse.move(width*.8,height*.62);
   }
   const session=await page.context().newCDPSession(page);
   const frames=[];
   // 八世界巡游有 4440 帧。JPEG 流先顺序落盘，内存中只留时间戳。
-  const spool=complete?'.cache/review/'+name+'-'+process.pid+'.mjpeg':'';
+  const spool=complete||acceptance?'.cache/review/'+name+'-'+process.pid+'.mjpeg':'';
   if(spool)writeFileSync(spool,'',{flag:'wx'});
   let pending;
   session.on('Page.screencastFrame',({sessionId,data,metadata})=>{
@@ -130,7 +145,8 @@ async function movie({name,duration,phone=false,interactive=false}){
     });
     const work=[...document.querySelectorAll('.work-note')].find(n=>getComputedStyle(n).opacity==='1')?.querySelector('strong').textContent;
     const verse=document.getElementById('verse').innerText;
-    return {t,...stage.dataset,hover:document.querySelector('.label.active')?.dataset.id,work,verse,labels:pos,seal:document.querySelector('#chop').style.opacity,ranges:document.getElementById('mountains').style.opacity};
+    return {t,...stage.dataset,hover:document.querySelector('.label.active')?.dataset.id,work,verse,labels:pos,seal:document.querySelector('#chop').style.opacity,ranges:document.getElementById('mountains').style.opacity,
+      sound:document.querySelector('#soundscape').ariaPressed,gravity:window.gravity};
   },t));
   const center=async q=>{const r=await page.locator(q).boundingBox();assert.ok(r);return [r.x+r.width/2,r.y+r.height/2]};
   const visual=interactive?await center('[data-id=visual]'):[0,0];
@@ -143,23 +159,35 @@ async function movie({name,duration,phone=false,interactive=false}){
     [12.05,[.645*width,.68*height]],[13.38,[.82*width,.61*height]],[duration,[.82*width,.61*height]],
   ];
   const actions=[[3.19,'down'],[3.33,'up'],[8.57,'down'],[8.73,'up'],[10.83,'down'],[13.58,'up']];
+  const backSteps=[];
+  const touch=acceptance&&phone?phoneControls(session,center,lead,leg,duration):null;
   if(tour){
     assert.ok(sync,'巡游使用 --sync 逐帧采集');
-    assert.ok(await page.evaluate(()=>JSON.parse(document.querySelector('#catalog').textContent).every(g=>!g.length)));
+    if(!acceptance)assert.ok(await page.evaluate(()=>JSON.parse(document.querySelector('#catalog').textContent).every(g=>!g.length)));
     steps.length=actions.length=0;
     const rest=[width*.8,height*.62];
     const back=[width*.5,height*.93];
+    const sound=acceptance?await center('#soundscape'):null;
+    if(acceptance){
+      steps.push([0,rest],[.62,sound],[1.05,sound],[1.8,[width*.41,height*.38]],[2.28,[width*.32,height*.57]]);
+      actions.push([.72,'down'],[.9,'up']);
+    }
     for(const [i,id] of worlds.entries()){
-      const at=i*leg;
+      const at=lead+i*leg;
       const target=await center('[data-id='+id+']');
-      const aim=id==='text'?[.394*width,.37*height]:id==='research'?[.442*width,.528*height]:id==='make'?[.392*width,.337*height]:rest;
-      const end=id==='text'?[.573*width,.49*height]:id==='research'?[.629*width,.43*height]:id==='make'?[.572*width,.497*height]:rest;
+      const aim=id==='text'?[.394*width,.37*height]:id==='research'?[.442*width,.528*height]:id==='make'?[.392*width,.337*height]:id==='life'?[.565*width,.49*height]:id==='far'?[.535*width,.67*height]:rest;
+      const end=id==='text'?[.573*width,.49*width]:id==='research'?[.629*width,.43*height]:id==='make'?[.572*width,.497*height]:id==='life'?[.63*width,.53*height]:id==='far'?[.62*width,.64*height]:rest;
+      backSteps.push(steps.length+8);
       steps.push([at,rest],[at+.34,rest],[at+1.19,target],[at+2.19,target],
         [at+3.72,aim],[at+3.99,aim],[at+5.59,end],[at+5.85,end],
         [at+6.49,back],[at+6.96,back],[at+8.41,rest],[at+9.18,rest]);
       actions.push([at+1.85,'down'],[at+1.99,'up']);
       if(id==='research')actions.push([at+3.89,'down'],[at+5.76,'up']);
       actions.push([at+6.61,'down'],[at+6.75,'up']);
+    }
+    if(acceptance){
+      steps.push([duration-1.35,sound],[duration-.7,sound]);
+      actions.push([duration-1.12,'down'],[duration-.94,'up']);
     }
     steps.push([duration,rest]);
   }else if(empty){
@@ -169,9 +197,10 @@ async function movie({name,duration,phone=false,interactive=false}){
   }
   let destination=false;
   async function pointer(t){
-    if(tour&&!destination&&t>4.2){
+    if(touch)return touch(t);
+    if(tour&&!destination&&t>lead+4.2){
       const back=await center('#back');
-      for(let i=0;i<worlds.length;i++)steps[i*12+8][1]=steps[i*12+9][1]=back;
+      for(const i of backSteps)steps[i][1]=steps[i+1][1]=back;
       destination=true;
     }else if(!tour&&t>5.38&&!destination){
       steps[8][1]=steps[9][1]=await center('#back');
@@ -188,9 +217,11 @@ async function movie({name,duration,phone=false,interactive=false}){
       await page.mouse[kind]();
     }
   }
+  const wallStart=performance.now();
   if(sync){
     for(let i=0;i<fps*duration;i++){
       const t=i/fps;
+      if(acceptance)await page.evaluate(t=>window.audioFrame(t),t);
       if(interactive)await pointer(t);
       // 只接收本次提交之后合成的帧，避免将独立的鼠标事件当作动画帧。
       let timer;
@@ -200,6 +231,11 @@ async function movie({name,duration,phone=false,interactive=false}){
       });
       await tick(t);
       const frame=await received;clearTimeout(timer);
+      if(acceptance&&i===0){
+        const first=await sharp(frame.buf).metadata();
+        const dpr=phone?2:1;
+        assert.deepEqual([first.width,first.height],[width*dpr,height*dpr],name+' 录屏流物理尺寸不符');
+      }
       if(spool){
         appendFileSync(spool,frame.buf);
         frames.push({t});
@@ -219,21 +255,38 @@ async function movie({name,duration,phone=false,interactive=false}){
     for(const frame of frames)frame.t-=start;
     while(frames.length&&frames[0].t<.002)frames.shift();
   }
+  const captureSeconds=(performance.now()-wallStart)/1000;
   await session.send('Page.stopScreencast');
   await mark(duration);
+  const audio=acceptance?spool+'.f32':'';
+  if(audio){
+    const pcm=Buffer.from(await page.evaluate(()=>window.finishAudio()),'base64');
+    assert.equal(pcm.length,rate*duration*4);
+    writeFileSync(audio,pcm,{flag:'wx'});
+  }
   await page.close();
   assert.ok(frames.length>duration*8);
   const gaps=frames.slice(1).map((s,i)=>s.t-frames[i].t).sort((a,b)=>a-b);
   console.log(name,frames.length,'frames, start',frames[0].t,'p95/max gap s',gaps[Math.floor(.95*gaps.length)],gaps.at(-1));
-  writeFileSync('.cache/review/'+name+'.json',JSON.stringify({sync,marks,times:frames.map(x=>x.t)},null,2));
+  const captureFps=+(frames.length/captureSeconds).toFixed(2);
+  console.log('capture fps',captureFps,'output fps',fps);
+  writeFileSync('.cache/review/'+name+'.json',JSON.stringify({sync,captureSeconds,captureFps,width,height,marks,times:frames.map(x=>x.t)},null,2));
   assert.equal(marks.at(-1).mode,'explore');
   if(sync)assert.ok(marks.every(m=>m.idle===undefined),'录屏中没有持续 3 秒的探索静置');
   if(tour){
+    if(acceptance){
+      assert.equal(marks[0].sound,'false');
+      assert.ok(marks.filter(m=>m.t>=1&&m.t<duration-1).every(m=>m.sound==='true'));
+      assert.equal(marks.at(-1).sound,'false');
+      const positions=marks.filter(m=>m.t>1.3&&m.t<lead&&m.gravity?.[3]===1).map(m=>m.gravity[0]);
+      assert.ok(Math.max(...positions)-Math.min(...positions)>.2,'引力位置没有随指针移动');
+    }
     assert.deepEqual(marks.filter((m,i)=>m.arrived&&!marks[i-1]?.arrived).map(m=>m.arrived),worlds);
     for(const [i,id] of worlds.entries()){
-      const part=marks.filter(m=>m.t>=leg*i&&m.t<leg*(i+1));
-      assert.ok(part.some(m=>m.hover===id&&!m.world));
-      assert.ok(part.some(m=>m.arrived===id&&m.verse==='此星未亮'&&m.empty!==undefined));
+      const part=marks.filter(m=>m.t>=lead+leg*i&&m.t<lead+leg*(i+1));
+      if(!touch)assert.ok(part.some(m=>m.hover===id&&!m.world));
+      if(!acceptance)assert.ok(part.some(m=>m.arrived===id&&m.verse==='此星未亮'&&m.empty!==undefined));
+      else assert.ok(part.some(m=>m.arrived===id));
       assert.ok(!part.at(-1).world&&part.at(-1).empty===undefined);
     }
   }else if(interactive){
@@ -249,12 +302,18 @@ async function movie({name,duration,phone=false,interactive=false}){
     if(!empty)assert.ok(Math.abs(marks.find(m=>m.t===12).labels[3][1]-visual[0])>60);
   }else assert.equal(marks[0].mode,'opening');
   assert.deepEqual(errors,[]);
-  await encode(name,frames,duration,spool);
+  await encode(name,frames,duration,spool,audio);
+  if(audio)unlinkSync(audio);
   if(spool)unlinkSync(spool);
 }
 try{
-  for(const m of movies)if(!process.env.ONLY||m.name.includes(process.env.ONLY))await movie(m);
+  for(const m of movies){
+    if(process.env.ONLY&&!m.name.includes(process.env.ONLY))continue;
+    // Chrome 录屏流按宿主缩放比输出。只设置触屏页面 DPR 2 会被缩回 CSS 尺寸。
+    const args=m.acceptance&&m.phone?[...browserArgs,'--force-device-scale-factor=2']:browserArgs;
+    const browser=await chromium.launch({channel:'chrome',args});
+    try{await movie(browser,m)}finally{await browser.close()}
+  }
 }finally{
-  await browser.close();
   server.close();
 }

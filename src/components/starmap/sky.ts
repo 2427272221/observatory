@@ -228,6 +228,9 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
     gl.uniform3fv(motes.stepEye,step.slice(0,3));
     gl.uniform1f(motes.destination,t<5.9?0:f.destination);
     gl.uniform4f(motes.clock,t+f.time,t,f.warp,travel);
+    const cursor=f.cursor;
+    const gravityActive=cursor[0]>=0&&cursor[1]>=0;
+    gl.uniform4f(motes.gravity,cursor[0]/w*2-1,1-cursor[1]/h*2,.42,gravityActive?1:0);
     gl.uniform4f(motes.weights,smooth(.13,2.9,t)*(1-.52*glow)*(1-f.world),smooth(.12,.85,t)*(1-smooth(4.1,5.9,t)),
       Math.max(smooth(.09,.77,t)*(1-smooth(2.7,4,t)),smooth(.31,.74,travel)*(1-f.world)),f.mobile?.8:1);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,pts.length/6);

@@ -57,18 +57,22 @@ async function run(phone,round){
   const perSecond=Array.from({length:10},(_,i)=>summarize(intro.filter(t=>t>=i*1000&&t<(i+1)*1000)).fps);
   const report={phone,round,width,height,dpr,buffer:info.buffer,gpu:info.gpu,started,end,opening,rings,idle,perSecond,longTasks:long,gaps,frames};
   console.log(JSON.stringify({phone,round,started,opening,rings,idle,perSecond,gaps:gaps.slice(0,28),long}));
-  if(!phone&&process.env.JOURNEY){
+  if(process.env.JOURNEY){
     await p.evaluate(()=>window.v2.ticks.length=0);
     const box=await p.locator('[data-id=visual]').boundingBox();
     const x=box.x+box.width/2,y=box.y+box.height/2;
-    await p.mouse.move(1170,620);
-    await p.mouse.move(x,y,{steps:27});
-    await p.waitForSelector('[data-id=visual].active');
-    await p.waitForTimeout(1250);
-    await p.mouse.click(x,y,{delay:100});
+    if(phone)await p.touchscreen.tap(x,y);
+    else{
+      await p.mouse.move(1170,620);
+      await p.mouse.move(x,y,{steps:27});
+      await p.waitForSelector('[data-id=visual].active');
+      await p.waitForTimeout(1250);
+      await p.mouse.click(x,y,{delay:100});
+    }
     await p.waitForSelector('[data-arrived=visual]');
     await p.waitForTimeout(2300);
-    await p.locator('#back').click();
+    if(phone)await p.locator('#back').tap();
+    else await p.locator('#back').click();
     await p.waitForSelector('main:not([data-world])');
     await p.waitForTimeout(600);
     const journey=await p.evaluate(()=>window.v2.ticks);

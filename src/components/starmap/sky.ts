@@ -1,4 +1,5 @@
 import {valleyView,fogTop} from './landscape';
+import {weatherFragment,weatherVertex} from './weather';
 import {patterns} from './catalog';
 import {engrave,hoops,lathe,pose,ringFragment,ringVertex} from './engraving';
 import {crossing,smooth,track,type Frame} from './math';
@@ -12,10 +13,12 @@ void main(){
   uv=vec2(a.x,1.-a.y);
 }`;
 const backdrop=`#version 300 es
-precision mediump float;
+precision highp float;
 in vec2 uv;
-uniform vec4 pan,light;
-uniform sampler2D river;
+uniform vec4 pan,light,celestial,climate;
+uniform vec3 seasonTint;
+uniform vec2 pole;
+uniform sampler2D river,atlas,haze;
 out vec4 frag;
 void main(){
   vec2 p=uv-.5;
@@ -24,6 +27,22 @@ void main(){
   float vignette=max(0.,1.-1.73*dot(p,p));
   c*=.67+.36*vignette;
   c+=vec3(.071,.112,.206)*uv.y*uv.y*light.x;
+  // 北天极位于浑天仪中心。先逆旋转查星表纹理，再单独合成前景星尘。
+  if(light.w>0.){
+  vec2 q=(uv-pole)*celestial.xy;
+  vec2 at=mat2(celestial.z,-celestial.w,celestial.w,celestial.z)*q+.5;
+  vec4 point=texture(atlas,clamp(at,0.,1.));
+  float strength=light.w;
+  float grad=uv.y*uv.y;
+  vec3 daylight=mix(vec3(.026,.084,.145),vec3(.14,.26,.33),grad);
+  c+=strength*(climate.x*daylight+seasonTint*(.25+.75*grad));
+  c+=strength*climate.y*vec3(.49,.199,.093)*grad;
+  c+=point.rgb*point.a*strength*(.82-.46*climate.x-.22*climate.z);
+  if(climate.z>.001){
+    float veil=texture(haze,vec2(uv.x*.84+climate.w,uv.y*.86+.03)).a;
+    c=mix(c,vec3(.43,.54,.66),climate.z*strength*(.06+.4*grad+.43*veil));
+  }
+  }
   c+=vec3(.91,.57,.24)*light.y*(.135+.42*vignette);
   c+=vec3(.69,.54,.36)*light.z*vignette*vignette;
   frag=vec4(c,1.);
@@ -131,6 +150,7 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
   const ranges=[...document.querySelectorAll<HTMLImageElement>('.range img'),mist];
   const pixels=Promise.all([image,...ranges].map(source=>source.decode()));
   const sky=pipeline(gl,plane,backdrop);
+  const precipitation=pipeline(gl,weatherVertex,weatherFragment);
   const ring=pipeline(gl,ringVertex,ringFragment);
   const mesh=lathe();
   ring.buffers(mesh.vertices,[2,4],false);
@@ -146,12 +166,20 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
   let glyphs=texture(engrave(sector),1);
   await pixels;
   texture(image,0);
-  for(const pipe of [sky,ring,cloud,sprite,hills])pipe.ready();
+  for(const pipe of [sky,ring,cloud,sprite,hills,precipitation])pipe.ready();
   const mountains=hills.use();
   ranges.forEach((source,i)=>{
     texture(source,i+2);
     gl.uniform1i(mountains[['farView','skyline','crag','slope','pines','mist'][i]],i+2);
   });
+  const backdropKeys=sky.use();
+  gl.uniform1i(backdropKeys.atlas,8);
+  gl.uniform1i(backdropKeys.haze,7);
+  const empty=document.createElement('canvas');empty.width=empty.height=1;
+  let current=first.atlas;
+  const starTexture=texture(current??empty,8);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  const washes=[[.012,.043,.029],[.009,.026,.058],[.065,.029,.004],[.028,.035,.061]];
   const offsets=new Float32Array(20),wind=new Float32Array(16);
   function valley(f:Frame,weight:number){
     if(!gl)return;
@@ -175,7 +203,7 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
     const {w,h,intro:t,view,eye,travel}=f;
     if(width!==w||height!==h){
       width=w;height=h;
-      const ratio=Math.min(devicePixelRatio,1.64,Math.sqrt(1320000/(w*h)));
+      const ratio=Math.min(devicePixelRatio,1.64,Math.sqrt(1160000/(w*h)));
       canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
       gl.viewport(0,0,canvas.width,canvas.height);
     }
@@ -200,11 +228,29 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
     const scale=.845+.08*smooth(0,6,t)-.1*travel;
     gl.uniform4f(bg.pan,scale*Math.min(1,w/h*.6),scale*Math.min(1,h/w/.6),
       Math.sin(f.yaw)*.035+.00063*eye[0]+f.driftX*.005,.028*f.pitch-.00038*eye[1]+.005*f.driftY);
-    gl.uniform4f(bg.light,smooth(.02,3.05,t)*(1-.26*glow),flash,f.warp*.75,0);
+    if(f.atlas&&current!==f.atlas){
+      gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,starTexture);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f.atlas);current=f.atlas;
+    }
+    const skyFade=smooth(2.7,6.4,t)*(1-smooth(.03,.54,travel));
+    gl.uniform4f(bg.light,smooth(.02,3.05,t)*(1-.26*glow),flash,f.warp*.75,skyFade);
+    gl.uniform2f(bg.pole,f.cx/w,f.cy/h);
+    gl.uniform4f(bg.celestial,w/(4*f.radius),h/(4*f.radius),Math.cos(f.spin),Math.sin(f.spin));
+    gl.uniform4f(bg.climate,f.daylight,f.twilight,f.fog+.25*f.rain+.18*f.snow,.08+.036*Math.sin(f.time*.135)-.044*f.wind);
+    gl.uniform3fv(bg.seasonTint,washes[f.season]);
     gl.drawArrays(gl.TRIANGLES,0,3);
     if(f.world===1){valley(f,1);return}
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    if(!primed||(skyFade>0&&f.rain+f.snow>.002)){
+      const air=precipitation.use();
+      gl.uniform4f(air.air,w,h,f.time,f.gust);
+      for(const snow of [0,1]){
+        if(primed&&(snow?f.snow:f.rain)<.002)continue;
+        gl.uniform4f(air.weather,skyFade*f.rain,skyFade*f.snow,f.wind,snow);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,snow?(f.mobile?136:410):(f.mobile?210:680));
+      }
+    }
     gl.enable(gl.DEPTH_TEST);
     const band=ring.use();lens(band);
     gl.uniform3fv(band['captions[0]'],f.captions);
@@ -231,7 +277,7 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
     const cursor=f.cursor;
     const gravityActive=cursor[0]>=0&&cursor[1]>=0;
     gl.uniform4f(motes.gravity,cursor[0]/w*2-1,1-cursor[1]/h*2,.42,gravityActive?1:0);
-    gl.uniform4f(motes.weights,smooth(.13,2.9,t)*(1-.52*glow)*(1-f.world),smooth(.12,.85,t)*(1-smooth(4.1,5.9,t)),
+    gl.uniform4f(motes.weights,smooth(.13,2.9,t)*(1-.52*glow)*(1-f.world)*(1-.66*skyFade),smooth(.12,.85,t)*(1-smooth(4.1,5.9,t)),
       Math.max(smooth(.09,.77,t)*(1-smooth(2.7,4,t)),smooth(.31,.74,travel)*(1-f.world)),f.mobile?.8:1);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,pts.length/6);
     const geometry=lights(f);

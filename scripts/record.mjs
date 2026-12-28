@@ -1,5 +1,6 @@
 // 仅从 Chrome 的 Page.startScreencast 视频流录制本地构建。全程不用截图或补间。
 import {chromium} from 'playwright';
+import {skyClock,skyControls,checkTour} from './sky-tour.mjs';
 import sharp from 'sharp';
 import {spawn} from 'node:child_process';
 import {appendFileSync,mkdirSync,unlinkSync,writeFileSync} from 'node:fs';
@@ -20,14 +21,18 @@ mkdirSync('.cache/review',{recursive:true});
 // 2A 只录制空山景的往返，单独命名，保留此前的作品录屏与采集日志。
 const empty=process.argv.includes('--empty');
 const complete=process.argv.includes('--all-worlds');
-const acceptance=process.argv.includes('--acceptance');
-const tour=complete||acceptance||process.argv.includes('--worlds');
+const skyReview=process.argv.includes('--sky');
+const acceptance=skyReview||process.argv.includes('--acceptance');
+const tour=!skyReview&&(complete||acceptance||process.argv.includes('--worlds'));
 const worlds=complete?['life','make','research','visual','image','sound','text','far']:acceptance?['life','far']:['make','research','image','sound'];
 const leg=9.25;
 const lead=acceptance?3:0;
 const reviewDuration=lead+leg*worlds.length+2;
 const rate=48000;
-const movies=acceptance?[
+const movies=skyReview?[
+  {name:'08-sky-desktop',duration:26,interactive:true,acceptance:true},
+  {name:'09-sky-mobile',duration:26,interactive:true,phone:true,acceptance:true},
+]:acceptance?[
   {name:'06-3a-desktop',duration:reviewDuration,interactive:true,acceptance:true},
   {name:'07-3a-mobile',duration:reviewDuration,interactive:true,phone:true,acceptance:true},
 ]:tour?[{name:complete?'04-tour':'05-worlds',duration:leg*worlds.length,interactive:true}]:empty?[{name:'03-empty-visual',duration:12,interactive:true}]:[
@@ -63,6 +68,7 @@ async function movie(browser,{name,duration,phone=false,interactive=false,accept
   const page=await browser.newPage({viewport:{width,height},isMobile:phone,hasTouch:phone,deviceScaleFactor:phone?2:1,reducedMotion:'no-preference'});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  if(skyReview){assert.ok(sync);await page.addInitScript(skyClock)}
   if(acceptance){
     await page.addInitScript(captureSound,{duration,rate});
     await page.addInitScript(watchGravity);
@@ -85,6 +91,7 @@ async function movie(browser,{name,duration,phone=false,interactive=false,accept
     window.cancelAnimationFrame=n=>queue.delete(n);
     window.tick=ms=>new Promise(resolve=>native(()=>{
       clock=ms;
+      window.trackCapture?.(ms);
       for(const [id,job] of idle)if(clock>=job.due){idle.delete(id);job.run()}
       const jobs=[...queue.values()];queue.clear();
       for(const fn of jobs)fn(1000+ms);
@@ -118,6 +125,19 @@ async function movie(browser,{name,duration,phone=false,interactive=false,accept
     },phone);
     if(!phone)await page.mouse.move(width*.8,height*.62);
   }
+  if(skyReview)await page.evaluate(duration=>{
+    const cursor=document.body.lastElementChild;
+    const dialog=document.querySelector('#almanac');
+    // 静态模态窗口里也要交付每一帧，底边的细线只表示录屏进度。
+    const line=document.createElement('div');
+    line.style.cssText='position:fixed;z-index:99999;left:0;bottom:0;height:2px;background:#e4c88bc4;pointer-events:none;transform-origin:left;width:100vw';
+    window.trackCapture=ms=>{
+      const root=dialog.open?dialog:document.body;
+      if(cursor.parentElement!==root)root.append(cursor);
+      if(line.parentElement!==root)root.append(line);
+      line.style.transform='scaleX('+ms/(duration*1000)+')';
+    };
+  },duration);
   const session=await page.context().newCDPSession(page);
   const frames=[];
   // 八世界巡游有 4440 帧。JPEG 流先顺序落盘，内存中只留时间戳。
@@ -146,7 +166,9 @@ async function movie(browser,{name,duration,phone=false,interactive=false,accept
     const work=[...document.querySelectorAll('.work-note')].find(n=>getComputedStyle(n).opacity==='1')?.querySelector('strong').textContent;
     const verse=document.getElementById('verse').innerText;
     return {t,...stage.dataset,hover:document.querySelector('.label.active')?.dataset.id,work,verse,labels:pos,seal:document.querySelector('#chop').style.opacity,ranges:document.getElementById('mountains').style.opacity,
-      sound:document.querySelector('#soundscape').ariaPressed,gravity:window.gravity};
+      sound:document.querySelector('#soundscape').ariaPressed,gravity:window.gravity,
+      dialog:document.querySelector('#almanac')?.open,lodge:document.querySelector('#mansions [aria-pressed=true]')?.textContent,
+      dragging:document.getElementById('field').classList.contains('dragging')};
   },t));
   const center=async q=>{const r=await page.locator(q).boundingBox();assert.ok(r);return [r.x+r.width/2,r.y+r.height/2]};
   const visual=interactive?await center('[data-id=visual]'):[0,0];
@@ -195,8 +217,10 @@ async function movie(browser,{name,duration,phone=false,interactive=false,accept
     steps.splice(11,steps.length-11,[duration,[.82*width,.61*height]]);
     actions.splice(4);
   }
+  const skyPointer=skyReview?skyControls(page,session,center,phone,width,height):null;
   let destination=false;
   async function pointer(t){
+    if(skyPointer)return skyPointer(t);
     if(touch)return touch(t);
     if(tour&&!destination&&t>lead+4.2){
       const back=await center('#back');
@@ -221,7 +245,7 @@ async function movie(browser,{name,duration,phone=false,interactive=false,accept
   if(sync){
     for(let i=0;i<fps*duration;i++){
       const t=i/fps;
-      if(acceptance)await page.evaluate(t=>window.audioFrame(t),t);
+      if(acceptance)await page.evaluate(t=>{window.filmMs=t*1000;return window.audioFrame(t)},t);
       if(interactive)await pointer(t);
       // 只接收本次提交之后合成的帧，避免将独立的鼠标事件当作动画帧。
       let timer;
@@ -272,8 +296,9 @@ async function movie(browser,{name,duration,phone=false,interactive=false,accept
   console.log('capture fps',captureFps,'output fps',fps);
   writeFileSync('.cache/review/'+name+'.json',JSON.stringify({sync,captureSeconds,captureFps,width,height,marks,times:frames.map(x=>x.t)},null,2));
   assert.equal(marks.at(-1).mode,'explore');
-  if(sync)assert.ok(marks.every(m=>m.idle===undefined),'录屏中没有持续 3 秒的探索静置');
-  if(tour){
+  if(sync&&!skyReview)assert.ok(marks.every(m=>m.idle===undefined),'录屏中没有持续 3 秒的探索静置');
+  if(skyReview)checkTour(marks,assert);
+  else if(tour){
     if(acceptance){
       assert.equal(marks[0].sound,'false');
       assert.ok(marks.filter(m=>m.t>=1&&m.t<duration-1).every(m=>m.sound==='true'));

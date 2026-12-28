@@ -164,7 +164,10 @@ export function makeLights(){
         const radius=unit*((10+40*magnitude**1.42)*scale*(1+.31*Math.max(0,level))+arrival*75);
         const flux=lit*(.64+.55*value)*a*pulse*(.74+.39*magnitude)*smooth(.4,3,p[2]);
         star(p,radius,flux,magnitude>.37||j%2===0?1:.26,blur,.07*i+.22*arrival);
-        if(!j&&p[2]>0)paint(p,p,radius*2.1,flux*(.12+.13*arrival+.04*Math.max(0,level)),1,.5,2);
+        if(!j&&p[2]>0){
+          const breath=f.breath*(1-flight);
+          paint(p,p,radius*(1.88+.78*breath),flux*(.09+.105*breath+.13*arrival+.04*Math.max(0,level)),1,.5,2);
+        }
       });
     }
     return data.subarray(0,size);

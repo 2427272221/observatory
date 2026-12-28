@@ -7,6 +7,7 @@ import StarChart from '../components/ui/StarChart.astro';
 import { patterns } from '../components/starmap/catalog';
 import { hrefFor, position, published } from '../lib/stars';
 import '../styles/map.css';
+import '../styles/almanac.css';
 import '../styles/worlds.css';
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
@@ -40,6 +41,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
   <div id="field" aria-hidden="true">
     <div id="river"></div>
     <canvas id="sky"></canvas>
+    <div id="planets"></div>
     <div id="terrace">
       <div id="horizon" class="cloud"></div>
       <img id="peaks" src={base+'art/peaks.webp'} alt="" width="3000" height="780" />
@@ -67,8 +69,13 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
         观星台<span>pub.kk</span>
       </h1>
       <div class="actions">
+        <button id="inspect-sky" aria-haspopup="dialog" title="今晚行星与二十八宿">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="7.5"/><ellipse cx="12" cy="12" rx="12" ry="3.5" transform="rotate(-34 12 12)"/><circle cx="4" cy="6" r="1" fill="currentColor"/>
+          </svg>天象
+        </button>
         <button id="index" aria-haspopup="dialog"><Icon name="index"/>星图索引</button>
-        <button id="soundscape" aria-pressed="false" title="开启声景"><span aria-hidden="true" class="sound-mark">◌</span><span>声景</span></button>
+        <button id="soundscape" aria-label="声景" aria-pressed="false" title="开启声景"><span aria-hidden="true" class="sound-mark">◌</span><span>声景</span></button>
         <i class="divide"></i>
         <button id="fullscreen" class="square" aria-label="进入全屏" title="进入全屏"><Icon name="expand"/><Icon name="shrink"/></button>
       </div>
@@ -94,6 +101,9 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
         {Array.from({length:12},(_,i)=><path d={'M0 -10v-'+(i%3?3:9)} transform={'rotate('+30*i+')'}/>)}
       </svg>
       <div><span id="term"></span><time id="today"></time></div>
+      <button id="weather" aria-label="切换模拟天气" title="切换模拟天气">
+        <span id="weather-name"></span><span id="weather-mode"></span>
+      </button>
     </div>
     <footer>
       <a id="guide" href="#journal" aria-label="向下阅读最近更新">
@@ -148,6 +158,34 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
     </div>
   </div>
   <p id="status" class="sr" role="status"></p>
+  <dialog id="almanac" aria-labelledby="sky-heading">
+    <section class="sky-sheet">
+      <div class="sky-head">
+        <h2 id="sky-heading">今夜天象</h2>
+        <span id="season-light"></span>
+        <button id="close-sky" aria-label="关闭天象" class="square" autofocus><Icon name="close"/></button>
+      </div>
+      <div class="sky-grid">
+        <figure class="polar">
+          <canvas id="celestial" width="1120" height="1120" aria-label="北天极等距星图，虚线为当前地平线"></canvas>
+          <figcaption><span id="lodge-count" aria-live="polite">载入星表</span> · 虚线内为此刻地平以上</figcaption>
+        </figure>
+        <div class="sky-notes">
+          <h3>二十八宿 <small>选一宿，循星连线</small></h3>
+          <div id="mansions" role="group" aria-label="选择星官"></div>
+          <h3>今晚行星 <small id="night-window"></small></h3>
+          <div id="transits"></div>
+          <p>按当地钟表时间，列出民用暮光结束至晨光开始间，最高仰角达 8° 的行星及其最高时刻（约）。</p>
+          <p id="observer"></p>
+          <h3>模拟天气 <small>仅在本站生成</small></h3>
+          <div id="weather-options" role="group" aria-label="模拟天气">
+            {['自动','晴','雨','雪','雾'].map((label,i)=><button data-sky-weather={['auto','clear','rain','snow','fog'][i]}>{label}</button>)}
+          </div>
+        </div>
+      </div>
+      <div class="sky-foot"><span>北天极投影 · 恒星时旋转</span><a href={import.meta.env.BASE_URL.replace(/\/?$/, '/')+'sky/NOTICE.txt'} target="_blank" rel="noopener">HYG × Stellarium · CC BY-SA 4.0</a></div>
+    </section>
+  </dialog>
   <dialog id="directory" aria-labelledby="directory-title">
     <div class="directory-head"><h2 id="directory-title">星图索引</h2><button id="close" class="square" aria-label="关闭索引"><Icon name="close"/></button></div>
     <nav aria-label="选择星座">

@@ -1,3 +1,5 @@
+import type {Weather} from './weather';
+
 type WorldId='life'|'make'|'research'|'visual'|'image'|'sound'|'text'|'far';
 
 type Voice={
@@ -28,7 +30,10 @@ export class Soundscape{
   private noiseGains=new Map<WorldId,GainNode>();
   private enabled=false;
   private world:WorldId|null=null;
-  private bellTimer?:number;
+  private weather:Weather='clear';
+  private air?:BiquadFilterNode;
+  private airGain?:GainNode;
+  private lastTick=0;
 
   private createNoise(context:AudioContext){
     const buffer=context.createBuffer(1,context.sampleRate*2,context.sampleRate);
@@ -57,7 +62,40 @@ export class Soundscape{
       const filter=context.createBiquadFilter();filter.type=profile.noise;filter.frequency.value=profile.cutoff;
       source.connect(filter).connect(this.noiseGains.get(id)!);
     }
-    this.bellTimer=window.setInterval(()=>this.bell(),1700);
+    this.air=context.createBiquadFilter();this.air.type='bandpass';this.air.Q.value=.56;
+    this.airGain=context.createGain();this.airGain.gain.value=0;
+    source.connect(this.air).connect(this.airGain).connect(master);
+    source.start();
+    window.setInterval(()=>this.bell(),1700);
+    window.setInterval(()=>this.hour(),500);
+  }
+
+  setWeather(weather:Weather){
+    this.weather=weather;
+    if(!this.context||!this.air||!this.airGain)return;
+    const now=this.context.currentTime;
+    const [cutoff,level]={clear:[680,0],rain:[3350,.092],snow:[930,.048],fog:[270,.071]}[weather];
+    this.air.frequency.setTargetAtTime(cutoff,now,.24);
+    this.airGain.gain.setTargetAtTime(this.enabled&&!this.world?level:0,now,.35);
+  }
+
+  // 只有跨过本地整点且页面仍在前台才敲一次，不补敲后台或静音期间错过的钟。
+  private hour(){
+    const wall=new Date(),previous=this.lastTick;
+    this.lastTick=+wall;
+    if(!this.enabled||document.hidden||!this.context||!this.master||!previous||
+      +wall-previous>2500||+wall<=previous||wall.getMinutes()!==0||wall.getSeconds()>1||
+      new Date(previous).getHours()===wall.getHours())return;
+    const t=this.context.currentTime;
+    for(const [pitch,level,decay] of [[174,.042,5.2],[350.1,.023,3.6],[461,.013,2.7],[706,.008,1.6],[1024,.004,.68]]){
+      const tone=this.context.createOscillator(),gain=this.context.createGain();
+      tone.frequency.value=pitch;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(level,t+.012);
+      gain.gain.exponentialRampToValueAtTime(.00001,t+decay);
+      tone.connect(gain).connect(this.master);
+      tone.start(t);tone.stop(t+decay+.02);
+    }
   }
 
   private bell(){
@@ -77,6 +115,7 @@ export class Soundscape{
 
   setWorld(id:string|null){
     this.world=id&&id in profiles?id as WorldId:null;
+    this.setWeather(this.weather);
     const context=this.context,now=context?.currentTime;
     if(!context||now===undefined)return;
     for(const [key,voice] of this.voices){
@@ -91,7 +130,7 @@ export class Soundscape{
   async toggle(){
     this.ensure();
     await this.context!.resume();
-    this.enabled=!this.enabled;
+    this.enabled=!this.enabled;this.lastTick=Date.now();
     const now=this.context!.currentTime;
     this.master!.gain.cancelScheduledValues(now);
     this.master!.gain.setTargetAtTime(this.enabled?.72:0,now,.18);

@@ -1,0 +1,15 @@
+《观星台》星表与二十八宿数据 · CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+
+HYG Database v4.0, David Nash / Astronexus
+https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT
+hygdata_v40.csv.gz
+取 HIP 编号关联的 3000 颗恒星，保留二十八宿星官成员。按亮度排序，
+量化 J2000 赤经、赤纬、视星等与 B−V 色指数。未保留距离、自行等列。
+
+Stellarium Chinese sky culture · Karrie Berglund, Sun Shuwei and Stellarium contributors
+https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese
+index.json
+从中国传统星图截取二十八宿主星官折线，将 HIP 编号改写为本表下标。
+两份源数据及改编的 hyg4.bin 均采用 CC BY-SA 4.0。改编与打包由 pub.kk 完成。
+天体历算使用 Astronomy Engine (Don Cross, MIT)。

@@ -150,6 +150,7 @@ h2{font-size:25px;letter-spacing:.19em;font-weight:400}
 @media(max-width:580px){
   h1{font-size:20px;letter-spacing:.13em}h1 span{font-size:11px;margin-left:10px;padding-left:10px}
   .actions{font-size:13px;letter-spacing:.08em;gap:6px}
+  .actions #index{white-space:nowrap}
   .actions .divide{display:none}
   .actions .square{min-width:36px}
   #soundscape span:last-child{display:none}

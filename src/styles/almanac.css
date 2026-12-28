@@ -1,0 +1,79 @@
+/* 月历和天象册共用同一个天气选择。 */
+#inspect-sky svg{color:var(--gold)}
+#weather{border-left:1px solid #ddbe783d;flex-direction:column;gap:3px;min-width:50px;padding-left:12px;letter-spacing:.08em;color:#f8e3b9}
+#weather-name{font-size:17px}
+#weather-mode{font-size:11px;color:#cbced6}
+#stage[data-world] :is(#inspect-sky,#weather){visibility:hidden}
+#planets{position:absolute;inset:0;pointer-events:none;opacity:0}
+#planets span{position:absolute;left:0;top:0;font-size:12px;letter-spacing:.16em;color:#f1c896;padding-left:11px;line-height:16px;margin-top:-8px;text-shadow:0 0 5px #080e21;white-space:nowrap}
+#planets span:before{content:"";position:absolute;left:-2px;top:6px;width:4px;height:4px;background:#ffefd6;border-radius:50%;box-shadow:0 0 3px 1px #fec17b,0 0 11px 4px #d58e4e66}
+#planets span:after{content:"";position:absolute;left:-6px;top:2px;width:11px;height:11px;border:1px solid #f4c38685;border-radius:50%}
+#planets .compact{color:transparent;text-shadow:none}
+html:has(#almanac[open]){overflow:hidden}
+#almanac{padding:0;border:none;background:transparent;color:var(--paper);width:min(944px,95vw);max-width:100vw;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#almanac::backdrop{background:#010613dc}
+.sky-sheet{background:radial-gradient(ellipse at 24% 45%,#142844,#071327 57%,#081224);padding:14px clamp(18px,3vw,36px) 18px;border:1px solid #e4c88b55}
+.sky-head,.sky-foot{display:flex;align-items:center;gap:18px}
+.sky-head{border-bottom:1px solid #dbbf833b;padding-bottom:10px}
+.sky-head h2,.sky-notes h3{margin:0;color:#f0d59e;font-weight:400;letter-spacing:.2em}
+.sky-head h2{font-size:24px}
+.sky-head span{color:#c3d1de;font-size:14px;letter-spacing:.12em}
+#close-sky{margin-left:auto}
+.sky-grid{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:3.5%;padding:18px 0}
+.polar{min-width:0;text-align:center}
+#celestial{width:100%;height:auto;display:block;background:radial-gradient(closest-side,#14294400,#030a1e80 94%,transparent 95%)}
+.polar figcaption{margin-top:6px;font-size:13px;letter-spacing:.08em;color:#b9c8d7}
+#lodge-count{color:#ffda93}
+.sky-notes h3{display:flex;align-items:baseline;gap:1em;margin:16px 0 9px;font-size:17px}
+.sky-notes h3:first-child{margin-top:0}
+.sky-notes small,.sky-notes p,.sky-foot{font-size:12px;line-height:1.7;letter-spacing:.06em;color:#afbed0}
+.sky-notes p{margin-top:7px}
+#observer{color:#ddcead}
+#mansions{display:grid;grid-template-columns:repeat(7,1fr);border-block:1px solid #c6d4e11e}
+#mansions button,#weather-options button{letter-spacing:0;position:relative;min-height:39px}
+#mansions button{font-size:17px}
+#mansions [aria-pressed=true],#weather-options [aria-pressed=true]{color:#ffdf99}
+#mansions [aria-pressed=true]:before{content:"";position:absolute;height:1.9em;width:1.9em;border:1px solid #edc582aa;border-radius:50%;background:#f0bd5e12}
+#weather-options{display:flex;gap:3px;font-size:14px}
+#weather-options button{flex:1;border-block:1px solid #c6d4e127}
+#weather-options [aria-pressed=true]{border-color:#edc5829c;background:#f0bd5e0e}
+#transits{display:flex;flex-wrap:wrap;gap:6px 16px;color:#f4e1bb;font:14px/1.6 var(--serif)}
+#transits span{white-space:nowrap}
+#transits b{font:13px var(--mono);color:#e0e7ee}
+.sky-foot{justify-content:space-between;padding-top:12px;border-top:1px solid #dbbf833b}
+.sky-foot a{color:inherit;text-underline-offset:3px}
+@media(max-width:850px){
+  #inspect-sky svg{display:none}
+  #weather{min-width:42px;padding-left:8px}
+}
+@media(max-width:720px){
+  #almanac{width:min(470px,97vw);max-height:96dvh}
+  .sky-sheet{padding:7px 14px 10px}
+  .sky-head{gap:10px;padding-bottom:3px}
+  .sky-head h2{font-size:20px}
+  .sky-head span{font-size:12px}
+  .sky-grid{grid-template-columns:1fr;gap:12px;padding:10px 0}
+  #celestial{width:min(100%,32dvh);min-width:min(100%,214px);margin:auto}
+  .polar figcaption{font-size:12px;margin-top:0}
+  .sky-notes h3{font-size:15px;margin:10px 0 5px}
+  #mansions button{font-size:16px;min-height:35px}
+  .sky-notes p,.sky-notes small,.sky-foot{font-size:11px;letter-spacing:.02em;line-height:1.5}
+  .sky-foot{padding-top:8px;flex-wrap:wrap;gap:4px}
+  #transits{font-size:13px;gap:2px 12px}
+  #transits b{font-size:12px}
+  #planets span{font-size:10px}
+}
+@media(max-width:490px){
+  .calendar svg{display:none}
+  #weather{padding-left:6px;min-width:36px}
+  #weather-name{font-size:15px}
+  #weather-mode{font-size:10px}
+  #soundscape{min-width:30px}
+  #inspect-sky{min-width:36px}
+}
+@media(max-width:374px){
+  #weather{padding-left:4px;min-width:29px}
+  .calendar{gap:4px}
+  #today{letter-spacing:0}
+  h1 .sigil{display:none}
+}

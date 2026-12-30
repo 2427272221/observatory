@@ -12,6 +12,10 @@ import {atmosphere} from './weather';
 import {createGuardians} from './guardians';
 import {firstLight,createLamps} from './lamps';
 import {passages} from './passage';
+import {isDirection} from './compass';
+import {collection} from './collection';
+import {sharing} from './share';
+import {descent} from './descent';
 
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const stage=el('stage'),frame=el('frame'),field=el('field'),skipButton=el('skip');
@@ -33,14 +37,27 @@ let reduce=motion.matches,paused=false,dirty=true,ready=false;
 const invalidate=()=>{dirty=true};
 const heavens=firmament(f,invalidate);
 const weather=atmosphere(f,soundscape,invalidate);
-const modalOpen=()=>directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
-let skipRequested=returnIndex>=0||!!location.hash;
+const share=sharing();
+const library=collection(id=>guardians.open(id));
+const modalOpen=()=>library.dialog.open||share.dialog.open||directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
+const params=new URLSearchParams(location.search);
+const directWorld=patterns.findIndex(p=>p.id===params.get('world'));
+const directCard=params.get('card');
+let direct=!location.hash&&(directWorld>=0||isDirection(directCard));
+let skipRequested=direct||!!location.hash;
+function clearDirect(){
+  if(!direct)return;
+  direct=false;
+  const url=new URL(location.href);
+  url.searchParams.delete('world');url.searchParams.delete('card');
+  history.replaceState(history.state,'',url);
+}
 let last=0,start=-1,extra=0,clock=0,origin:Pair=[0,0],moved=false,lastMove=0,stretch=0;
 let restoreFocus:HTMLElement|null=null,queued=-1;
 const cols=Array.from(document.querySelectorAll<HTMLElement>('#motto .col'));
 const trim=Array.from(stage.querySelectorAll<HTMLElement>('header,.calendar,footer,.tools'));
 const mountains=el('mountains');
-const guardians=createGuardians(invalidate);
+const guardians=createGuardians(invalidate,library.opened);
 const openingLight=firstLight();
 const passage=passages();
 const lamps=createLamps(()=>reduce||paused);
@@ -65,6 +82,7 @@ function size(){
 let lastDate='';
 function calendar(){
   const now=new Date();
+  library.refresh();
   const pad=(n:number)=>String(n).padStart(2,'0');
   const date=[now.getFullYear(),pad(now.getMonth()+1),pad(now.getDate())];
   const sun=skyAt(now);
@@ -118,6 +136,7 @@ function pause(value:boolean){
   dirty=true;
 }
 function reset(){
+  clearDirect();
   selected=hover=-1;f.yaw=f.pitch=speed=vertical=f.travel=f.warp=f.world=clock=0;
   f.zoom=aim=1;f.driftX=f.driftY=0;dirty=true;
   f.glow.fill(0);restoreFocus=null;f.destination=queued=-1;
@@ -199,6 +218,7 @@ function enter(i:number){
 function back(restore=true){
   queued=-1;
   if(selected<0)return;
+  clearDirect();
   const i=selected;
   selected=hover=-1;dirty=true;
   soundscape.setWorld(null);
@@ -247,6 +267,7 @@ function step(dt:number){
       if(selected===visual)mountains.inert=false;
       else micro.activate(true);
       lamps.arrive(patterns[selected].id);
+      library.visit(patterns[selected].id);
     }else if(f.world<1&&stage.dataset.arrived)delete stage.dataset.arrived;
     if(clock===0&&!zooming&&stage.dataset.world){
       land();
@@ -326,11 +347,15 @@ function render(dt:number){
   if(clock&&f.destination>=0)passage.draw(patterns[f.destination].id,f,clock);
   else passage.clear();
 }
-let lastChart=0;
+let lastChart=0,previousScroll=0;
 function loop(now:number){
   requestAnimationFrame(loop);
   const dt=last?clamp((now-last)*.001,0,.12):0;last=now;
-  if(document.hidden||directory.open||guardians.card.open||lamps.dialog.open)return;
+  if(document.hidden||library.dialog.open||share.dialog.open||directory.open||guardians.card.open||lamps.dialog.open)return;
+  // 穿云时合成器负责移动星图。仅在滚动位置变化的帧复用上一幅夜空，停下即恢复自转。
+  const y=scrollY,scrolling=y!==previousScroll;
+  previousScroll=y;
+  if(f.intro===duration&&y>=f.h)return;
   if(heavens.dialog.open){
     if(dirty||(!reduce&&!paused&&now-lastChart>=10000)){
       heavens.draw(Date.now(),true);lastChart=now;
@@ -338,6 +363,7 @@ function loop(now:number){
     dirty=false;return;
   }
   if(ready&&f.intro<duration&&!reduce&&openingLight.waiting(now))return;
+  if(scrolling&&y>0&&f.intro===duration&&!dirty&&selected<0&&!clock)return;
   if(f.intro<duration){
     if(start<0)start=now;
     intro((now-start)*.001+extra);
@@ -465,13 +491,20 @@ document.querySelectorAll<HTMLAnchorElement>('[data-visit]').forEach(link=>{
   };
 });
 el('journal').querySelector<HTMLAnchorElement>('.to-map')!.onclick=()=>{
-  skip();reset();stage.focus({preventScroll:true});
+  skip();reset();window.scrollTo(0,0);stage.focus({preventScroll:true});
 };
 for(const event of ['pointermove','pointerdown','pointerup','pointercancel','wheel','keydown','focusin']){
   document.addEventListener(event,wakeControls,{passive:true});
 }
 directory.addEventListener('close',wakeControls);
-guardians.card.addEventListener('close',wakeControls);
+guardians.card.addEventListener('close',()=>{clearDirect();wakeControls()});
+library.dialog.addEventListener('close',wakeControls);
+share.dialog.addEventListener('close',wakeControls);
+el('share-world').onclick=()=>{if(selected>=0&&stage.dataset.arrived)void share.show({world:patterns[selected].id})};
+el('share-card').onclick=()=>{
+  const id=guardians.card.dataset.card;
+  if(isDirection(id))void share.show({card:id});
+};
 heavens.dialog.addEventListener('close',wakeControls);
 stage.addEventListener('wheel',e=>{
   if(modalOpen()||e.ctrlKey||scrollY>0)return;
@@ -589,6 +622,12 @@ async function boot(){
   render(0);
   if(returnIndex>=0)labels[returnIndex].focus({preventScroll:true});
   seed.hidden=true;
+  if(direct){
+    scrollTo(0,0);
+    if(directWorld>=0){enter(directWorld);clock=1;render(0)}
+    else if(isDirection(directCard))guardians.open(directCard);
+  }
+  descent(stage,motion,()=>paused);
   requestAnimationFrame(loop);
 }
 void boot();

@@ -1,30 +1,62 @@
-#journal{
-  --line:#d9bd822f;
-  position:relative;isolation:isolate;overflow:clip;min-height:100dvh;
-  background:linear-gradient(180deg,#040817,#09152b 37%,#071123 76%,#050c19);
-  color:var(--paper);font-family:var(--serif);
+#cloud-crossing{position:fixed;z-index:8;inset:0;pointer-events:none;opacity:0;background:linear-gradient(transparent,#8eaaca9e 46%,#253e649e 65%,transparent)}
+#cloud-crossing i{position:absolute;inset:-8% -18%;background:url(/art/mist.webp) 50% 50%/100% 100% no-repeat;opacity:.92}
+#cloud-crossing i+i{opacity:.78}
+/* 缩放时复用星图、小镇和云层的合成纹理，只绘制视口内的雾。 */
+#cloud-crossing{contain:paint}
+@media(prefers-reduced-motion:no-preference){
+  #field,#town-scene,#cloud-crossing i{will-change:transform}
 }
+#journal{--line:#d9bd822f;position:relative;isolation:isolate;overflow:clip;min-height:100dvh;background:#050d1c;color:var(--paper);font-family:var(--serif)}
 #journal:focus,#stage:focus{outline:none}
-#journal::before{
-  content:"";position:absolute;z-index:-1;inset:0 0 auto;height:365px;
-  background:linear-gradient(#040817,transparent 48%,#09152b 96%),
-    linear-gradient(90deg,#09142c40,#07112ad4 50%,#08132b44),
-    url(/art/range-2.webp) 50% 75%/100% 90% no-repeat,
-    url(/art/river.webp) center 45%/cover;
-  opacity:.64;mask-image:linear-gradient(black 72%,transparent);
-}
-.folio{width:min(1080px,88%);margin:auto;padding:clamp(44px,7vh,80px) 0 36px;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between}
+.landing{position:relative;height:max(500px,91dvh);isolation:isolate}
+.empty .landing{height:max(382px,74dvh)}
+#town-scene{position:absolute;inset:0;background:url(/art/town-wide.webp) center/100% 100% no-repeat}
+#town-scene:after{position:absolute;content:"";inset:0;background:linear-gradient(#03081670,transparent 40% 70%,#050d1c);pointer-events:none}
+.fire-group{position:absolute;inset:0}
+.town-fire{display:grid;position:absolute;place-items:center;transform:translate(-50%,-50%);width:46px;height:46px;z-index:1}
+.town-fire:nth-child(1){left:69%;top:42%}
+.town-fire:nth-child(2){left:32.9%;top:56.3%}
+.town-fire:nth-child(3){left:19.7%;top:71.2%}
+.town-fire:nth-child(4){left:38.4%;top:80.9%}
+.town-fire:nth-child(5){left:61%;top:65.1%}
+.town-fire:nth-child(6){left:85.4%;top:74.1%}
+.town-fire i{width:15px;height:20px;border-block:3px solid #ffcf73;border-radius:40%;background:#fff6c6;box-shadow:0 0 10px 3px #fe9c38,0 0 26px 8px #ff701a,0 0 55px 13px #e774398c}
+.town-fire i:after{content:"";position:absolute;height:10px;width:2px;background:#f49e4a;top:70%;left:50%}
+.town-fire span{display:none;position:absolute;bottom:100%;background:#071225f5;width:max-content;max-width:min(28vw,220px);color:#ffe5b5;font-size:15px;line-height:1.55;padding:9px 12px;overflow-wrap:anywhere;border:1px solid var(--line)}
+.town-fire:is(:hover,:focus-visible){z-index:3}
+.town-fire:is(:hover,:focus-visible) span{display:block}
+#town-controls{display:flex;align-items:center;position:absolute;bottom:0;left:50%;translate:-50% 0;z-index:2;background:#071225bf;color:var(--gold);font:14px var(--mono)}
+#town-controls button{width:44px;font-size:23px}
+.to-map{position:absolute;top:var(--edge);right:var(--side);display:flex;align-items:center;min-height:44px;gap:10px;color:var(--gold);letter-spacing:.14em;font-size:14px;text-decoration:none}
+.to-map svg{rotate:-90deg;width:16px}
+.silent,.town-title{position:absolute;top:23%;width:100%;pointer-events:none;text-align:center;font:clamp(25px,3.3vw,47px) var(--serif);letter-spacing:.36em;text-indent:.36em;color:#ffedc9;text-shadow:0 2px 20px #03152d}
+.silent:after,.town-title:after{content:"";display:block;width:136px;height:1px;margin:18px auto;background:linear-gradient(90deg,transparent,#ffdb98,transparent)}
+.folio{position:relative;width:min(1080px,88%);margin:auto;padding-bottom:36px}
+.empty .folio{padding:0}
+.empty #nav-title{min-height:26dvh;display:grid;align-content:center}
+.empty .atlas-index{margin:0;padding-block:8px max(12px,env(safe-area-inset-bottom));row-gap:2px}
+.empty .atlas-index a{min-height:clamp(48px,11vh,84px)}
+.empty .atlas-index svg{max-height:8vh}
 .folio a{color:inherit;text-decoration:none;transition:color .2s}
 .folio a:hover,.folio a:focus-visible{color:#ffdb95}
-.rubric,.to-map,.colophon,.colophon span,.postscripts a{display:flex;align-items:center}
-.rubric{gap:24px}
-.rubric h2{font-size:clamp(23px,2vw,31px);letter-spacing:.18em}
-.rubric::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#dcb77970,var(--line))}
-.rubric .to-map{order:2;color:#e4cfaa;gap:.65rem;min-height:44px;letter-spacing:.13em;font-size:14px}
-.to-map svg{rotate:-90deg;width:16px}
-.silent{text-align:center;padding:clamp(38px,6vh,74px) 0 clamp(60px,8vh,96px)}
-.silent svg{width:146px;color:var(--gold);filter:drop-shadow(0 0 9px #fdb45575)}
-.silent p{margin-top:14px;letter-spacing:.32em;color:#e4e2db;font-size:17px}
+.colophon,.colophon span,.postscripts a{display:flex;align-items:center}
+@media(max-aspect-ratio:6/5){
+  #town-scene{background-image:url(/art/town-tall.webp)}
+  .town-fire:nth-child(2){left:25.1%;top:55%}
+  .town-fire:nth-child(3){left:10.9%;top:69%}
+  .town-fire:nth-child(4){left:31.7%;top:78.8%}
+  .town-fire:nth-child(5){left:60.9%;top:63.7%}
+  .town-fire:nth-child(6){left:83.3%;top:72.8%}
+  .town-fire:nth-child(3) span{left:0}
+}
+@media(max-width:760px){
+  .empty .landing{height:max(356px,70dvh)}
+  .empty #nav-title{min-height:30dvh}
+  .empty .atlas-index a{min-height:clamp(44px,6.6dvh,60px)}
+  .empty .atlas-index svg{max-height:5.5dvh}
+  .to-map{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#cloud-crossing{display:none}}
 .timeline,.atlas-index{list-style:none;padding:0}
 .timeline{margin:24px 0 64px}
 .timeline li{border-bottom:1px solid var(--line)}
@@ -52,9 +84,6 @@
 .colophon{justify-content:space-between;border-top:1px solid var(--line);padding-top:26px;color:#dcc89e}
 .colophon span{gap:14px;letter-spacing:.25em}
 @media(max-width:760px){
-  #journal::before{background-size:auto,auto,auto 75%,cover;height:300px}
-  .rubric{gap:14px}
-  .rubric .to-map{font-size:13px;gap:6px}
   .atlas-index{grid-template-columns:1fr 1fr;row-gap:12px;margin:24px 0 30px}
   .atlas-index li:nth-child(odd){border:0}
   .atlas-index a{font-size:18px;min-height:60px;gap:8px}

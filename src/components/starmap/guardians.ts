@@ -2,11 +2,7 @@ import {lodges} from './catalog';
 import {duration,type Frame} from './math';
 import {lodgeAt} from './engraving';
 import {quadrants} from './quadrants';
-
-const compass=['east','south','west','north'] as const;
-type Direction=typeof compass[number];
-const order:Direction[]=['north','east','south','west'];
-const seventh=(i:number)=>order[Math.floor(i/7)];
+import {directions as compass,mansionNames,order,seventh,type Direction} from './compass';
 const get=(id:string)=>document.getElementById(id)!;
 
 function direction(x:number,y:number,f:Frame){
@@ -27,7 +23,7 @@ function direction(x:number,y:number,f:Frame){
   return null;
 }
 
-export function createGuardians(invalidate:()=>void){
+export function createGuardians(invalidate:()=>void,onOpen:(id:Direction)=>void){
   const card=get('bestiary') as HTMLDialogElement;
   const canvas=get('guardians') as HTMLCanvasElement;
   const flow=quadrants(),ctx=canvas.getContext('2d')!;
@@ -84,14 +80,14 @@ export function createGuardians(invalidate:()=>void){
   function open(id:Direction){
     if(card.open||focus.inert)return;
     choose(id);
-    const i=order.indexOf(id)*7;
+    card.dataset.card=id;
     get('beast-name').textContent=seals[compass.indexOf(id)].textContent;
-    get('beast-stars').textContent=lodges.slice(i,i+7).join('　');
+    get('beast-stars').textContent=mansionNames(id).join('　');
     const image=new Image();
     image.alt=get('beast-name').textContent+'原画';
     image.src=import.meta.env.BASE_URL.replace(/\/?$/,'/')+'art/guardians/'+id+'-full.webp';
     get('beast-art').replaceChildren(image);
-    card.showModal();
+    card.showModal();onOpen(id);
   }
   get('beast-close').onclick=()=>card.close();
   card.onclick=e=>{if(e.target===card)card.close()};
@@ -122,7 +118,7 @@ export function createGuardians(invalidate:()=>void){
   });
 
   return {
-    card,flow,
+    card,flow,open,
     fallback(){fallback=true},
     clear(){choose(null);focus.inert=false},
     world(){choose(null);focus.inert=true},

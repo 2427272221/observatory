@@ -61,9 +61,8 @@ async function emptySite(base) {
   if(!readdirSync('src/content',{recursive:true}).some(n=>n.endsWith('.md'))) assert.deepEqual(pages,['index.html']);
   assert.equal(await p.locator('.lantern,.work-note,.timeline,.postscripts a,[href*="github.com"]').count(),0);
   assert.equal(await p.locator('.atlas-index a').count(),8);
-  assert.deepEqual(await p.locator('.postscripts section').evaluateAll(sections=>
-    sections.map(section=>Array.from(section.children,e=>e.tagName))),[['H2'],['H2']]);
-  assert.equal(await p.locator('.silent p').textContent(),'还没有更新');
+  assert.equal(await p.locator('.postscripts,.timeline,.town-fire').count(),0);
+  assert.equal(await p.locator('.silent p').textContent(),'此星未亮');
   for(const {id} of patterns) {
     await p.locator('[data-id="'+id+'"]').click();
     await p.waitForSelector('[data-empty] #verse');
@@ -108,6 +107,36 @@ async function emptySite(base) {
   assert.ok(await simple.locator('#chapter-visual p').isVisible());
   await simple.close();
   console.log('PASS 空构建、八个星座、滚轮与触屏滚动、无脚本目录');
+}
+// 用隔离副本检查河畔的灯火与时间线一一对应，翻页后仍能点击到对应的文章。
+async function town(base,width){
+  const p=await open(base+'#journal',width);
+  const hit=selector=>width===390?p.locator(selector).tap():p.locator(selector).click();
+  await p.waitForFunction(()=>scrollY>=document.querySelector('#stage').clientHeight-1);
+  const links=await p.locator('.timeline a').evaluateAll(nodes=>nodes.map(a=>[a.href,a.querySelector('h3').textContent]));
+  const visited=[];
+  for(const i of [1,2,3]){
+    assert.equal(await p.locator('#town-page').textContent(),i+' / 3');
+    const visible=await p.locator('.town-fire:visible').evaluateAll(items=>items.map(a=>{
+      const r=a.getBoundingClientRect();
+      if(r.width<44||r.height<44||document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')!==a)
+        throw Error('灯火无法点选 '+a.href);
+      return [a.href,a.getAttribute('aria-label')];
+    }));
+    assert.equal(visible.length,i===3?2:6);
+    visited.push(...visible);
+    await shot(p,'town-'+width+'-'+i);
+    await hit('#town-next');
+  }
+  assert.deepEqual(visited,links);
+  assert.equal(await p.locator('#town-page').textContent(),'1 / 3');
+  await hit('#town-prev');
+  assert.equal(await p.locator('#town-page').textContent(),'3 / 3');
+  await hit('.fire-group:not([hidden]) .town-fire:last-child');
+  await p.waitForURL(links.at(-1)[0]);
+  assert.equal(await p.locator('article h1').textContent(),links.at(-1)[1]);
+  await p.close();
+  console.log('PASS',width,'小镇灯火 6+6+2、前后翻页、时间线匹配及进入文章');
 }
 async function contentSite(base,dist) {
   const p=await open(base);
@@ -242,6 +271,7 @@ try{
   await emptySite(await serve(resolve('dist')));
   const dist = process.env.FIXTURE_DIST || fixture().dist;
   const base=await serve(dist);
+  for(const width of [1440,390])await town(base,width);
   await contentSite(base,dist);
   await checkPins(base);
   assert.deepEqual(errors,[]);

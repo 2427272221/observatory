@@ -12,6 +12,8 @@ import '../styles/almanac.css';
 import '../styles/worlds.css';
 import '../styles/lights.css';
 import Lights from '../components/ui/Lights.astro';
+import Collection from '../components/ui/Collection.astro';
+import '../styles/collection.css';
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const entries = published(await getCollection('stars'));
@@ -80,6 +82,12 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
             <circle cx="12" cy="12" r="7.5"/><ellipse cx="12" cy="12" rx="12" ry="3.5" transform="rotate(-34 12 12)"/><circle cx="4" cy="6" r="1" fill="currentColor"/>
           </svg>天象
         </button>
+        <button id="atlas-button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2zM12 6v15M6 8l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1"/>
+          </svg>图鉴
+        </button>
+        <button id="share-world" aria-haspopup="dialog">分享卡</button>
         <button id="index" aria-haspopup="dialog"><Icon name="index"/>星图索引</button>
         <button id="soundscape" aria-label="声景" aria-pressed="false" title="开启声景"><span aria-hidden="true" class="sound-mark">◌</span><span>声景</span></button>
         <i class="divide"></i>
@@ -112,11 +120,11 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       </button>
     </div>
     <footer>
-      <a id="guide" href="#journal" aria-label="向下阅读最近更新">
+      <a id="guide" href="#journal" aria-label="下沉穿云，前往生活小镇">
         <span><Icon name="drag"/>拖动环视</span>
         <span class="mouse"><Icon name="wheel"/>滚轮缩放</span>
         <span class="touch">双指缩放</span>
-        <span><Icon name="star"/>点击观星</span>
+        <span><Icon name="star"/>下滑入镇 ↓</span>
       </a>
       <button id="back" hidden><Icon name="back"/>返回星图</button>
     </footer>
@@ -169,12 +177,14 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       )}
     </nav>
   </div>
+  <Collection/>
   <dialog id="bestiary" aria-labelledby="beast-name" aria-describedby="beast-side beast-stars">
     <div class="leaf">
       <figure id="beast-art"></figure>
       <div class="caption">
         <h2 id="beast-name"></h2><span id="beast-side">七宿</span><p id="beast-stars"></p>
       </div>
+      <button id="share-card" aria-haspopup="dialog">分享卡</button>
       <button id="beast-close" class="square" autofocus aria-label="关闭图鉴"><Icon name="close"/></button>
     </div>
   </dialog>
@@ -219,6 +229,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
   <style is:inline>#stage,.skip-journal,.to-map{display:none!important}</style>
   <h1 style="padding:2rem 6%">观星台<span>pub.kk</span></h1>
 </noscript>
+<div id="cloud-crossing" hidden aria-hidden="true"><i></i><i></i></div>
 <Journal stars={entries}/>
 <script id="catalog" type="application/json" set:html={JSON.stringify(catalog).replaceAll('<','\\u003c')}></script>
 <script>

@@ -1,0 +1,172 @@
+/* 图鉴、集星册与分享卡沿用星图的蓝墨、纸色与金线。 */
+#atlas-button svg{color:var(--gold)}
+#stage[data-world] #atlas-button,#stage:not([data-arrived]) #share-world{display:none}
+#share-card{position:absolute;left:9px;top:9px;padding:0 15px;font-size:14px;background:#040c1fe0;color:#ffdfa7;box-shadow:inset 0 0 0 1px #daba7c66}
+@media(max-width:900px){
+  #atlas-button svg,.actions .i-index{display:none}
+  .actions{gap:9px}
+}
+@media(max-width:680px){
+  .actions{gap:4px;font-size:13px}
+  .actions button{min-width:40px}
+  #stage[data-world] h1 .sigil{display:none}
+  #stage[data-world] h1{grid-template-columns:auto}
+  #stage[data-world] h1 span{grid-column:1}
+}
+@media(max-width:420px){
+  header h1 .sigil{display:none}
+  header h1{grid-template-columns:auto}
+  header h1 span{grid-column:1}
+  #stage[data-world] #light-lamp i{display:none}
+}
+@media(max-width:378px){
+  .actions{gap:2px}
+  .actions #fullscreen{display:none}
+  .actions button{min-width:37px}
+  header{column-gap:4px}
+}
+html:has(:is(#collection,#share-sheet)[open]){overflow:hidden}
+:is(#collection,#share-sheet){
+  --rule:#dbbe8159;--faint:#b7cbe0;touch-action:pan-y;overscroll-behavior:contain;
+  padding:0;border:1px solid #b99761a3;max-width:96vw;max-height:94dvh;
+  background:linear-gradient(155deg,#101f37,#071224 58%,#0b1d33);
+  color:var(--paper);box-shadow:0 22px 100px #010410cc;scrollbar-width:thin;
+}
+:is(#collection,#share-sheet)::backdrop{background:#010717cb;backdrop-filter:blur(7px)}
+#collection{width:min(92vw,850px)}
+.collection-inner{padding:0 clamp(16px,3.3vw,42px);background:radial-gradient(ellipse at 85% 0,#40628629,transparent 62%)}
+.book-head,.book-tabs,.book-title,.book-foot,.book-row,.share-actions{display:flex;align-items:center;justify-content:space-between}
+.book-head{border-bottom:1px solid var(--rule);min-height:62px}
+.book-head .square{margin-right:-9px;color:var(--gold)}
+.book-head svg{width:20px}
+.book-tabs{gap:clamp(16px,3.4vw,40px)}
+.book-tabs button{min-width:50px;font-size:17px;color:var(--faint);padding:9px 0;position:relative}
+.book-tabs [aria-pressed=true]{color:#ffe2a8}
+.book-tabs [aria-pressed=true]:after{position:absolute;content:"";height:2px;background:var(--gold);bottom:-9px;inset-inline:0}
+.book-title{position:relative;min-height:clamp(60px,9vh,92px);justify-content:center}
+#collection-title{font:clamp(26px,4vh,40px)/1.25 var(--brush);letter-spacing:.18em;text-indent:.18em;outline:none}
+#collection-count,#wall-back{position:absolute;color:var(--gold);font-size:14px;letter-spacing:.07em}
+#collection-count{right:0}
+#wall-back{left:0}
+.book-foot{height:46px;color:var(--gold);letter-spacing:.26em;font-size:12px}
+.book-foot:before{content:"";height:1px;background:var(--rule);flex:1;order:1;margin-inline:16px}
+.book-foot span+span{order:2;font:14px Georgia,serif;letter-spacing:.13em}
+#card-wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,12px)}
+#card-wall button{
+  display:flex;position:relative;isolation:isolate;overflow:hidden;flex-direction:column;
+  gap:8px;order:var(--order);height:clamp(132px,20dvh,202px);
+  background:radial-gradient(ellipse at 50% 24%,#203a54,#0b1829);
+  border:1px solid #d0bd8d5e;letter-spacing:.12em;font-size:clamp(15px,1.4vw,20px);
+  transition:border-color .25s,background-color .25s;
+}
+#card-wall button:after{content:"";position:absolute;inset:5px;border:1px solid #edcf9329;pointer-events:none}
+#card-wall button:is(:hover,:focus-visible){border-color:#fadc96}
+#card-wall small,#mansion-leaf small{color:var(--faint);font-size:13px;letter-spacing:.14em}
+.portrait,.portrait:after{position:absolute;inset:0}
+.portrait{background:50% 37%/cover;z-index:-1;transition:scale .55s}
+.portrait:after{content:"";background:linear-gradient(90deg,#020b1cc9,transparent 55%),linear-gradient(0deg,#040c1f88,transparent 55%)}
+.animal:is(:hover,:focus-visible) .portrait{scale:1.06}
+.animal-name{position:absolute;bottom:12%;left:10%;font:clamp(26px,4.1vh,41px)/1 var(--brush);text-shadow:0 2px 6px #030713;display:grid;gap:8px;text-align:left;color:#fff2d4}
+#card-wall .animal-name small{color:#ffe2a2;font-family:var(--serif)}
+.opened{position:absolute;top:10px;right:10px;font-size:12px;padding:4px 5px;color:#ffe4b0;background:#07101dd9;border:1px solid var(--rule)}
+.mansion-group svg{width:65%;height:30%;stroke:#9caec5;stroke-width:1;fill:#071429;opacity:.86}
+.mansion-group path:first-child{fill:none;stroke-dasharray:3 4}
+#card-wall #season-door{background:radial-gradient(circle,#253956,#0b192e 88%);color:#ffe5ad;gap:5px}
+.mini-ring{width:clamp(52px,8vh,92px);aspect-ratio:1;position:relative;border-radius:50%;border:1px solid var(--rule);margin-bottom:5px}
+.mini-ring:before,.mini-ring:after,.unlit:before{position:absolute;content:"";inset:24%;background:#e6c17c;clip-path:polygon(50% 0,58% 41%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 41%)}
+.mini-ring:after{rotate:45deg;scale:.62}
+.mini-ring i,.season-ring li{position:absolute;inset:0;transform:rotate(var(--a));pointer-events:none}
+.mini-ring i:before{content:"";position:absolute;top:-2px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#ad9b7b}
+.mini-ring i.stamped:before{background:#ff6950;box-shadow:0 0 6px #ffac57}
+.book-note,#share-note{font-size:13px;color:var(--faint);text-align:center;line-height:1.7;letter-spacing:.09em}
+#save-note{margin:15px auto 0}
+#mansion-leaf{text-align:center;padding:3vh 0}
+#mansion-leaf ul,#album ul{padding:0;list-style:none}
+#mansion-leaf ul{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:4vh}
+#mansion-leaf li{display:grid;justify-items:center;gap:12px;min-width:74px;width:12.8%;padding:20px 0;border:1px solid var(--rule);background:#182b4196}
+#mansion-leaf b{font-weight:400;letter-spacing:.14em}
+.unlit{width:45px;aspect-ratio:1;position:relative;border:1px dashed #8da6b477;border-radius:50%}
+.unlit:before{background:#050d1b;inset:10%}
+.line-button{min-height:44px;display:inline-flex;justify-content:center;align-items:center;letter-spacing:.11em;color:#f8d79d;padding:0 16px;border:1px solid #e7c88a85;font-size:15px;text-decoration:none}
+.line-button:disabled{border-color:#8596ab55;color:#a6b7cc;cursor:default}
+.season-ring{
+  width:min(100%,58dvh,540px);margin:0 auto 1.5vh;aspect-ratio:1;position:relative;
+  overflow:clip;border-radius:50%;border:1px solid var(--rule);background:radial-gradient(circle,#233d58,#091529 60%,#12243b);
+}
+.season-ring ol{position:absolute;inset:7%;padding:0;margin:0;list-style:none;border-radius:50%;border:1px solid var(--rule);box-shadow:0 0 0 6px #dab5720d}
+.season-ring li{display:flex;align-items:center;flex-direction:column;gap:5px;line-height:1}
+.season-ring li span{writing-mode:vertical-rl;letter-spacing:.18em;font-size:clamp(12px,1.8vh,17px);color:#ccd8e6}
+.season-ring li:nth-child(n+8):nth-child(-n+18) span{rotate:180deg}
+.season-ring li i{position:relative;width:12px;height:12px;rotate:45deg;background:#051021;border:1px solid #928161;margin-top:-6px}
+.season-ring .today span,.season-ring .stamped span{color:#ffe6a9}
+.season-ring .today i{border-color:#fff4b1;box-shadow:0 0 10px #fcb653}
+.season-ring .stamped i{background:var(--seal);border-color:#f89864}
+.season-center{position:absolute;inset:23%;display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:center}
+.season-center b{font:clamp(20px,3.6vh,32px) var(--serif);letter-spacing:.08em}
+.season-center time{font:13px var(--mono);color:var(--gold)}
+#album h3,.book-row{font:17px/1.6 var(--serif);letter-spacing:.1em;margin:0}
+#album h3 span,#book-seasons span span{font:14px var(--mono);letter-spacing:.04em;color:var(--gold);margin-left:7px}
+.tour{position:relative;padding:10px 0 18px}
+.tour-list{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-top:18px}
+.tour-list li{display:grid;justify-items:center;gap:4px;color:#99aabd;letter-spacing:.1em}
+.tour-list svg{width:100%;height:54px}
+.tour-list small{font-size:12px}
+#album .collected{color:#ffdc9d}
+#night-seal{
+  position:absolute;top:-18px;right:2%;width:60px;height:60px;padding:5px 4px;
+  writing-mode:vertical-rl;word-break:break-all;text-align:center;letter-spacing:.04em;
+  color:#ffe2bb;background:#b63724;border-radius:5px;outline:1px solid #ffc588;outline-offset:-4px;
+  font:23px/1.08 var(--brush);transform:rotate(-8deg);box-shadow:0 3px 15px #070914;
+  animation:stamp-in .42s ease-out;
+}
+@keyframes stamp-in{from{scale:1.75;opacity:.2}to{scale:1;opacity:1}}
+.book-row{border-block:1px solid var(--rule);min-height:56px}
+.read-list{display:flex;gap:1.3em;font-size:15px;color:#a0b2c2}
+#book-seasons{border-top:0;width:100%}
+#book-seasons>span+span{color:var(--gold);font-size:14px}
+#stamp-dates{display:flex;gap:6px 16px;flex-wrap:wrap;margin:10px 0 20px;font-size:14px;color:#ffd099}
+#album-lamps li{padding:11px 0 12px 18px;border-left:2px solid #d18c4b;margin-top:10px;background:linear-gradient(90deg,#f0964810,transparent)}
+#album-lamps small{font-size:13px;color:#f5c586}
+#album-lamps p{margin-top:6px;line-height:1.65;overflow-wrap:anywhere;user-select:text}
+#share-sheet{width:min(92vw,510px)}
+.share-inner{padding:0 clamp(12px,3vw,28px) 14px}
+#share-title{font:23px var(--serif);letter-spacing:.16em}
+#postcard{display:block;width:auto;height:auto;max-height:60dvh;max-width:100%;margin:14px auto;box-shadow:0 6px 18px #02081199}
+.share-actions{gap:10px;margin-top:15px}
+.share-actions>*{flex:1;white-space:nowrap;font-size:14px;padding-inline:3px;letter-spacing:.06em}
+#save-png{background:#e5c58b;color:#07162b}
+#save-png:not([href]){opacity:.5;pointer-events:none}
+#share-url{width:100%;display:block;user-select:text;background:transparent;border:0;text-align:center;color:var(--faint);padding:10px 0 4px;font:12px/1.5 var(--mono)}
+@media(max-width:640px){
+  .collection-inner{padding-inline:12px}
+  #collection{width:95vw}
+  .book-title{min-height:68px}
+  #collection-title{font-size:23px;letter-spacing:.08em}
+  #collection-count,#wall-back{font-size:12px;letter-spacing:0}
+  #card-wall button{height:clamp(115px,18dvh,168px);font-size:14px;letter-spacing:.02em}
+  #card-wall small{font-size:12px}
+  #card-wall button:after{inset:3px}
+  .mansion-group svg{width:85%;height:22%}
+  .animal-name{font-size:24px;gap:6px}
+  .opened{top:7px;right:7px;padding:2px 3px}
+  .mini-ring{width:clamp(48px,7.4vh,66px)}
+  #album h3,.book-row{font-size:15px}
+  #album h3 span,#book-seasons span span{font-size:12px;margin-left:2px}
+  .tour-list{grid-template-columns:repeat(4,1fr);margin-top:30px}
+  .tour-list svg{height:40px}
+  .tour-list li{font-size:14px}
+  .read-list{font-size:13px;gap:7px}
+  .book-note{font-size:12px}
+  .season-ring li span{font-size:12px}
+  .season-center{gap:6px}
+  .season-center b{font-size:19px}
+  #stamp-today{font-size:13px;padding:0 8px}
+  #mansion-leaf li{min-width:22%;padding:14px 0;font-size:14px}
+}
+@media(max-height:600px){
+  .season-ring{width:min(100%,350px)}
+  .season-ring li span{font-size:12px}
+  .book-head{min-height:48px}
+  .book-tabs [aria-pressed=true]:after{bottom:-2px}
+  #postcard{max-height:44dvh}
+}

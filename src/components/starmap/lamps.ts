@@ -48,7 +48,7 @@ export function firstLight(){
 type Wish={line:string;date:number};
 const storageKey=(id:Id)=>'observatory:lamps:v1:'+id;
 // 星灯与文章和星位分开存放。只将句子写入文本节点，不交给 HTML、URL 或内容集合。
-function read(id:Id):Wish[]{
+export function readLamps(id:Id):Wish[]{
   const data:unknown=JSON.parse(localStorage.getItem(storageKey(id))??'[]');
   if(!Array.isArray(data))throw Error('format');
   return data.filter(row=>row&&typeof row.line==='string'&&row.line.length<=60&&Number.isSafeInteger(row.date));
@@ -123,7 +123,7 @@ export function createLamps(still:()=>boolean){
   }
   function arrive(id:Id){
     world=id;blocked=false;
-    try{items=read(id)}catch{items=[];blocked=true}
+    try{items=readLamps(id)}catch{items=[];blocked=true}
     draw();
   }
   function rise(){

@@ -1,5 +1,7 @@
 ---
 import StarChart from './ui/StarChart.astro';
+import Roof from './ui/Roof.astro';
+import '../styles/summer.css';
 import Icon from './ui/Icon.astro';
 import { patterns } from './starmap/catalog';
 import { dateOf, hrefFor, patternFor, types, type Star } from '../lib/stars';
@@ -15,6 +17,7 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
 <section id="journal" aria-label="生活小镇" class:list={{empty:!stars.length}} tabindex="-1">
   <div class="landing">
     <div id="town-scene">
+      <Roof/>
       {groups.map((group,i)=><div class="fire-group" hidden={i>0}>
         {group.map(star=><a class="town-fire" href={hrefFor(star)} aria-label={star.data.title}>
           <i aria-hidden="true"></i><span>{star.data.title}</span>

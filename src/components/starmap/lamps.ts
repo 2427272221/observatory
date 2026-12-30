@@ -1,3 +1,4 @@
+import {day} from './dates';
 import {patterns,type Id} from './catalog';
 
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -45,7 +46,7 @@ export function firstLight(){
   };
 }
 
-type Wish={line:string;date:number};
+type Wish={line:string;date:number;day?:string};
 const storageKey=(id:Id)=>'observatory:lamps:v1:'+id;
 // 星灯与文章和星位分开存放。只将句子写入文本节点，不交给 HTML、URL 或内容集合。
 export function readLamps(id:Id):Wish[]{
@@ -147,7 +148,7 @@ export function createLamps(still:()=>boolean){
     e.preventDefault();
     const line=input.value.trim();
     if(!world||!line){error.textContent='请先写下一句话。';input.focus();return}
-    if(!save([{line,date:Date.now()},...items]))return;
+    if(!save([{line,date:Date.now(),day:day(new Date())},...items]))return;
     dialog.close();input.value='';draw();rise();
     get('status').textContent='星灯已保存在此浏览器，点亮的星星可以重读。';
   };

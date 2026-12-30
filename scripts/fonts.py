@@ -48,8 +48,11 @@ def build(package,weight,chars,name):
     b.save(dest/(name+'.woff2'))
     shutil.copyfile(orig/'LICENSE',dest/(name+'-OFL.txt'))
     print(name,len(cmap),'missing:',''.join(map(chr,sorted(left))))
-build('ma-shan-zheng',400,'学完就去看世界观星台造物研究视觉影像声音文字生活远方青龙朱雀白虎玄武图鉴集册夜游八境','Brush')
-build('noto-serif-sc',500,'''
+build('ma-shan-zheng',400,'学完就去看世界观星台造物研究视觉影像声音文字生活远方青龙朱雀白虎玄武图鉴集册夜游八境年轮星环时间胶囊','Brush')
+# 守夜人的短句、明信片与年轮标签使用同一份本地宋体，避免逐字混用系统字体。
+companions=['starmap/nightwatch.ts','starmap/years.ts','ui/Capsule.astro','ui/Collection.astro','starmap/capsules.ts']
+extra=''.join(sorted({ch for path in companions for ch in (root/'src'/'components'/path).read_text(encoding='utf-8') if '\u4e00'<=ch<='\u9fff'}))
+build('noto-serif-sc',500,extra+'''
 学完就去看世界观星台造物研究视觉影像声音文字生活远方东西南北青龙白虎玄武朱雀中国宿二十八四象
 斗牛女虚危室壁角亢氐房心尾箕井鬼柳星张翼轸奎娄胃昴毕觜参
 春分清明谷雨立夏小满芒种夏至小暑大暑立秋处暑白露秋分寒露霜降立冬小雪大雪冬至小寒大寒立春雨水惊蛰

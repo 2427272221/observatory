@@ -1,0 +1,33 @@
+---
+import Icon from './Icon.astro';
+---
+<dialog id="capsules" aria-labelledby="capsule-title">
+  <div class="capsule-inner">
+    <div class="book-head">
+      <h2 id="capsule-title" tabindex="-1" autofocus>时间胶囊</h2>
+      <button id="capsule-close" aria-label="关闭时间胶囊" class="square"><Icon name="close"/></button>
+    </div>
+    <div class="letterhead" aria-hidden="true">
+      <svg viewBox="-100 -24 200 48" fill="none" stroke="currentColor">
+        <path d="M-98 0H-27M27 0H98M-60 0l4-3 4 3-4 3zM60 0l-4-3-4 3 4 3z"/>
+        <circle r="19" stroke-dasharray="1 3"/><ellipse rx="29" ry="9" transform="rotate(-28)"/>
+        <path d="M0-15Q1-2 13 0Q1 2 0 15Q-1 2-13 0Q-1-2 0-15Z" fill="currentColor"/>
+      </svg>
+    </div>
+    <section id="capsule-list" aria-label="寄存在星图里的信"></section>
+    <form id="bury" autocomplete="off">
+      <label for="capsule-line">写给未来的自己</label>
+      <input id="capsule-line" type="text" maxlength="80" placeholder="留一句话，等这颗星亮起来" aria-describedby="local-letter"/>
+      <fieldset>
+        <legend>何时开启</legend>
+        {['1 个月','半年','1 年'].map((name,i)=>
+          <label><input type="radio" name="months" value={[1,6,12][i]} checked={i===0}/><span>{name}</span></label>)}
+      </fieldset>
+      <p id="unseal-day"></p>
+      <button id="bury-send" type="submit" class="line-button">埋进暗星</button>
+    </form>
+    <p id="capsule-note" role="status"></p>
+    <p id="local-letter" class="book-note">按设备当地日期开启。文字仅存于此浏览器，清除网站数据后会消失。</p>
+    <div class="book-foot"><span>观星台</span><span>pub.kk</span></div>
+  </div>
+</dialog>

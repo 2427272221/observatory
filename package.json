@@ -11,7 +11,8 @@
     "assets:atlas": "node scripts/atlas-assets.mjs && node scripts/town-assets.mjs",
     "assets:guardians": "node scripts/guardians-assets.mjs",
     "new": "node scripts/new-content.mjs",
-    "verify": "node scripts/verify.mjs && node scripts/verify-content.mjs && node scripts/verify-worlds.mjs && node scripts/verify-sky.mjs && node scripts/verify-3b.mjs && node scripts/verify-lights.mjs && node scripts/verify-3c.mjs",
+    "verify": "node scripts/verify.mjs && node scripts/verify-content.mjs && node scripts/verify-worlds.mjs && node scripts/verify-sky.mjs && node scripts/verify-3b.mjs && node scripts/verify-lights.mjs && node scripts/verify-3c.mjs && node scripts/verify-companions.mjs",
+    "record:companions": "node scripts/record-companions.mjs",
     "test": "npm run verify"
   },
   "dependencies": {

@@ -15,7 +15,7 @@ type World=keyof typeof artists;
 export const isMicro=(id:Id):id is World=>id in artists;
 export type Entry={title:string;href:string;point:{x:number;y:number};brightness:number;cover:string};
 
-export function worlds(){
+export function worlds(attachRoof:()=>void){
   const root=document.getElementById('micro')!;
   const art=document.getElementById('artwork')!;
   const pins=document.getElementById('pins')!;
@@ -149,6 +149,7 @@ export function worlds(){
       const p=plate(width,height,pen,id==='life');
       art.replaceChildren(p.paper.canvas,layer);
       scene=artists[id](p) as Scene;
+      if(id==='life')attachRoof();
     }
     const base=art.firstElementChild as HTMLCanvasElement;
     if(layer.width!==base.width)layer.width=base.width;

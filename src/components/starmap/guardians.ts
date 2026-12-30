@@ -38,7 +38,7 @@ export function createGuardians(invalidate:()=>void,onOpen:(id:Direction)=>void)
     const stage=get('stage').getBoundingClientRect();
     const south=node===seals[1];
     const boxes=Array.from(document.querySelectorAll<HTMLElement>(
-      'header,.calendar,footer,.tools,#motto,#luna,.label,#planets span:not(.compact)'
+      'header,.calendar,footer,.tools,#motto,#luna,#keeper,#time-star,#watch-words,.label,#planets span:not(.compact)'
     ),n=>{
       const b=n.getBoundingClientRect();
       // 给文字、生活多留一圈空白，包括墨底、星芒和慢速旋转的位移。

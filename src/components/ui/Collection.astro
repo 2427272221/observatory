@@ -1,4 +1,5 @@
 ---
+import '../../styles/years.css';
 import Icon from './Icon.astro';
 import StarChart from './StarChart.astro';
 import {directions, type Direction} from '../starmap/compass';
@@ -67,6 +68,7 @@ const places:Record<Direction,number[]>={east:[1,2],south:[3,6],west:[9,8],north
         <p class="book-note">仅在节气当日可盖印 · 按设备当地日期</p>
       </section>
       <section id="album" hidden>
+        <p class="book-note" id="last-visit" hidden></p>
         <div class="tour">
           <h3>已访世界 <span id="world-count"></span></h3>
           <ul class="tour-list">{patterns.map((p,i)=><li>
@@ -80,8 +82,28 @@ const places:Record<Direction,number[]>={east:[1,2],south:[3,6],west:[9,8],north
         </div>
         <button id="book-seasons" class="book-row"><span>节气集章 <span id="stamp-count"></span></span><span>查看节气环 ›</span></button>
         <ul id="stamp-dates"></ul>
+        <button id="book-years" class="book-row">年轮星环<small>按月回望 ›</small></button>
+        <button id="book-capsules" class="book-row" aria-haspopup="dialog">时间胶囊<small>写给未来 ›</small></button>
         <h3>已点灯句 <span id="lamp-count"></span></h3>
         <ul id="album-lamps"></ul>
+      </section>
+      <section id="years" hidden>
+        <div class="year-nav">
+          <button id="year-prev" aria-label="上一年">‹</button>
+          <span id="year-summary"></span>
+          <button id="year-next" aria-label="下一年">›</button>
+        </div>
+        <div class="year-face">
+          <canvas id="year-ring" width="900" height="900" role="img" aria-label="年轮星环"></canvas>
+          <div id="year-months" role="group" aria-label="按月查看">
+            {Array.from({length:12},(_,i)=><button aria-label={i+1+' 月'} style={{
+              '--x':50+42.44*Math.sin(i*Math.PI/6)+'%','--y':50-42.44*Math.cos(i*Math.PI/6)+'%'
+            }}></button>)}
+          </div>
+        </div>
+        <p id="year-detail" role="status"></p>
+        <p class="book-note"><span>✦ 点灯</span>　<span>◆ 节气打卡</span>　<span>▣ 八境盖印</span></p>
+        <button id="share-year" class="line-button" aria-haspopup="dialog">年终分享卡</button>
       </section>
       <p id="save-note" class="book-note" role="status"></p>
     </div>

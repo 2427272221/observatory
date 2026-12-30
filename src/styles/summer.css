@@ -1,0 +1,45 @@
+.summer-town,.cat-route,.fireflies{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.summer-town{--x0:31.4%;--y0:53.4%;--x1:17.6%;--y1:67.2%}
+.cat-route{transform:translate(var(--x0),var(--y0));overflow:visible}
+.roof-cat{position:absolute;left:0;top:0;width:clamp(39px,min(4.6vw,7.2vh),74px);translate:-50% -94.44%;overflow:visible;filter:drop-shadow(0 0 5px #ffbf753f)}
+.cat-tail{transform-origin:-14px -8px}
+.cat-back{transform-origin:-12px 0}
+.cat-paw{opacity:0;transform-origin:5px 0}
+.moving .cat-route{animation:rooftop 27s linear infinite}
+.moving .cat-tail{animation:tail 4.8s ease-in-out infinite alternate}
+.moving .cat-back{animation:stretch 13.5s ease-in-out infinite}
+.moving .cat-paw{animation:paws 13.5s ease-in-out infinite}
+.moving .roof-cat{animation:leap 27s ease-in-out infinite}
+@keyframes rooftop{
+  0%,32%,86%,100%{transform:translate(var(--x0),var(--y0))}
+  34%,84%{transform:translate(calc(.5 * (var(--x0) + var(--x1))),calc(var(--y0) - 4%))}
+  36%,82%{transform:translate(var(--x1),var(--y1))}
+}
+@keyframes leap{
+  0%,28%,92%,100%{transform:scale(-1,1)}
+  32%{transform:scale(-1,.72)}
+  82%{transform:scale(1,.72)}
+  34%{transform:scale(-1.26,.63) rotate(5deg)}
+  36%{transform:scale(-1,.82)}
+  39%{transform:scale(-1,1)}
+  42%,81%,89%{transform:scale(1,1)}
+  84%{transform:scale(1.3,.56) rotate(-18deg)}
+  86%{transform:scale(1,.79)}
+}
+@keyframes tail{from{transform:rotate(-12deg)}to{transform:rotate(21deg)}}
+@keyframes stretch{0%,14%,41%,100%{transform:none}25%,29%{transform:translateX(-6px) skewX(-21deg) scale(1.4,.48)}}
+@keyframes paws{0%,15%,39%,100%{opacity:0;transform:scaleX(.55)}22%,30%{opacity:1;transform:scaleX(1.85)}}
+.fireflies i{position:absolute;margin:-13px 0 0 -13px;width:26px;height:26px;will-change:transform,opacity;
+  transition:translate .38s ease-out;
+  animation:firefly-path 12s ease-in-out infinite alternate,firefly-light 2.6s ease-in-out infinite alternate;
+  background:radial-gradient(circle,#ffffd3 0 6%,#ecff81 8%,#c8f96470 16%,#c6ff591f 43%,transparent 70%)}
+@keyframes firefly-path{
+  0%{transform:translate(-20px,4px)}
+  23%{transform:translate(-4px,-13px)}
+  44%{transform:translate(16px,2px)}
+  65%{transform:translate(5px,14px)}
+  85%{transform:translate(-15px,9px)}
+  100%{transform:translate(-9px,-11px)}
+}
+@keyframes firefly-light{0%,100%{opacity:.22}37%{opacity:.98}80%{opacity:.46}}
+@media(max-width:600px){.roof-cat{width:36px}}

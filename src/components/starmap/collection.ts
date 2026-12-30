@@ -1,13 +1,14 @@
 import {SunPosition} from 'astronomy-engine';
 import {patterns,terms,type Id} from './catalog';
 import {directions,isDirection,mansionNames,type Direction} from './compass';
+import {aggregate,yearbook,type Year} from './years';
+import {day,isDay} from './dates';
 import {readLamps} from './lamps';
 
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const prefix='observatory:album:v1:';
 type Mark=`world:${Id}`|`card:${Direction}`|`term:${number}`;
-const pad=(n:number)=>String(n).padStart(2,'0');
-const day=(t:Date)=>[t.getFullYear(),pad(t.getMonth()+1),pad(t.getDate())].join('-');
+const archive=prefix+'seasons';
 
 // 比较两个本地午夜前一毫秒的黄经分区。跨过 0° 的春分也算，节气持续期内不补签。
 export function todaysTerm(now:Date){
@@ -16,7 +17,16 @@ export function todaysTerm(now:Date){
   const today=sector(d+1);
   return today===sector(d)?-1:today;
 }
-export function collection(openCard:(id:Direction)=>void){
+export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>void){
+  const years=get('years'),annual=yearbook(shareYear);
+  let resetYear=true;
+  function history():string[]{
+    try{
+      const dates=JSON.parse(localStorage.getItem(archive)??'[]');
+      if(Array.isArray(dates))return dates.filter(isDay);
+    }catch{unavailable=true}
+    return [];
+  }
   const dialog=get<HTMLDialogElement>('collection'),heading=get('collection-title');
   const wall=get('card-wall'),leaf=get('mansion-leaf'),ring=get('seasons'),book=get('album');
   const album=get('view-book'),atlas=get('view-wall'),back=get('wall-back');
@@ -34,8 +44,13 @@ export function collection(openCard:(id:Direction)=>void){
   }
   function mark(key:Mark,now=new Date()){
     const date=day(now);
-    if(read(key)&&(key.startsWith('term:')?read(key)===date:true))return;
-    try{localStorage.setItem(prefix+key,date);pending.delete(key)}
+    const previous=read(key);
+    if(previous&&(!key.startsWith('term:')||previous===date))return;
+    try{
+      // 同一个节气的新印替换旧印前，先存下早年的打卡日期。
+      if(previous)localStorage.setItem(archive,JSON.stringify([...new Set([...history(),previous])]));
+      localStorage.setItem(prefix+key,date);pending.delete(key);
+    }
     catch{pending.set(key,date);unavailable=true}
   }
   function note(){
@@ -72,6 +87,18 @@ export function collection(openCard:(id:Direction)=>void){
     const signed=today>=0&&read(`term:${today}`)===current;
     sign.disabled=today<0||signed;
     sign.textContent=signed?'今日已盖印':today<0?'未亮':'当日打卡';
+    if(!years.hidden){
+      const lamps:string[]=[],visits:string[]=[];
+      for(const p of patterns){
+        const seen=read(`world:${p.id}`);
+        if(seen)visits.push(seen);
+        try{
+          for(const lamp of readLamps(p.id))lamps.push(isDay(lamp.day)?lamp.day:day(new Date(lamp.date)));
+        }catch{unavailable=true}
+      }
+      annual.refresh(aggregate(lamps,[...history(),...saved.map(item=>item.date)],visits,now),resetYear);
+      resetYear=false;
+    }
     if(!book.hidden){
       const lines:{name:string;line:string;date:number}[]=[];
       const list=book.querySelectorAll('.tour-list li');
@@ -96,14 +123,14 @@ export function collection(openCard:(id:Direction)=>void){
         p.textContent=lamp.line;li.append(tag,p);return li;
       }));
     }
-    get('collection-count').textContent=!wall.hidden?'已阅 '+opened+' / 4':!ring.hidden?count:!book.hidden?'':'二十八宿';
+    get('collection-count').textContent=!wall.hidden?'已阅 '+opened+' / 4':!ring.hidden?count:!book.hidden||!years.hidden?'':'二十八宿';
     note();
   }
   function view(panel:HTMLElement,title:string,from?:HTMLElement){
     returnTo=from??null;
-    for(const tab of [wall,book,leaf,ring])tab.hidden=tab!==panel;
+    for(const tab of [wall,book,leaf,ring,years])tab.hidden=tab!==panel;
     back.hidden=!from;
-    const inBook=panel===book||from===get('book-seasons');
+    const inBook=panel===book||panel===years||from===get('book-seasons');
     back.textContent=inBook?'‹ 集星册':'‹ 图鉴';
     album.setAttribute('aria-pressed',String(inBook));
     atlas.setAttribute('aria-pressed',String(!inBook));
@@ -125,7 +152,7 @@ export function collection(openCard:(id:Direction)=>void){
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
   back.onclick=()=>{
     const button=returnTo;
-    if(button===get('book-seasons'))showBook();else showWall();
+    if(button===get('book-seasons')||button===get('book-years'))showBook();else showWall();
     button?.focus();
   };
   for(const cell of cells){
@@ -147,6 +174,7 @@ export function collection(openCard:(id:Direction)=>void){
   for(const id of ['season-door','book-seasons']){
     get(id).onclick=()=>view(ring,'二十四节气',get(id));
   }
+  get('book-years').onclick=()=>{resetYear=true;view(years,'年轮星环',get('book-years'))};
   sign.onclick=()=>{
     const now=new Date(),term=todaysTerm(now);
     if(term>=0)mark(`term:${term}`,now);

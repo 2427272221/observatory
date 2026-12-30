@@ -15,6 +15,9 @@ import {passages} from './passage';
 import {isDirection} from './compass';
 import {collection} from './collection';
 import {sharing} from './share';
+import {nightwatch} from './nightwatch';
+import {summerTown} from './summer';
+import {capsules} from './capsules';
 import {descent} from './descent';
 
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -23,7 +26,10 @@ const labels=Array.from(document.querySelectorAll<HTMLButtonElement>('.label'));
 const directory=el<HTMLDialogElement>('directory');
 const chart=el<HTMLCanvasElement>('chart'),sky=el<HTMLCanvasElement>('sky');
 const catalog:Entry[][]=JSON.parse(el('catalog').textContent!);
-const micro=worlds();
+const rooftop=summerTown();
+const micro=worlds(rooftop.attach);
+const keeper=nightwatch();
+const letters=capsules();
 const soundscape=new Soundscape();
 const returnIndex=patterns.findIndex(p=>location.hash==='#map-'+p.id);
 const visual=patterns.findIndex(p=>p.id==='visual');
@@ -38,8 +44,8 @@ const invalidate=()=>{dirty=true};
 const heavens=firmament(f,invalidate);
 const weather=atmosphere(f,soundscape,invalidate);
 const share=sharing();
-const library=collection(id=>guardians.open(id));
-const modalOpen=()=>library.dialog.open||share.dialog.open||directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
+const library=collection(id=>guardians.open(id),year=>void share.show(year));
+const modalOpen=()=>letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
 const params=new URLSearchParams(location.search);
 const directWorld=patterns.findIndex(p=>p.id===params.get('world'));
 const directCard=params.get('card');
@@ -67,7 +73,7 @@ function wakeControls(){
   stage.removeAttribute('data-idle');
   if(f.intro!==duration||selected>=0||clock||modalOpen())return;
   idleTimer=window.setTimeout(()=>{
-    if(selected<0&&!clock&&!pointers.size&&!modalOpen())stage.setAttribute('data-idle','');
+    if(selected<0&&hover<0&&!clock&&!pointers.size&&!modalOpen())stage.setAttribute('data-idle','');
   },3000);
 }
 const labelPoints=patterns.map<Pair>(()=>[0,0]);
@@ -87,6 +93,9 @@ function calendar(){
   const date=[now.getFullYear(),pad(now.getMonth()+1),pad(now.getDate())];
   const sun=skyAt(now);
   weather.update(now,sun.longitude);
+  keeper.update(now,sun.sector);
+  letters.update(now);
+  rooftop.update(now,reduce||paused);
   dirty=true;
   if(lastDate===date.join('-')&&f.longitude&&Math.floor(f.longitude/15)===sun.sector)return;
   lastDate=date.join('-');
@@ -103,7 +112,10 @@ function intro(t:number){
   if(stage.dataset.mode!==(end?'explore':'opening')){
     stage.dataset.mode=end?'explore':'opening';
     frame.inert=!end;
-    if(end)micro.warmText(f,passage.warmScroll);
+    if(end){
+      micro.warmText(f,passage.warmScroll);
+      if(!direct&&returnIndex<0)keeper.greet();
+    }else keeper.dismiss();
     wakeControls();
     if(end)el('status').textContent='星图已展开。按方向键选择星座，回车观星。';
   }
@@ -130,12 +142,14 @@ function intro(t:number){
 function skip(){skipRequested=true;openingLight.hide();if(ready)intro(duration)}
 function pause(value:boolean){
   paused=value;
+  rooftop.update(new Date(),reduce||paused);
   el('pause').toggleAttribute('data-paused',value);
   const text=value?'继续动画':'暂停动画';
   el('pause').title=text;el('pause').setAttribute('aria-label',text);
   dirty=true;
 }
 function reset(){
+  keeper.leave();keeper.dismiss();
   clearDirect();
   selected=hover=-1;f.yaw=f.pitch=speed=vertical=f.travel=f.warp=f.world=clock=0;
   f.zoom=aim=1;f.driftX=f.driftY=0;dirty=true;
@@ -201,6 +215,7 @@ function enter(i:number){
   if(selected>=0)back(false);
   if(clock){queued=i;return}
   restoreFocus=null;
+  keeper.dismiss();
   selected=i;hover=-1;speed=vertical=0;aim=f.zoom;
   wakeControls();
   const id=patterns[i].id;
@@ -219,6 +234,7 @@ function back(restore=true){
   queued=-1;
   if(selected<0)return;
   clearDirect();
+  keeper.leave();
   const i=selected;
   selected=hover=-1;dirty=true;
   soundscape.setWorld(null);
@@ -268,6 +284,7 @@ function step(dt:number){
       else micro.activate(true);
       lamps.arrive(patterns[selected].id);
       library.visit(patterns[selected].id);
+      keeper.arrive(patterns[selected].id);
     }else if(f.world<1&&stage.dataset.arrived)delete stage.dataset.arrived;
     if(clock===0&&!zooming&&stage.dataset.world){
       land();
@@ -351,7 +368,7 @@ let lastChart=0,previousScroll=0;
 function loop(now:number){
   requestAnimationFrame(loop);
   const dt=last?clamp((now-last)*.001,0,.12):0;last=now;
-  if(document.hidden||library.dialog.open||share.dialog.open||directory.open||guardians.card.open||lamps.dialog.open)return;
+  if(document.hidden||letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||guardians.card.open||lamps.dialog.open)return;
   // 穿云时合成器负责移动星图。仅在滚动位置变化的帧复用上一幅夜空，停下即恢复自转。
   const y=scrollY,scrolling=y!==previousScroll;
   previousScroll=y;
@@ -499,6 +516,7 @@ for(const event of ['pointermove','pointerdown','pointerup','pointercancel','whe
 directory.addEventListener('close',wakeControls);
 guardians.card.addEventListener('close',()=>{clearDirect();wakeControls()});
 library.dialog.addEventListener('close',wakeControls);
+letters.dialog.addEventListener('close',wakeControls);
 share.dialog.addEventListener('close',wakeControls);
 el('share-world').onclick=()=>{if(selected>=0&&stage.dataset.arrived)void share.show({world:patterns[selected].id})};
 el('share-card').onclick=()=>{
@@ -566,7 +584,7 @@ document.addEventListener('fullscreenchange',()=>{
   const label=document.fullscreenElement?'退出全屏':'进入全屏';
   el('fullscreen').title=label;el('fullscreen').setAttribute('aria-label',label);
 });
-motion.onchange=()=>{reduce=motion.matches;if(reduce){lamps.ground();skip()}dirty=true};
+motion.onchange=()=>{reduce=motion.matches;rooftop.update(new Date(),reduce||paused);if(reduce){lamps.ground();skip()}dirty=true};
 window.addEventListener('resize',()=>{size();hold=false;labelWidth=0});
 document.fonts.addEventListener('loadingdone',()=>{hold=false;labelWidth=0;dirty=true});
 document.addEventListener('visibilitychange',()=>{

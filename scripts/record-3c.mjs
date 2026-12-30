@@ -2,9 +2,9 @@
 // 可复用本轮 verify-content 创建的 FIXTURE_DIST，避免重复编译样张。
 import { chromium } from 'playwright';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { dirname, join, resolve } from 'node:path';
+import { mkdirSync, writeFileSync, realpathSync } from 'node:fs';
+import { encode } from './encode-3c.mjs';
+import { dirname, join } from 'node:path';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { patterns } from '../src/components/starmap/catalog.ts';
@@ -26,37 +26,6 @@ async function host(dist){
 const site=await host(),updated=await host(sample);
 const browser=await chromium.launch({channel:'chrome',args:['--disable-renderer-backgrounding','--disable-background-timer-throttling']});
 const errors=[];
-
-// 按 Chrome 的合成时间戳编码。弹窗静止时不一定有新帧，必须保留静止帧的实际时长。
-function encode(name,frames,end){
-  assert.ok(frames.length>100);
-  const temp=mkdtempSync(resolve('.cache','3c-'+name+'-'));
-  const mp4=join(out,name+'.mp4'),list=join(temp,'frames.txt');
-  const items=[];
-  let previous=0;
-  for(const [i,{data}] of frames.entries()){
-    const file=i+'.jpg';
-    writeFileSync(join(temp,file),data);
-    const next=frames[i+1]?.time??end;
-    const stop=Math.max(previous+1,Math.round((next-frames[0].time)*1000));
-    items.push("file '"+file+"'","option framerate 1000","duration "+((stop-previous)/1000).toFixed(3));
-    previous=stop;
-  }
-  items.push("file '"+(frames.length-1)+".jpg'","option framerate 1000");
-  writeFileSync(list,items.join('\n')+'\n');
-  const length=Math.round((end-frames[0].time)*60);
-  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',list,
-    '-vf','fps=60,format=yuv420p,tpad=stop_mode=clone:stop_duration=1','-frames:v',String(length),
-    '-c:v','libx264','-preset','veryfast','-threads','4','-crf','15','-movflags','+faststart',mp4],{windowsHide:true});
-  const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_entries','format=duration:stream=width,height,codec_name,avg_frame_rate,nb_frames','-of','json',mp4],{windowsHide:true,encoding:'utf8'}));
-  assert.equal(info.streams.length,1);
-  assert.equal(info.streams[0].avg_frame_rate,'60/1');
-  assert.equal(Number(info.streams[0].nb_frames),length);
-  assert.ok(Math.abs(+info.format.duration-(end-frames[0].time))<.1);
-  assert.equal(dirname(temp),resolve('.cache'));
-  rmSync(temp,{recursive:true,force:true});
-  return info;
-}
 
 async function record(phone){
   const name=phone?'mobile':'desktop';
@@ -208,7 +177,7 @@ async function record(phone){
   for(const [id,i] of Object.entries(stills)){
     await sharp(frames[i].data).png().toFile(join(out,name+'-'+id+'.png'));
   }
-  const video=encode(name,frames,end);
+  const video=encode(out,name,frames,end);
   const report={name,viewport,phone,chrome:browser.version(),day:'2026-12-22 Asia/Shanghai',links,downloads,
     marks,stills,frames:frames.length,video,errors};
   writeFileSync(join(out,name+'.json'),JSON.stringify(report,null,2));

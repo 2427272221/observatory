@@ -2,12 +2,13 @@ import {patterns,lodges,type Pattern,type Id} from './catalog';
 import {directions,mansionNames,type Direction} from './compass';
 import {random,tau} from './math';
 import {arc,dot,flare,halo,line,rim,type Ink} from './worlds/ink';
+import {paintYear,type Year} from './years';
 
-type Subject={world:Id}|{card:Direction};
+type Subject={world:Id}|{card:Direction}|Year;
 const gold='#efd293',cream='#fff3d5';
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 
-// 分享图只接收公开星位和图鉴原画。星灯、进度、地址栏参数都不进入画面。
+// 年轮卡只接收每月汇总。所有卡片都不绘制个人文字和地址栏参数。
 function constellation(c:Ink,p:Pattern){
   const xs=p.points.map(a=>a[0]),ys=p.points.map(a=>a[1]);
   const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
@@ -25,7 +26,7 @@ function constellation(c:Ink,p:Pattern){
 }
 function paint(c:Ink,subject:Subject,title:string,art?:HTMLImageElement){
   const p='world' in subject?patterns.find(p=>p.id===subject.world):undefined;
-  const n='card' in subject?8+directions.indexOf(subject.card):patterns.indexOf(p!);
+  const n='year' in subject?0:'card' in subject?8+directions.indexOf(subject.card):patterns.indexOf(p!);
   const rnd=random(2028+59*n);
   const ink=['#174960','#314061','#324079','#245868','#325976','#4b3b66','#3b5260','#25476d','#164e52','#653337','#385475','#344665'][n];
   const night=c.createLinearGradient(0,0,0,1620);
@@ -47,38 +48,43 @@ function paint(c:Ink,subject:Subject,title:string,art?:HTMLImageElement){
     c.lineTo(1080,1620);c.fillStyle=['#2a445caa','#142940ec','#061427'][k];c.fill();
     c.strokeStyle='#e3c88868';c.lineWidth=1.5;c.stroke();
   }
-  c.save();c.translate(436,795);
-  for(const radius of [284,303,351,362,401])arc(c,0,0,radius,'#eac183a8',1.8);
-  rim(c,0,0,361,144,'#f6d28c',6);
-  for(let i=0;i<28;i++){
-    c.save();c.rotate(i*tau/28);
-    c.textAlign='center';c.font='24px Atlas,serif';c.fillStyle=gold;c.fillText(lodges[i],0,-316);
-    dot(c,0,-388,2.6,gold);c.restore();
-  }
-  if(p)constellation(c,p);
-  else if(art){
-    const side=Math.min(art.naturalWidth,art.naturalHeight);
-    c.save();c.beginPath();c.arc(0,0,279,0,tau);c.clip();
-    c.drawImage(art,(art.naturalWidth-side)*.5,(art.naturalHeight-side)*.36,side,side,-280,-280,560,560);
+  if('year' in subject)paintYear(c,subject);
+  else{
+    c.save();c.translate(436,795);
+    for(const radius of [284,303,351,362,401])arc(c,0,0,radius,'#eac183a8',1.8);
+    rim(c,0,0,361,144,'#f6d28c',6);
+    for(let i=0;i<28;i++){
+      c.save();c.rotate(i*tau/28);
+      c.textAlign='center';c.font='24px Atlas,serif';c.fillStyle=gold;c.fillText(lodges[i],0,-316);
+      dot(c,0,-388,2.6,gold);c.restore();
+    }
+    if(p)constellation(c,p);
+    else if(art){
+      const side=Math.min(art.naturalWidth,art.naturalHeight);
+      c.save();c.beginPath();c.arc(0,0,279,0,tau);c.clip();
+      c.drawImage(art,(art.naturalWidth-side)*.5,(art.naturalHeight-side)*.36,side,side,-280,-280,560,560);
+      c.restore();
+    }
     c.restore();
   }
-  c.restore();
   c.strokeStyle='#d4b47799';c.lineWidth=2;c.strokeRect(28,28,1024,1564);
   c.strokeRect(39,39,1002,1542);
   for(const x of [39,1041])for(const y of [39,1581])flare(c,x,y,14,gold);
   c.fillStyle=gold;c.textAlign='center';c.font='38px Atlas,serif';c.fillText('观  星  台',540,158);
   line(c,[[342,186],[738,186]],'#ecc48099',1.5);flare(c,540,186,11,gold);
-  c.fillStyle=cream;c.font='112px Brush,serif';
-  [...title].forEach((ch,i)=>c.fillText(ch,912,362+i*132));
-  c.font='30px Atlas,serif';c.fillStyle=gold;
-  const caption='card' in subject?mansionNames(subject.card).join('  ·  '):p!.verse;
-  c.fillText(caption,522,1294);
-  c.save();c.translate(912,605);c.rotate(-.056);
-  c.fillStyle='#bb3926';c.fillRect(-38,-59,76,118);
-  c.strokeStyle='#f6c796';c.lineWidth=2;c.strokeRect(-33,-54,66,108);
-  c.font='44px Brush,serif';c.fillStyle=cream;c.fillText('观',0,-9);c.fillText('星',0,40);c.restore();
+  if(!('year' in subject)){
+    c.fillStyle=cream;c.font='112px Brush,serif';
+    [...title].forEach((ch,i)=>c.fillText(ch,912,362+i*132));
+    c.font='30px Atlas,serif';c.fillStyle=gold;
+    const caption='card' in subject?mansionNames(subject.card).join('  ·  '):p!.verse;
+    c.fillText(caption,522,1294);
+    c.save();c.translate(912,605);c.rotate(-.056);
+    c.fillStyle='#bb3926';c.fillRect(-38,-59,76,118);
+    c.strokeStyle='#f6c796';c.lineWidth=2;c.strokeRect(-33,-54,66,108);
+    c.font='44px Brush,serif';c.fillStyle=cream;c.fillText('观',0,-9);c.fillText('星',0,40);c.restore();
+  }
   c.font='italic 49px Georgia,serif';c.fillStyle=cream;c.fillText('pub.kk',540,1495);
-  c.font='22px monospace';c.fillStyle=gold;c.fillText('·  '+String(n+1).padStart(2,'0')+'  ·',540,1540);
+  c.font='22px monospace';c.fillStyle=gold;c.fillText('·  '+('year' in subject?subject.year:String(n+1).padStart(2,'0'))+'  ·',540,1540);
 }
 
 export function sharing(){
@@ -93,11 +99,13 @@ export function sharing(){
   async function show(subject:Subject){
     release();const run=generation;
     const target=new URL(import.meta.env.BASE_URL.replace(/\/?$/,'/'),location.origin);
-    const title='world' in subject?patterns.find(p=>p.id===subject.world)!.name:get('beast-name').textContent!.slice(-2);
+    const annual='year' in subject;
+    url.hidden=get('copy-link').hidden=annual;
+    const title=annual?subject.year+'年轮星环':'world' in subject?patterns.find(p=>p.id===subject.world)!.name:get('beast-name').textContent!.slice(-2);
     const art='card' in subject?get('beast-art').querySelector('img')!:undefined;
     if('card' in subject)target.searchParams.set('card',subject.card);
-    else target.searchParams.set('world',subject.world);
-    url.value=target.href;image.hidden=true;note.textContent='正在绘制…';
+    else if('world' in subject)target.searchParams.set('world',subject.world);
+    url.value=annual?'':target.href;image.hidden=true;note.textContent='正在绘制…';
     image.setAttribute('aria-label',title+' · 观星台分享卡');
     download.download='观星台-'+title+'-pub.kk.png';
     dialog.showModal();
@@ -109,7 +117,7 @@ export function sharing(){
       if(run!==generation)return;
       if(!png)throw Error('PNG');
       download.href=URL.createObjectURL(png);image.hidden=false;note.textContent='1080 × 1620 · PNG';
-    }catch{if(run===generation)note.textContent='出图失败，可复制下方直达链接。'}
+    }catch{if(run===generation)note.textContent=annual?'出图失败，请重试。':'出图失败，可复制下方直达链接。'}
   }
   get('copy-link').onclick=async()=>{
     try{await navigator.clipboard.writeText(url.value);note.textContent='已复制直达链接'}

@@ -1,6 +1,6 @@
 import {patterns,type Pair} from './catalog';
 import {paintMoon,skyAt} from './ephemeris';
-import {overLodges} from './engraving';
+import {lodgeAt} from './engraving';
 import {createFallback} from './fallback';
 import {camera,clamp,duration,initFrame,labelAt,mix,nodeAt,pointers,rotationPerSecond,smooth,type Frame} from './math';
 import {createSky} from './sky';
@@ -9,6 +9,7 @@ import {isMicro,worlds,type Entry} from './worlds';
 import {Soundscape} from './soundscape';
 import {firmament} from './firmament';
 import {atmosphere} from './weather';
+import {createGuardians} from './guardians';
 
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const stage=el('stage'),frame=el('frame'),field=el('field'),skipButton=el('skip');
@@ -30,13 +31,14 @@ let reduce=motion.matches,paused=false,dirty=true,ready=false;
 const invalidate=()=>{dirty=true};
 const heavens=firmament(f,invalidate);
 const weather=atmosphere(f,soundscape,invalidate);
-const modalOpen=()=>directory.open||heavens.dialog.open;
+const modalOpen=()=>directory.open||heavens.dialog.open||guardians.card.open;
 let skipRequested=returnIndex>=0||!!location.hash;
 let last=0,start=-1,extra=0,clock=0,origin:Pair=[0,0],moved=false,lastMove=0,stretch=0;
 let restoreFocus:HTMLElement|null=null,queued=-1;
 const cols=Array.from(document.querySelectorAll<HTMLElement>('#motto .col'));
 const trim=Array.from(stage.querySelectorAll<HTMLElement>('header,.calendar,footer,.tools'));
 const mountains=el('mountains');
+const guardians=createGuardians(invalidate);
 let idleTimer=0;
 function wakeControls(){
   clearTimeout(idleTimer);
@@ -114,6 +116,7 @@ function reset(){
   f.zoom=aim=1;f.driftX=f.driftY=0;dirty=true;
   f.glow.fill(0);restoreFocus=null;f.destination=queued=-1;
   micro.clear();
+  guardians.clear();
   soundscape.setWorld(null);
   delete stage.dataset.world;delete stage.dataset.arrived;
   mountains.inert=true;navigation();wakeControls();
@@ -177,6 +180,7 @@ function enter(i:number){
   // 电路和卷轴响应的是本次到达后的指针，不能沿用上一个世界的触点。
   if(id==='make'||id==='text')mx=my=-400;
   stage.dataset.world=id;f.destination=i;
+  guardians.world();
   soundscape.setWorld(id);
   if(isMicro(id))micro.start(id,catalog[i],f);
   field.classList.remove('target');dirty=true;
@@ -190,6 +194,7 @@ function back(restore=true){
   const i=selected;
   selected=hover=-1;dirty=true;
   soundscape.setWorld(null);
+  guardians.clear();
   mountains.inert=true;micro.activate(false);wakeControls();
   delete stage.dataset.arrived;
   el('status').textContent='已返回星图';
@@ -237,7 +242,7 @@ function step(dt:number){
   }
   camera(f);
   const highlight=selected>=0?selected:clock?f.destination:hover;
-  const over=mouseOnField&&highlight<0&&!clock&&!pointers.size&&f.intro===duration&&overLodges(f,mx,my);
+  const over=mouseOnField&&highlight<0&&!clock&&!pointers.size&&f.intro===duration&&lodgeAt(f,mx,my)>=0;
   f.lodges=mix(f.lodges,over?1:0,still?1:1-Math.exp(-dt*12));
   if(f.intro===duration)showDetail(selected<0&&clock?-1:highlight,dt);
   for(let i=0;i<patterns.length;i++){
@@ -303,6 +308,7 @@ function render(dt:number){
     restoreFocus=null;target.focus({preventScroll:true});
   }
   heavens.draw(Date.now(),paused||reduce);
+  guardians.update(f,dt,reduce||paused,heavens.connect);
   if(f.world!==1||f.destination===visual)paint(f);
   paintLandscape(f);micro.draw(f,reduce||paused);
 }
@@ -310,7 +316,7 @@ let lastChart=0;
 function loop(now:number){
   requestAnimationFrame(loop);
   const dt=last?clamp((now-last)*.001,0,.12):0;last=now;
-  if(document.hidden||directory.open)return;
+  if(document.hidden||directory.open||guardians.card.open)return;
   if(heavens.dialog.open){
     if(dirty||(!reduce&&!paused&&now-lastChart>=10000)){
       heavens.draw(Date.now(),true);lastChart=now;
@@ -344,7 +350,10 @@ function hit(x:number,y:number){
 }
 function pointAt(i:number){
   hover=i;dirty=true;
-  if(i>=0){speed=vertical=0;aim=f.zoom}
+  if(i>=0){
+    speed=vertical=0;aim=f.zoom;
+    guardians.leave();
+  }
 }
 const gap=()=>{const [p,q]=Array.from(pointers.values());return Math.hypot(q[0]-p[0],q[1]-p[1])};
 function down(e:PointerEvent){
@@ -367,7 +376,8 @@ function move(e:PointerEvent){
     if(e.currentTarget===field){
       const next=e.pointerType==='touch'?-1:hit(mx,my);
       if(hover!==next)pointAt(next);
-      field.classList.toggle('target',hover>=0);
+      const beast=hover<0&&e.pointerType!=='touch'&&guardians.hover(mx,my,f);
+      field.classList.toggle('target',hover>=0||beast);
     }
     return;
   }
@@ -382,7 +392,7 @@ function move(e:PointerEvent){
     moved=true;
     if(selected<0&&!clock&&f.intro===duration){
       // 松开标题悬停的锁定，并同步清掉旧题名，不让同一名称在侧栏拖尾。
-      hold=false;hover=-1;f.glow.fill(0);showDetail(-1,0,true);
+      guardians.leave();hold=false;hover=-1;f.glow.fill(0);showDetail(-1,0,true);
       field.classList.remove('target');
     }
   }
@@ -402,7 +412,13 @@ function up(e:PointerEvent){
   if(e.timeStamp-lastMove>120||reduce||paused)speed=vertical=0;
   if(!moved&&e.currentTarget===field){
     if(f.intro<duration)extra+=1.18;
-    else if(selected<0)enter(hit(e.clientX,e.clientY+scrollY));
+    else{
+      const x=e.clientX,y=e.clientY+scrollY;
+      const target=hit(x,y);
+      if(target>=0)enter(target);
+      else if(selected<0)guardians.tap(x,y,f,e.pointerType==='touch');
+      else if(stage.dataset.arrived==='life'){micro.press(x,y);dirty=true}
+    }
   }
 }
 for(const target of [field,...labels]){
@@ -415,6 +431,7 @@ for(const target of [field,...labels]){
 }
 field.onpointerleave=e=>{
   mouseOnField=false;dirty=true;
+  if(e.pointerType!=='touch'&&!(e.relatedTarget as Element|null)?.closest?.('#directions'))guardians.leave();
   if(!pointers.size&&(!stage.dataset.world||(['make','text'].includes(stage.dataset.world)&&e.pointerType!=='touch'))){
     hover=-1;mx=my=-400;dirty=true;
   }
@@ -439,6 +456,7 @@ for(const event of ['pointermove','pointerdown','pointerup','pointercancel','whe
   document.addEventListener(event,wakeControls,{passive:true});
 }
 directory.addEventListener('close',wakeControls);
+guardians.card.addEventListener('close',wakeControls);
 heavens.dialog.addEventListener('close',wakeControls);
 stage.addEventListener('wheel',e=>{
   if(modalOpen()||e.ctrlKey||scrollY>0)return;
@@ -460,7 +478,7 @@ document.addEventListener('keydown',e=>{
   if(f.intro<duration){
     if(['Escape',' ','Enter'].includes(e.key)){e.preventDefault();skip()}return;
   }
-  if(e.key==='Escape'){back();return}
+  if(e.key==='Escape'){guardians.leave();back();return}
   if(e.key.startsWith('Arrow')&&micro.turn(e.key)){e.preventDefault();dirty=true;return}
   if(e.key==='+'||e.key==='=')setZoom(1.22);
   if(e.key==='-')setZoom(1/1.22);
@@ -502,7 +520,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 sky.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback()});
 function useFallback(){
-  sky.hidden=true;chart.hidden=false;stage.dataset.renderer='canvas';dirty=true;
+  guardians.fallback();sky.hidden=true;chart.hidden=false;stage.dataset.renderer='canvas';dirty=true;
   el('river').style.opacity='1';paint=createFallback(chart);
 }
 async function boot(){
@@ -513,7 +531,7 @@ async function boot(){
   void heavens.load();
   await fonts.catch(()=>{});
   try{
-    paint=await createSky(sky,f);
+    paint=await createSky(sky,f,guardians.flow);
     stage.dataset.renderer='webgl2';chart.hidden=true;
     // 起镜前实际绘制一次所有材质，避免在第一次穿环时编译字带程序。
     f.intro=6.35;camera(f);f.draw.fill(1);paint(f);

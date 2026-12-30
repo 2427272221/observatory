@@ -32,18 +32,24 @@ export function onHoop(p:ReturnType<typeof pose>,i:number,angle:number):Vec{
 }
 
 // 沿外环的真实投影检测，侧转、缩放后也能对准刻字。
-export function overLodges(f:Frame,mx:number,my:number){
+export function lodgeAt(f:Frame,mx:number,my:number){
   const p=pose(f,2);
   let [x,y,z]=project(f,onHoop(p,2,0));
+  let nearest=Infinity,lodge=-1;
   for(let i=1;i<=128;i++){
     const [u,v,d]=project(f,onHoop(p,2,tau*i/128));
     const dx=u-x,dy=v-y;
     const t=clamp(((mx-x)*dx+(my-y)*dy)/(dx*dx+dy*dy||1));
     const reach=5+hoops[2].w*.55*f.focal/(z+(d-z)*t);
-    if((x+dx*t-mx)**2+(y+dy*t-my)**2<=reach*reach)return true;
+    const dist=(x+dx*t-mx)**2+(y+dy*t-my)**2;
+    if(dist<=reach*reach&&dist<nearest){
+      // 与环壁着色器 u = angle / 2π + .5 + spin 同向，取最近一个刻字。
+      nearest=dist;
+      lodge=Math.round(((i-1+t)/128+.5+p.spin)*lodges.length)%lodges.length;
+    }
     x=u;y=v;z=d;
   }
-  return false;
+  return lodge;
 }
 
 // 白色为金嵌刻度，青色单独标出二十八宿字形，红色为当令节气的朱砂底。

@@ -2,11 +2,12 @@ import {openingStar,patterns,type Vec} from './catalog';
 import {clamp,crossing,mix,nodeAt,project,random,smooth,tau,track,type Frame} from './math';
 import {onHoop,pose} from './engraving';
 
+export const skyDustCount=8150;
 export function dust(){
   const rng=random(68249);
   const data:number[]=[];
   // 恒星壳、轨道附近的近星、沿相机穿行路线的星尘，全部固定在世界坐标系。
-  for(let i=0;i<8150;i++){
+  for(let i=0;i<skyDustCount;i++){
     const a=rng()*tau,y=rng()*2-1,x=Math.cos(a)*Math.sqrt(1-y*y),z=Math.sin(a)*Math.sqrt(1-y*y);
     const r=i<6080?430+rng()*1680:115+rng()*298;
     data.push(r*x,r*y,r*z,rng(),rng(),0);

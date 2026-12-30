@@ -7,7 +7,8 @@ export const types = {
 };
 export const patternFor = (id: Id) => patterns.find(p => p.id === id)!;
 export const dateOf = (star: Star) => star.data.date.toISOString().slice(0, 10);
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// 直接由 Node 回归脚本加载时没有 Vite 注入的 import.meta.env，使用站点默认基路径。
+const base = (import.meta.env?.BASE_URL ?? '/observatory/').replace(/\/$/, '');
 export const hrefFor = (star: Star) => base + '/' + star.id.split('/').map(encodeURIComponent).join('/') + '/';
 
 // 排序和坐标都与加载顺序无关。改标题、改星等或重排标签不会挪动星位。

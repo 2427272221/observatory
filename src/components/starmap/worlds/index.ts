@@ -183,9 +183,10 @@ export function worlds(){
       const scale=(scene.drift?1.024:1)+.11*(1-f.world);
       art.style.transform=scale===1?'':'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
       // 静止时只保留本次按下的命中位置，移动和松手不改变已点亮的线路或卷轴。
-      if(!still)pressed=undefined;
+      if(!still&&id!=='life')pressed=undefined;
       const focus=links.find(link=>link.node===document.activeElement)?.index??-1;
       scene.draw(f.time,pressed??f.cursor,still,focus);
+      if(!still&&id==='life')pressed=undefined;
       locate(scale,dx,dy);
     },
     turn(key:string){

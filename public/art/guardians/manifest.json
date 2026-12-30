@@ -1,0 +1,38 @@
+{
+  "east": {
+    "name": "青龙",
+    "number": 11,
+    "source": "No.11",
+    "sha256": "60d42db81f00802c1551bab8f66dc9296d7f7b89d0646424c53c5cf327e40425",
+    "card": "east-full.webp",
+    "width": 1792,
+    "height": 2688
+  },
+  "south": {
+    "name": "朱雀",
+    "number": 29,
+    "source": "No.29",
+    "sha256": "688b22bc38d5036234ec1bdf2a757368090e90156305e820d31dc1b260978bb0",
+    "card": "south-full.webp",
+    "width": 1648,
+    "height": 2944
+  },
+  "west": {
+    "name": "白虎",
+    "number": 7,
+    "source": "No.7",
+    "sha256": "50b230f8521ae301417dce495a4914efc24042bb1b35ede4af408b99d38c2bca",
+    "card": "west-full.webp",
+    "width": 1792,
+    "height": 2688
+  },
+  "north": {
+    "name": "玄武",
+    "number": null,
+    "source": "https://i.pinimg.com/originals/7d/a9/e4/7da9e41160cfeb8c400d7d5054e0a8b7.png",
+    "sha256": "6bedf06b58262de233c57fee42e3fa90bd73d84142c75c7f3bf6eeff2063142b",
+    "card": "north-full.webp",
+    "width": 900,
+    "height": 1500
+  }
+}

@@ -74,7 +74,8 @@ function roof(c:Ink,x:number,y:number,r:number,tower:boolean,lit:boolean){
 }
 
 export function town(p:Plate):Scene {
-  const {w,h,unit,paper:c,light}=p;
+  const {w,h,unit,light}=p;
+  const c=p.paper;
   const narrow=w/h<.87,rng=random(8763),scale=Math.min(w/9.2,h/6.6);
   const lamps:Lamp[]=[],slots:Pair[]=[];
   const towerX=w*(narrow?.686:.69),ground=h*.515,R=Math.min(.069*w,.089*h)*(narrow?1.73:1);
@@ -227,8 +228,46 @@ export function town(p:Plate):Scene {
     const u=rng()**1.5;
     pine(c,w*((side===1?1:0)-side*u*.33),h*1.03,h*(.06+.27*(1-u)*rng()),rng);
   }
+  // 以河道自身的弯曲和透视为准。碎金由桥下向近处延伸，窄处自然收束。
+  const flecks=Array.from({length:138},()=>{
+    const t=.447+rng()*.546;
+    return {t,offset:(rng()+rng()-1)*.28,phase:rng()*tau,size:.14+.86*rng()**2};
+  });
+  let lastTouch=-10;
+  function ripples(time:number,mx:number,my:number,still:boolean){
+    const depth=(my/h-.564)/.436;
+    const touched=depth>.42&&depth<1&&Math.abs(mx-river(depth))<radius(depth);
+    if(touched)lastTouch=time;
+    const boost=still?Number(touched):1-clamp((time-lastTouch)*.52);
+    const flow=(t:number)=>river(t)+radius(t)*(.17*Math.sin(t*16+time*.45)-.06);
+    for(const {t,offset,phase,size} of flecks){
+      const x=flow(t)+radius(t)*offset,y=level(t)+Math.sin(phase+time*1.2)*1.9;
+      const r=(.035+.09*size)*radius(t);
+      const alpha=(.21+.26*boost)*size*(1+.76*Math.sin(phase+time*1.8));
+      light.point(x,y,Math.min(radius(t)*.27,20),0xff9b36,alpha*.27,soft);
+      light.streak(x-r,y,x+r,y,unit*(.64+1.14*size),0xffd16f,alpha);
+    }
+    // 沿光路错开三簇涟漪，远小近大。用断续弧线保留水纹之间的暗隙。
+    for(const [i,t] of [.535,.708,.889].entries()){
+      const x=flow(t),y=level(t);
+      for(let k=0;k<3;k++){
+        const age=(time*.24+i*.37+k/3)%1;
+        const r=radius(t)*(.08+.48*age);
+        const ry=Math.min(.17*r,h*.021)*(.58+.51*t);
+        const strength=(.47+.33*boost)*Math.sin(age*Math.PI);
+        for(let j=0;j<44;j++){
+          const a=j*tau/44,b=a+tau/44;
+          const v=strength*(.47+.53*Math.sin(3*a+i+age*2.6)**2);
+          if(v<.07)continue;
+          light.streak(x+r*Math.cos(a),y+ry*Math.sin(a),x+r*Math.cos(b),y+ry*Math.sin(b),
+            (.8+.66*t)*unit,0xffde95,v);
+        }
+      }
+    }
+  }
   return {slots,drift:t=>[w*.009*Math.sin(t*.155),h*.004*Math.cos(t*.13)],draw(time,[mx,my],still){
     light.begin(true);
+    ripples(time,mx,my,still);
     for(const [x,y,r,phase] of lamps){
       const proximity=mx>=0&&my>=0?clamp(1-Math.hypot(mx-x,my-y)/210):0;
       const s=(.5+.47*Math.sin(phase+time*(.59+phase*.08)))*(1+.72*proximity*proximity);

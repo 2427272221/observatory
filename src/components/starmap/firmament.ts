@@ -210,7 +210,33 @@ export function firmament(f:Frame,invalidate:()=>void){
       if(!hide)occupied.push([x,y]);
     }
   }
-  return {draw,refresh,dialog,async load(){
+  // 主图只描当前方位的七宿。和星表纹理使用同一极点、恒星时与投影尺度。
+  function connect(ctx:CanvasRenderingContext2D,start:number,ink:string,alpha:number){
+    if(!data)return;
+    const r=f.radius;
+    ctx.save();ctx.translate(f.cx,f.cy);ctx.rotate(f.spin);
+    ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineCap='round';ctx.lineJoin='round';
+    for(let i=start;i<start+7;i++){
+      const lines=data.lines[lodges[i]];
+      ctx.beginPath();
+      for(const path of lines){
+        for(let j=0;j<path.length;j++){
+          const s=data.stars[path[j]];
+          if(j===0)ctx.moveTo(s.x*r,s.y*r);else ctx.lineTo(s.x*r,s.y*r);
+        }
+      }
+      ctx.globalAlpha=.13*alpha;ctx.lineWidth=4;ctx.stroke();
+      ctx.globalAlpha=.83*alpha;ctx.lineWidth=1.15;ctx.stroke();
+      ctx.beginPath();
+      for(const path of lines)for(const index of path){
+        const s=data.stars[index],size=clamp(2.05-.2*s.mag,1.1,2.6);
+        ctx.moveTo(s.x*r+size,s.y*r);ctx.arc(s.x*r,s.y*r,size,0,tau);
+      }
+      ctx.globalAlpha=alpha;ctx.fill();
+    }
+    ctx.restore();
+  }
+  return {draw,refresh,dialog,connect,async load(){
     try{
       data=await catalog();
       f.atlas=raster(data,f.mobile);

@@ -1,9 +1,10 @@
-import {valleyView,fogTop} from './landscape';
+import {flowVertex,flowFragment,type Quadrants} from './quadrants';
+import {valleyView,fogTop,moonlight,traceWidth} from './landscape';
 import {weatherFragment,weatherVertex} from './weather';
 import {patterns} from './catalog';
 import {engrave,hoops,lathe,pose,ringFragment,ringVertex} from './engraving';
 import {crossing,smooth,track,type Frame} from './math';
-import {dust,dustFragment,dustVertex,makeLights,spriteFragment,spriteVertex} from './stars';
+import {dust,skyDustCount,dustFragment,dustVertex,makeLights,spriteFragment,spriteVertex} from './stars';
 
 const plane=`#version 300 es
 out vec2 uv;
@@ -52,9 +53,11 @@ void main(){
 const mountainFS=`#version 300 es
 precision highp float;
 in vec2 uv;
-uniform sampler2D farView,skyline,crag,slope,pines,mist;
+uniform sampler2D farView,skyline,crag,slope,pines,mist,moonStroke;
+uniform vec2 gleam;
 uniform vec4 layers[5],breeze[4];
 uniform float weight;
+
 out vec4 frag;
 vec2 localUV(int i){
   vec4 p=layers[i];
@@ -79,20 +82,28 @@ void main(){
   float y=uv.y;
   vec3 col=mix(vec3(.021,.049,.108),vec3(.19,.305,.414),smoothstep(.04,.45,y));
   col+=vec3(.19,.105,.032)*exp(-pow(abs(y-.468)*9.,2.));
-  vec2 p=localUV(0);
+  vec2 p;
+  // 一次合成。月光跟随远山，雾和近山均能遮住笔锋。
+  p=localUV(0);
   col=foggy(mountain(col,farView,p,vec3(.105,.166,.236)),0,p);
   p=localUV(1);
-  col=foggy(mountain(col,skyline,p,vec3(.064,.108,.173)),1,p);
+  col=mountain(col,skyline,p,vec3(.064,.108,.173));
+  vec2 q=vec2((p.x-.5)*gleam.x+.5,(p.y-.27)/.22);
+  if(all(greaterThan(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))){
+    vec4 pen=texture(moonStroke,q);
+    col+=pen.rgb*pen.a*gleam.y;
+  }
+  col=foggy(col,1,p);
   p=localUV(2);
   col=foggy(mountain(col,crag,p,vec3(.032,.064,.122)),2,p);
   p=localUV(3);
   col=foggy(mountain(col,slope,p,vec3(.017,.036,.081)),3,p);
   col=mountain(col,pines,localUV(4),vec3(.009,.018,.044));
   float edge=1.-.7*dot(uv-.5,uv-.5);
-  frag=vec4(col*edge,weight*smoothstep(.01,.316,y));
+  frag=vec4(col*edge,1.)*(weight*smoothstep(.01,.316,y));
 }`;
 
-export async function createSky(canvas:HTMLCanvasElement,first:Frame){
+export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadrants){
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance',depth:true,stencil:false});
   if(!gl)throw Error('WebGL2 unavailable');
   const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:import.meta.env.BASE_URL+'/';
@@ -144,6 +155,9 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
     function use(){g.useProgram(program);g.bindVertexArray(vao);return keys}
     return {buffers,ready,use};
   }
+  const wisps=pipeline(gl,flowVertex,flowFragment);
+  const vapor=wisps.buffers(flow.data,[4,4],true,true);
+  texture(flow.atlas,10);
   const hills=pipeline(gl,plane,mountainFS);
   const mist=new Image();
   mist.src=base+'art/mist.webp';
@@ -166,12 +180,15 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
   let glyphs=texture(engrave(sector),1);
   await pixels;
   texture(image,0);
-  for(const pipe of [sky,ring,cloud,sprite,hills,precipitation])pipe.ready();
+  for(const pipe of [sky,ring,cloud,sprite,hills,precipitation,wisps])pipe.ready();
+  gl.uniform1i(wisps.use().wisps,10);
   const mountains=hills.use();
   ranges.forEach((source,i)=>{
     texture(source,i+2);
     gl.uniform1i(mountains[['farView','skyline','crag','slope','pines','mist'][i]],i+2);
   });
+  texture(document.getElementById('moon-trace') as HTMLCanvasElement,9);
+  gl.uniform1i(mountains.moonStroke,9);
   const backdropKeys=sky.use();
   gl.uniform1i(backdropKeys.atlas,8);
   gl.uniform1i(backdropKeys.haze,7);
@@ -190,8 +207,9 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
       if(i<4)wind.set([v.wind/width,v.lift+fogTop[i],[.72,.84,.78,.57][i],0],i*4);
     }
     gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     const keys=hills.use();
+    gl.uniform2f(keys.gleam,width/traceWidth(f),moonlight(f.time));
     gl.uniform4fv(keys['layers[0]'],offsets);gl.uniform4fv(keys['breeze[0]'],wind);
     gl.uniform1f(keys.weight,weight);gl.drawArrays(gl.TRIANGLES,0,3);
   }
@@ -238,9 +256,21 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
     gl.uniform4f(bg.celestial,w/(4*f.radius),h/(4*f.radius),Math.cos(f.spin),Math.sin(f.spin));
     gl.uniform4f(bg.climate,f.daylight,f.twilight,f.fog+.25*f.rain+.18*f.snow,.08+.036*Math.sin(f.time*.135)-.044*f.wind);
     gl.uniform3fv(bg.seasonTint,washes[f.season]);
+    // 山谷下方已经完全不透明，只保留天际雾带所需的星空。
+    if(f.world===1){
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0,Math.floor(canvas.height*.68),canvas.width,Math.ceil(canvas.height*.32));
+      gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.SCISSOR_TEST);
+      valley(f,1);return;
+    }
     gl.drawArrays(gl.TRIANGLES,0,3);
-    if(f.world===1){valley(f,1);return}
     gl.enable(gl.BLEND);
+    if(!primed||flow.data[6]>0){
+      gl.blendFunc(gl.ONE_MINUS_DST_COLOR,gl.ONE);
+      gl.uniform2f(wisps.use().px,dx,-dy);
+      gl.bindBuffer(gl.ARRAY_BUFFER,vapor);gl.bufferSubData(gl.ARRAY_BUFFER,0,flow.data);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,flow.data[70]>0?9:8);
+    }
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     if(!primed||(skyFade>0&&f.rain+f.snow>.002)){
       const air=precipitation.use();
@@ -279,7 +309,8 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame){
     gl.uniform4f(motes.gravity,cursor[0]/w*2-1,1-cursor[1]/h*2,.42,gravityActive?1:0);
     gl.uniform4f(motes.weights,smooth(.13,2.9,t)*(1-.52*glow)*(1-f.world)*(1-.66*skyFade),smooth(.12,.85,t)*(1-smooth(4.1,5.9,t)),
       Math.max(smooth(.09,.77,t)*(1-smooth(2.7,4,t)),smooth(.31,.74,travel)*(1-f.world)),f.mobile?.8:1);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,pts.length/6);
+    // 落稳后，穿环与世界跃迁两组星尘均已熄灭。
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,t>=5.9&&f.destination<0?skyDustCount:pts.length/6);
     const geometry=lights(f);
     const s=sprite.use();
     gl.uniform2f(s.px,dx,-dy);

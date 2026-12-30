@@ -16,7 +16,7 @@ async function serve(dir) {
   const server = preview(0,dir);
   servers.push(server);
   await once(server,'listening');
-  return 'http://127.0.0.1:'+server.address().port+'/';
+  return 'http://127.0.0.1:'+server.address().port+'/observatory/';
 }
 
 async function open(base, width=1440, javaScriptEnabled=true) {
@@ -29,7 +29,7 @@ async function open(base, width=1440, javaScriptEnabled=true) {
   p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()])});
   await p.goto(base,{timeout:90000});
   await p.evaluate(()=>document.fonts.ready);
-  if(javaScriptEnabled && new URL(base).pathname==='/') await p.waitForSelector('[data-mode=explore]');
+  if(javaScriptEnabled && new URL(base).pathname==='/observatory/') await p.waitForSelector('[data-mode=explore]');
   return p;
 }
 async function shot(p,name,selector) {
@@ -123,7 +123,7 @@ async function contentSite(base,dist) {
   await press(p,'Enter');
   await p.waitForSelector('[data-arrived=visual]');
   await press(p,'Tab');
-  assert.equal(await p.locator('.lantern:focus').getAttribute('href'),'/visual/sample/');
+  assert.equal(await p.locator('.lantern:focus').getAttribute('href'),'/observatory/visual/sample/');
   await shot(p,'04-lantern');
   await press(p,'Enter');
   await p.waitForURL(base+'visual/sample/');
@@ -140,17 +140,23 @@ async function contentSite(base,dist) {
   await shot(p,'06-return');
   await press(p,'Enter');
   await p.waitForSelector('[data-arrived=visual]');
+  // 两盏灯均按真实用户的鼠标命中检查，避免层顺序变动后悄悄飞出屏幕。
+  const lamps=await p.locator('.lantern').evaluateAll(nodes=>nodes.map(node=>{
+    const r=node.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+    return [node.closest('.range').dataset.range,!!document.elementFromPoint(x,y)?.closest('.lantern')];
+  }));
+  assert.deepEqual(lamps,[['1',true],['2',true]]);
   await p.locator('.lantern').last().click();
   await p.waitForURL(base+'visual/second/');
   await p.locator('[rel=next]').click();
   await p.waitForURL(base+'visual/sample/');
-  assert.equal(await p.locator('[rel=prev]').getAttribute('href'),'/visual/second/');
+  assert.equal(await p.locator('[rel=prev]').getAttribute('href'),'/observatory/visual/second/');
   await p.locator('footer .home').click();
   await p.waitForSelector(title+':focus');
   await p.locator('[data-id=text]').click();
   await p.waitForSelector('[data-arrived=text]');
   await press(p,'Tab');
-  assert.equal(await p.locator('.pin:focus').getAttribute('href'),'/text/pin/');
+  assert.equal(await p.locator('.pin:focus').getAttribute('href'),'/observatory/text/pin/');
   await press(p,'Enter');
   await p.waitForSelector('article');
   assert.equal(await p.locator('h1').textContent(),'时间线测试');
@@ -176,7 +182,7 @@ async function contentSite(base,dist) {
   await simple.waitForURL(base+'visual/sample/');
   await readable(simple);
   assert.equal(await simple.locator('.zoom').count(),0);
-  assert.equal(await simple.locator('footer .home').getAttribute('href'),'/#map-visual');
+  assert.equal(await simple.locator('footer .home').getAttribute('href'),'/observatory/#map-visual');
   await shot(simple,'05-reading-no-js');
   for(const width of [320,360,768,1440]){
     await simple.setViewportSize({width,height:800});
@@ -198,7 +204,7 @@ async function checkPins(base){
       const pins=p.locator('#pins a');
       assert.equal(await pins.count(),id==='image'?5:1);
       assert.equal(await p.locator('[data-empty]').count(),0);
-      assert.equal(await pins.first().getAttribute('href'),'/'+id+'/pin/');
+      assert.equal(await pins.first().getAttribute('href'),'/observatory/'+id+'/pin/');
       const check=()=>pins.evaluateAll(links=>links.every(a=>{
         const r=a.getBoundingClientRect();
         return r.width>=44&&r.height>=44&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('a')===a;
@@ -214,7 +220,7 @@ async function checkPins(base){
         }
         await p.locator('#next-stars').click();
         assert.equal(await pins.count(),1);
-        assert.equal(await pins.first().getAttribute('href'),'/image/slot-5/');
+        assert.equal(await pins.first().getAttribute('href'),'/observatory/image/slot-5/');
         await p.locator('#prev-stars').click();
         assert.equal(await pins.count(),5);
       }

@@ -47,7 +47,7 @@ export function fixture() {
     .replace('summary: ""','summary: "仅用于验收内容页与图片放大。"')
     .replace('type: article','type: gallery') +
     '这是内容页的排版样张。下图取自观星台的山景，用来检查横幅在桌面与手机上的显示。\n\n' +
-    '![观星台的远山与夜空](/art/hills.jpg)\n\n' +
+    '![观星台的远山与夜空](/observatory/art/hills.jpg)\n\n' +
     '## 图与文字\n\n点开图片，可以单独看山脊的轮廓。合上大图，继续往下读，页尾可回到星图。\n';
   const entry = (name, title, day, visibility='public',cover='') => {
     const group = name.split('/')[0];
@@ -63,11 +63,11 @@ export function fixture() {
   entry('visual/direct','仅链接可见测试',26,'unlisted');
   entry('text/pin','时间线测试',26);
   for(const id of ['make','research','image','sound','life','far']){
-    entry(id+'/pin','星位测试 '+id,18,'public',id==='image'?'/art/hills.jpg':'');
+    entry(id+'/pin','星位测试 '+id,18,'public',id==='image'?'/observatory/art/hills.jpg':'');
   }
   // 日期和标签故意相同，检查碰撞分配和第六张照片的翻页。
-  for(let i=1;i<=5;i++)entry('image/slot-'+i,'翻页测试 '+i,18,'public','/art/hills.jpg');
-  entry('image/direct','影像仅链接测试',17,'unlisted','/art/hills.jpg');
+  for(let i=1;i<=5;i++)entry('image/slot-'+i,'翻页测试 '+i,18,'public','/observatory/art/hills.jpg');
+  entry('image/direct','影像仅链接测试',17,'unlisted','/observatory/art/hills.jpg');
   entry('make/draft','造物私密测试',16,'private');
   build();
   const files = readdirSync(dist,{recursive:true});

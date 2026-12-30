@@ -208,8 +208,8 @@ h2{font-size:25px;letter-spacing:.19em;font-weight:400}
 .range:nth-child(4) .fog{top:66%;opacity:.57}
 #mountains[inert] .lantern{pointer-events:none}
 .lantern{position:absolute;width:clamp(56px,7.5vh,80px);aspect-ratio:1;transform:translate(-50%,-50%);color:#ffedc3;border-radius:50%;background:radial-gradient(#ffd383aa,transparent 66%);letter-spacing:.12em}
-.range:nth-child(2) .lantern{left:calc(38.9% + var(--dx));top:calc(39.2% + var(--dy))}
-.range:nth-child(3) .lantern{left:calc(66.6% + var(--dx));top:calc(49.8% + var(--dy))}
+.range[data-range="1"] .lantern{left:calc(38.9% + var(--dx));top:calc(39.2% + var(--dy))}
+.range[data-range="2"] .lantern{left:calc(66.6% + var(--dx));top:calc(49.8% + var(--dy))}
 .lantern:before,.lantern i,.lantern:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%}
 .lantern:before{width:112%;aspect-ratio:1;background:radial-gradient(#ffcd70ba,#ff9d363d 40%,transparent 70%)}
 .lantern i{width:33%;height:41%;background:#ffcc6e;border-block:2px solid #faad4a;box-shadow:0 0 11px 4px #ffab40ad,0 0 36px 10px #ffa03557}
@@ -236,6 +236,61 @@ h2{font-size:25px;letter-spacing:.19em;font-weight:400}
 #seed{background-color:#fff8e0;z-index:1}
 #stage:not([data-ready]) #field{visibility:hidden}
 #signature{color:#efdbb8}
+
+/* 方位落款仅亮起时接管点击，留出中间星座和左右题字。 */
+#guardians{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#directions button{position:absolute;z-index:2;transform:translate(-50%,-50%);writing-mode:vertical-rl;
+  width:44px;height:7.5em;opacity:0;pointer-events:none;font:clamp(15px,1.95vh,19px)/1 var(--serif);
+  letter-spacing:.18em;color:var(--shine);text-shadow:0 0 3px #040c19,0 0 7px #040c19,0 1px 14px #020717;
+  transition:opacity .24s}
+#directions button:before,#directions button:after{content:"";position:absolute;left:50%;width:1px;height:.85em;background:linear-gradient(transparent,currentColor)}
+#directions button:before{top:-.25em}
+#directions button:after{bottom:-.25em;transform:rotate(180deg)}
+#summon-east{--shine:#b1fff1;left:91%;top:56%}
+#summon-south{--shine:#ffcc9f;left:66%;top:79%}
+#directions button>span{pointer-events:none;display:flex;flex-direction:column;align-items:center;writing-mode:horizontal-tb;line-height:1.1;letter-spacing:0}
+#directions button>span>span{display:block;height:1.1em}
+#summon-west{--shine:#fff0ce;left:7%;top:73%}
+#summon-north{--shine:#c2dbff;left:54%;top:18%}
+.frame:not([inert]) #directions:not([inert]) button.lit{opacity:1;pointer-events:auto}
+@media(max-aspect-ratio:6/5){
+  #directions button{font-size:clamp(13px,1.85vh,17px);height:6.65em}
+  #summon-east{left:calc(100% - 25px);top:39%}
+  #summon-west{left:25px;top:39%}
+  #summon-north{left:52%;top:20.5%}
+  #summon-south{left:54%;top:81%}
+}
+@media(max-height:600px){
+  #directions button{font-size:13px;height:6.55em}
+  #summon-north{top:26%}
+  #summon-south{top:73%}
+}
+html:has(#bestiary[open]){overflow:hidden}
+#bestiary{max-width:94vw;max-height:96dvh;padding:0;color:#f7ead0;background:#071120;border:1px solid #c9a46594;box-shadow:0 24px 100px #000a;touch-action:pan-y}
+#bestiary::backdrop{background:#020817ce;backdrop-filter:blur(7px)}
+#bestiary .leaf{position:relative;display:flex;align-items:stretch;padding:clamp(8px,1.25vw,18px)}
+#beast-art{display:grid;place-items:center;background:#040b18}
+#beast-art img{display:block;height:min(81dvh,88vw);max-width:61vw;object-fit:contain}
+#bestiary .caption{display:flex;writing-mode:vertical-rl;align-items:center;justify-content:center;gap:1.25rem;min-width:144px;padding:48px 28px 22px;letter-spacing:.25em}
+#beast-name{font:clamp(30px,5.6vh,58px)/1.3 var(--brush);letter-spacing:.1em;margin:0;white-space:nowrap}
+#beast-side{color:var(--gold);font-size:14px}
+#beast-stars{color:#c2d6e9;font:15px/1.5 var(--serif);letter-spacing:.05em}
+#beast-close{position:absolute;right:8px;top:8px;color:var(--gold);background:#060f20b8}
+#beast-close svg{width:22px;height:22px}
+@media(max-aspect-ratio:1/1),(max-height:520px){
+  #bestiary .leaf{display:block}
+  #beast-art img{height:min(64dvh,123vw);max-width:86vw}
+  #bestiary .caption{writing-mode:horizontal-tb;flex-wrap:wrap;gap:5px;padding:14px 5px 10px}
+  #beast-name{font-size:min(8vw,34px);flex-basis:100%;text-align:center}
+  #beast-stars,#beast-side{font-size:13px}
+}
+@media(max-height:520px){
+  #bestiary .leaf{display:flex}
+  #bestiary .caption{padding:12px;writing-mode:horizontal-tb;flex-direction:column;gap:9px}
+  #beast-name{font-size:min(8vh,32px);flex-basis:auto}
+  #beast-art img{height:79dvh;max-width:40vw}
+  #beast-stars{letter-spacing:0}
+}
 @media(max-aspect-ratio:6/5){
   #motto{writing-mode:vertical-rl;display:flex;flex-direction:column;top:max(10.5vh,65px);font-size:clamp(14px,min(4.6vw,2.34vh),24px);transform:none;letter-spacing:.07em}
   #motto .col{display:block}
@@ -244,8 +299,8 @@ h2{font-size:25px;letter-spacing:.19em;font-weight:400}
   .range{left:-16%;right:-16%}
   .work-note{padding:10px 12px;bottom:calc(100% + 10px)}
   .work-note:after{height:14px}
-  .range:nth-child(3) .work-note{transform:translateX(-65%);top:calc(100% + 10px);bottom:auto}
-  .range:nth-child(3) .work-note:after{left:65%;top:auto;bottom:100%}
+  .range[data-range="2"] .work-note{transform:translateX(-65%);top:calc(100% + 10px);bottom:auto}
+  .range[data-range="2"] .work-note:after{left:65%;top:auto;bottom:100%}
   #stage[data-world] footer{bottom:calc(var(--edge) + 8px)}
   #stage[data-world] .calendar{visibility:hidden}
   #stage[data-world] #luna{top:21%}
@@ -255,9 +310,27 @@ h2{font-size:25px;letter-spacing:.19em;font-weight:400}
   #motto{top:60px}
 }
 
+/* 小屏把落款收到站名下，天象和索引保留单行触控区。 */
+header{column-gap:10px}
+header h1,.actions,.actions button{flex-shrink:0;white-space:nowrap}
+@media(max-width:640px){
+  header h1{display:grid;grid-template-columns:auto auto;align-items:center;font-size:19px;letter-spacing:.13em;line-height:1.15}
+  header h1 .sigil{grid-row:1/3;grid-column:1;margin-right:.4em}
+  header h1 span{grid-column:2;font-size:11px;padding:0;margin:3px 0 0;border:0;letter-spacing:.21em}
+  .actions{gap:4px;font-size:13px}
+  .actions button{min-width:40px;letter-spacing:.06em}
+  .actions .divide,.actions .i-index,#soundscape span:last-child{display:none}
+}
+@media(max-width:389px){
+  header h1 .sigil{display:none}
+  header h1{grid-template-columns:auto}
+  header h1 span{grid-column:1}
+}
+
 #stage[data-ready] #seed{opacity:.55;animation:kindle .76s ease-in-out infinite alternate}
 @keyframes kindle{from{opacity:.32;rotate:-3deg}to{opacity:.84;rotate:3deg}}
 #stage[data-renderer=webgl2] #mountains{background:none}
-#stage[data-renderer=webgl2] .range img,#stage[data-renderer=webgl2] .fog{display:none}
+#moon-trace{position:absolute;left:50%;top:27%;height:22%;transform:translateX(-50%);pointer-events:none;mix-blend-mode:screen}
+#stage[data-renderer=webgl2] #moon-trace,#stage[data-renderer=webgl2] .range img,#stage[data-renderer=webgl2] .fog{display:none}
 .frame{contain:layout style}
 #chop:before{will-change:opacity,transform}

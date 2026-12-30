@@ -20,9 +20,30 @@ export function valleyView(f:Frame,i:number){
     wind:.086*Math.sin(t*(.112+i*.03)+i*1.2),lift:5*Math.cos(t*.49+i)/f.h};
 }
 
+// 月光在雾里分出一笔细岔。两端透明，底部收进第二重山雾。
+function moonTrace(){
+  const canvas=element('moon-trace') as HTMLCanvasElement;
+  const c=canvas.getContext('2d')!;
+  const ink=c.createLinearGradient(0,46,0,360);
+  ink.addColorStop(0,'#cfecff00');ink.addColorStop(.29,'#ecf9ffde');
+  ink.addColorStop(.62,'#cbeaffaa');ink.addColorStop(1,'#a2cdff00');
+  c.strokeStyle=ink;c.lineCap='round';
+  for(const [width,blur,alpha] of [[40,28,.34],[14,10,.45],[4,2,.71],[2.2,0,.94]]){
+    c.filter=blur?'blur('+blur+'px)':'none';
+    c.globalAlpha=alpha;c.lineWidth=width;
+    c.beginPath();c.moveTo(186,382);c.bezierCurveTo(271,201,471,320,552,30);c.stroke();
+    c.globalAlpha=alpha*.62;c.lineWidth=width*.65;
+    c.beginPath();c.moveTo(337,248);c.quadraticCurveTo(424,205,410,89);c.stroke();
+  }
+  return canvas;
+}
+export const moonlight=(t:number)=>.68+.26*Math.sin(t*.67);
+export const traceWidth=(f:Frame)=>Math.min(.62,.398*f.h/f.w);
+
 export function landscape(){
   const peaks=element('peaks'),ridge=element('ridge'),valley=element('valley'),horizon=element('horizon');
   const terrace=element('terrace'),moon=element('luna'),world=element('mountains');
+  const trace=moonTrace();
   const ranges=Array.from(document.querySelectorAll<HTMLElement>('.range'));
   const fog=Array.from(document.querySelectorAll<HTMLElement>('.fog'));
   return (f:Frame)=>{
@@ -47,6 +68,10 @@ export function landscape(){
     move(moon,3*x-k*w*.1,(1-rise)*76+3*y-k*h*.052,1+.25*k);
     world.style.opacity=String(k);
     if(k===0)return;
+    if(!element('chart').hidden){
+      trace.style.opacity=String(moonlight(t));
+      trace.style.width=traceWidth(f)*w+'px';
+    }
     // 从谷口向内推进。透视平面按各自视距投影，灯火题签和山脊处于同一深度。
     for(let i=0;i<ranges.length;i++){
       const view=valleyView(f,i);

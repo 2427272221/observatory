@@ -4,6 +4,7 @@ import Icon from '../components/ui/Icon.astro';
 import Pavilion from '../components/ui/Pavilion.astro';
 import Journal from '../components/Journal.astro';
 import StarChart from '../components/ui/StarChart.astro';
+import beasts from '../components/starmap/beasts.json';
 import { patterns } from '../components/starmap/catalog';
 import { hrefFor, position, published } from '../lib/stars';
 import '../styles/map.css';
@@ -41,6 +42,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
   <div id="field" aria-hidden="true">
     <div id="river"></div>
     <canvas id="sky"></canvas>
+    <canvas id="guardians" hidden></canvas>
     <div id="planets"></div>
     <div id="terrace">
       <div id="horizon" class="cloud"></div>
@@ -132,8 +134,9 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
     </div>
     <div id="mountains" inert>
       {Array.from({length:5},(_,k)=>(
-        <div class="range">
+        <div class="range" data-range={k}>
           <img src={base+'art/range-'+k+'.webp'} width="1600" height="576" alt="" fetchpriority="low" />
+          {k===1&&<canvas id="moon-trace" width="720" height="400" aria-hidden="true"></canvas>}
           {k<4&&<div class="fog"></div>}
           {k>0&&k<3&&works[k-1]&&(
             <a class="lantern" href={hrefFor(works[k-1])} aria-labelledby={'work-'+k} aria-describedby={'summary-'+k}
@@ -156,7 +159,21 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       <button id="home" aria-label="浑天仪归位" title="浑天仪归位"><Icon name="locate"/></button>
       <button id="plus" aria-label="放大" title="放大"><Icon name="plus"/></button>
     </div>
+    <nav id="directions" aria-label="四象图鉴">
+      {(['east','south','west','north'] as const).map(id=>
+        <button id={'summon-'+id} aria-haspopup="dialog"><span>{[...beasts[id].direction+'方·'+beasts[id].name].map(ch=><span>{ch}</span>)}</span></button>
+      )}
+    </nav>
   </div>
+  <dialog id="bestiary" aria-labelledby="beast-name" aria-describedby="beast-side beast-stars">
+    <div class="leaf">
+      <figure id="beast-art"></figure>
+      <div class="caption">
+        <h2 id="beast-name"></h2><span id="beast-side">七宿</span><p id="beast-stars"></p>
+      </div>
+      <button id="beast-close" class="square" autofocus aria-label="关闭图鉴"><Icon name="close"/></button>
+    </div>
+  </dialog>
   <p id="status" class="sr" role="status"></p>
   <dialog id="almanac" aria-labelledby="sky-heading">
     <section class="sky-sheet">

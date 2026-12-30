@@ -18,6 +18,8 @@ export function preview(port=4321,dist=root){
     const url=(req.url||'/').split('?')[0];
     let path;
     try{path=decodeURIComponent(url.slice(1))}catch{res.writeHead(400).end();return}
+    // Pages 将 dist 根挂在仓库名下。兼容旧录制入口，资源与内容页按真实前缀解析。
+    if(path.startsWith('observatory/'))path=path.slice('observatory/'.length);
     if(!path||path.endsWith('/'))path+='index.html';
     const type=types[extname(path)];
     if(!type||!/^([\p{L}\p{N}_-]+\/)*[\p{L}\p{N}_.-]+$/u.test(path)||path.split('/').includes('..')){

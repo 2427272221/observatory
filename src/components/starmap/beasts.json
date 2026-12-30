@@ -1,0 +1,53 @@
+{
+  "east": {
+    "name": "青龙",
+    "direction": "东",
+    "number": 11,
+    "sha256": "60d42db81f00802c1551bab8f66dc9296d7f7b89d0646424c53c5cf327e40425",
+    "card": "east-full.webp",
+    "note": "云中盘龙，青金"
+  },
+  "south": {
+    "name": "朱雀",
+    "direction": "南",
+    "number": 29,
+    "sha256": "688b22bc38d5036234ec1bdf2a757368090e90156305e820d31dc1b260978bb0",
+    "card": "south-full.webp",
+    "note": "白凤展翼，朱金"
+  },
+  "west": {
+    "name": "白虎",
+    "direction": "西",
+    "number": 7,
+    "sha256": "50b230f8521ae301417dce495a4914efc24042bb1b35ede4af408b99d38c2bca",
+    "card": "west-full.webp",
+    "note": "白虎面，蓝白"
+  },
+  "north": {
+    "name": "玄武",
+    "direction": "北",
+    "number": null,
+    "url": "https://i.pinimg.com/originals/7d/a9/e4/7da9e41160cfeb8c400d7d5054e0a8b7.png",
+    "cardBox": [
+      0.1,
+      0,
+      0.9,
+      1
+    ],
+    "sha256": "6bedf06b58262de233c57fee42e3fa90bd73d84142c75c7f3bf6eeff2063142b",
+    "card": "north-full.webp",
+    "note": "个人使用，可替换层。黑金龟蛇，图鉴仅收去左侧题字、印章。来源为 kk 提供的 Pinterest 原图直链，未提供 Pin 详情页。"
+  },
+  "life": {
+    "name": "麒麟",
+    "number": 22,
+    "card": false,
+    "note": "河面金色涟漪光路"
+  },
+  "visual": {
+    "name": "白泽",
+    "number": 24,
+    "card": false,
+    "note": "山雾月光角影"
+  }
+}

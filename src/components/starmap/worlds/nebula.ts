@@ -1,5 +1,5 @@
 import type { Pair, Vec } from '../catalog';
-import { clamp, random, tau } from '../math';
+import { random, smooth, tau } from '../math';
 import { arc, halo, line, night, rim, type Plate, type Scene } from './ink';
 import { soft } from './light';
 
@@ -57,7 +57,9 @@ export function nebula(p:Plate):Scene {
   let yaw=0,tilt=0;
   return {slots,
     turn(dx,dy){yaw+=dx;tilt+=dy},
-    draw(time,[mx,my]){
+    draw(time,[mx,my],_still,_focus,arrival){
+      // 粒子绕各自的深度轴分离，再落回对应点簇，末帧恢复原坐标。
+      const scatter=smooth(.13,.49,arrival)*(1-smooth(.49,.93,arrival));
       const a=yaw+.085*Math.sin(time*.135),b=tilt+.053*Math.sin(time*.23);
       const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
       ctx.begin(true);
@@ -86,10 +88,15 @@ export function nebula(p:Plate):Scene {
             let xx=x+(ax+dx*ca+dz*sa)*radius*mag;
             let yy=y+(ay+dy*cb-z*sb)*radius*mag;
             // 研究点云在指针附近被轻轻推开，留下一个可感知的空腔。
-            if(mx>=0&&my>=0){
-              const distance=Math.hypot(xx-mx,yy-my);
-              const push=clamp(1-distance/220)**2;
-              xx+=(xx-mx)*.16*push;yy+=(yy-my)*.16*push;
+            if(scatter){
+              const theta=data[i+3]+scatter*(1.1+dz*4),radius=perspective*scatter*(.08+.52*Math.abs(dz)+.34*Math.abs(Math.sin(data[i+3]*6)));
+              xx+=Math.cos(theta)*radius;yy+=Math.sin(theta)*radius;
+            }else if(mx>=0&&my>=0){
+              const ux=xx-mx,uy=yy-my,r2=ux*ux+uy*uy;
+              if(r2<48400){
+                const push=(1-Math.sqrt(r2)/220)**2;
+                xx+=ux*.16*push;yy+=uy*.16*push;
+              }
             }
             const r=.5*size*mag*(1+.1*Math.sin(t+data[i+3]));
             ctx.point(xx,yy,r,color,alpha);

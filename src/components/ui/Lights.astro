@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro';
+---
+<button type="button" id="ignite" aria-label="点亮金星，展开星图">
+  <span class="aureole" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+  <span class="invitation">轻触夜空，点亮一颗星</span>
+</button>
+<canvas id="passage" hidden aria-hidden="true"></canvas>
+<button type="button" id="pass-skip" aria-label="跳过转场" hidden>跳过 <Icon name="skip"/></button>
+<div id="wishes" hidden role="group" aria-label="我的星灯"></div>
+<div id="flight" hidden aria-hidden="true"><i></i></div>
+<div id="lamp-hint" role="status" hidden></div>
+<dialog id="wish" aria-labelledby="wish-title">
+  <form method="dialog" autocomplete="off">
+    <div class="wish-head">
+      <h2 id="wish-title">点灯</h2>
+      <button type="button" id="wish-close" aria-label="关闭点灯"><Icon name="close"/></button>
+    </div>
+    <label for="wish-line">留一句话给下次来访的自己</label>
+    <input id="wish-line" maxlength="60" autocomplete="off" spellcheck="false" required autofocus placeholder="写下此刻的心愿" />
+    <div class="wish-foot"><small>只存在此浏览器，清除网站数据后消失</small>
+      <button type="submit" id="wish-send">放飞</button>
+    </div>
+    <p id="wish-error" role="alert"></p>
+    <ol id="wish-list" aria-label="本世界的星灯"></ol>
+  </form>
+</dialog>

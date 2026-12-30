@@ -1,5 +1,5 @@
 import type { Pair } from '../catalog';
-import { clamp, random, tau } from '../math';
+import { clamp, random, smooth, tau } from '../math';
 import { arc, dot, halo, line, night, pointAlong, rim, socket, type Plate, type Scene } from './ink';
 import { ray, soft } from './light';
 
@@ -97,17 +97,37 @@ export function circuit(p:Plate):Scene {
     dot(c,...at(1.2),2.4*unit,i===6?'#dc523a':'#f4ce82');
   }
   socket(c,x,y,.19*r);
-  return {slots,draw(time,[mx,my]){
+  const conductors=tracks.filter(t=>t.main);
+  return {slots,draw(time,[mx,my],_still,_focus,arrival){
     live.begin();
+    // 从左下电极进入中枢，再分出五路，末端焊盘依次点亮。
+    if(arrival<1){
+      const order=[1,2,3,4,5,0,0,7,5,6,8,8,9,9,10,10,11];
+      const fade=1-smooth(.81,1,arrival);
+      for(const [index,{path,lengths}] of conductors.entries()){
+        const start=.135+(order[index]??10)*.042;
+        const u=smooth(start,start+.233,arrival);
+        if(!u)continue;
+        const d=lengths.at(-1)!*u;
+        const [x,y]=pointAlong(path,lengths,d);
+        for(let n=1;n<path.length&&lengths[n-1]<d;n++){
+          const end=lengths[n]<=d?path[n]:[x,y] as Pair;
+          live.streak(...path[n-1],...end,9*unit,0xff8c32,.27*fade);
+          live.streak(...path[n-1],...end,2.3*unit,0xffde88,fade);
+        }
+        live.point(x,y,31*unit,0xff9822,fade,soft);live.point(x,y,12*unit,0xfff6ca,fade,ray);
+      }
+    }
     for(const {path,lengths,speed,offset,main} of tracks){
       let distance=Infinity;
-      for(let i=1;i<path.length;i++){
+      if(mx>=0&&my>=0)for(let i=1;i<path.length;i++){
         const [u,v]=path[i-1],[q,z]=path[i];
         const dx=q-u,dy=z-v;
         const t=clamp(((mx-u)*dx+(my-v)*dy)/(dx*dx+dy*dy));
-        distance=Math.min(distance,Math.hypot(u+dx*t-mx,v+dy*t-my));
+        const sx=u+dx*t-mx,sy=v+dy*t-my;
+        distance=Math.min(distance,sx*sx+sy*sy);
       }
-      const glow=clamp(1-distance/54)**2;
+      const glow=distance<2916?(1-Math.sqrt(distance)/54)**2:0;
       if(glow>.001){
         for(let i=1;i<path.length;i++){
           live.streak(...path[i-1],...path[i],7*unit,0xffc74f,.19*glow);
@@ -120,10 +140,10 @@ export function circuit(p:Plate):Scene {
       const [u,v]=pointAlong(path,lengths,d);
       const opacity=clamp(Math.min(d,span-d)/15)*clamp((Math.hypot(u-x,v-y)-r)/15)*(main?1:.5);
       if(!opacity)continue;
+      let q:Pair=[u,v];
       for(let j=0;j<8;j++){
-        const q=pointAlong(path,lengths,d-j*4*unit);
         const z=pointAlong(path,lengths,d-(j+1)*4*unit);
-        live.streak(...q,...z,2*unit,0xffc243,opacity*(.8-j*.1));
+        live.streak(...q,...z,2*unit,0xffc243,opacity*(.8-j*.1));q=z;
       }
       live.point(u,v,14*unit,0xffc24f,.74*opacity,soft);
       live.point(u,v,8*unit,0xffde92,opacity,ray);

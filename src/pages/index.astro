@@ -10,6 +10,8 @@ import { hrefFor, position, published } from '../lib/stars';
 import '../styles/map.css';
 import '../styles/almanac.css';
 import '../styles/worlds.css';
+import '../styles/lights.css';
+import Lights from '../components/ui/Lights.astro';
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const entries = published(await getCollection('stars'));
@@ -56,6 +58,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
     <div id="shade"></div>
     <canvas id="chart"></canvas>
   </div>
+  <Lights/>
   <div id="seed" aria-hidden="true"></div>
   <span id="signature" aria-hidden="true">pub.kk</span>
   <button id="skip">跳过 <Icon name="skip"/></button>
@@ -71,6 +74,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
         观星台<span>pub.kk</span>
       </h1>
       <div class="actions">
+        <button id="light-lamp" type="button" aria-haspopup="dialog" aria-label="长按点灯" title="长按点灯"><i aria-hidden="true"></i>点灯</button>
         <button id="inspect-sky" aria-haspopup="dialog" title="今晚行星与二十八宿">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
             <circle cx="12" cy="12" r="7.5"/><ellipse cx="12" cy="12" rx="12" ry="3.5" transform="rotate(-34 12 12)"/><circle cx="4" cy="6" r="1" fill="currentColor"/>

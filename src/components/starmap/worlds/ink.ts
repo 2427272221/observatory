@@ -10,7 +10,7 @@ export type Plate = {
 };
 export type Scene = {
   slots:Pair[];
-  draw:(time:number,pointer:Pair,still:boolean,focus:number)=>void;
+  draw:(time:number,pointer:Pair,still:boolean,focus:number,arrival:number)=>void;
   drift?:(time:number)=>Pair;
   turn?:(dx:number, dy:number)=>void;
 };

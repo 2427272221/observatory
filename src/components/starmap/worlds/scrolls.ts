@@ -1,10 +1,10 @@
 import type { Pair } from '../catalog';
 import { clamp, mix, random, tau } from '../math';
-import { arc, brush, canvas, dot, halo, line, night, type Ink, type Plate, type Scene } from './ink';
+import { arc, canvas, dot, halo, line, night, type Ink, type Plate, type Scene } from './ink';
 import { soft } from './light';
 
 // 轴头与卷边各画一次。卷心留给内容系统，不在纸上印题名或仿造文字。
-function roller(c:Ink,y:number) {
+export function roller(c:Ink,y:number) {
   const metal=c.createLinearGradient(0,y-7,0,y+7);
   ['#402611','#ae7136','#ffeab0','#e5b366','#78451e','#351e18','#ba8849']
     .forEach((color,i)=>metal.addColorStop(i/6,color));
@@ -19,11 +19,14 @@ function roller(c:Ink,y:number) {
   }
 }
 
-function mount(p:Plate,index:number,x:number,y:number,w:number,h:number) {
+function mount(index:number,x:number,y:number,w:number,h:number) {
   // 绢本以卷宽为基准，保持轴头、绦带和金线在窄屏上的比例。
   const k=w/160,d=h/k/2,top=-d+43,bottom=d-49;
-  const layer=canvas(w*1.4,h+152*k,Math.max(2,p.ratio));
-  const c=brush(layer,Math.max(2,p.ratio));
+  const layer=canvas(w*1.4,h+152*k,2);
+  // 先在独立底片上合并三千多笔织纹，只向合成画布提交一张纹理。
+  const source=canvas(layer.width,layer.height,1);
+  const c=source.getContext('2d',{willReadFrequently:true})!;
+  c.scale(2,2);
   const rand=random(513+index);
   c.translate(w*.7,h/2+76*k);c.scale(k,k);
   c.lineCap='round';
@@ -94,15 +97,17 @@ function mount(p:Plate,index:number,x:number,y:number,w:number,h:number) {
   dot(c,u,d+17,4.3,'#ad3923');arc(c,u,d+17,4.3,gold,.9);
   for(let j=-3;j<=3;j++)line(c,[[u+j*.55,d+29],[u+2+j*1.36,d+56+rand()*6]],j%2?'#b34329':'#e58346',1.3);
   dot(c,u,d+29,3.3,gold);
+  layer.getContext('2d')!.drawImage(source,0,0);
   const style=layer.style;
   style.width=w*1.4+'px';style.height=h+152*k+'px';
   style.left=(x-w*.7)+'px';style.top=(y-h/2-76*k)+'px';
   style.transformOrigin='center';
-  p.paper.canvas.parentElement!.insertBefore(layer,p.paper.canvas.parentElement!.lastChild);
-  return {x,y,w,h,style,amount:0};
+
+  return {x,y,w,h,style,layer,amount:0};
 }
 
-export function scrolls(p:Plate):Scene {
+// 底片和五幅绢本可以逐帧画，也可以在未预热时同步画。缓存不持有访客的指针状态。
+export function* scrollPlates(p:Plate){
   const {w,h,x,y,unit,paper:c,light}=p;
   const narrow=w/h<.87,rng=random(1407);
   night(p,4241,['#040a1c','#0a1e3c','#0e2b4e','#060e23']);
@@ -131,41 +136,49 @@ export function scrolls(p:Plate):Scene {
     [-.395,.509,.107,.37,-.065],[-.219,.389,.14,.49,.049],[0,.505,.17,.585,-.018],
     [.218,.433,.139,.475,-.054],[.397,.55,.106,.35,.07]
   ];
-  const pages=layout.map(([a,b,d,e],i)=>{
+  yield c.canvas;
+  const pages:ReturnType<typeof mount>[]=[];
+  for(const [i,[a,b,d,e]] of layout.entries()){
     const width=narrow?Math.min(d*w,e*h*.48):d*span;
     const height=Math.min(e*h,width*(narrow?3.15:3.6));
-    return mount(p,i,narrow?w*a:x+a*span,b*h,width,height);
-  });
+    const page=mount(i,narrow?w*a:x+a*span,b*h,width,height);
+    pages.push(page);
+    yield page.layer;
+  }
   const slots=pages.map<Pair>(s=>[s.x,s.y]);
   const dust=Array.from({length:128},()=>[rng()*w,rng()*h,rng()*tau,rng()+.25]);
-  let chosen=-1,lastX=-1,lastY=-1,last=0;
-  return {slots,turn(dx,dy){
-    const dir=Math.sign(dx+dy);
-    chosen=chosen<0?(dir>0?0:4):(chosen+dir+5)%5;
-  },draw(time,[mx,my],still,focus){
-    if(mx!==lastX||my!==lastY)chosen=-1;
-    lastX=mx;lastY=my;
-    const speed=still?1:1-Math.exp(-Math.max(0,time-last)*7.6);
-    last=time;
-    light.begin();
-    for(const [i,s] of pages.entries()){
-      const a=time*.33+i*1.84,dx=Math.sin(a)*unit*4,dy=Math.cos(a*.86)*unit*9;
-      const wind=!still&&mx>=0&&my>=0?clamp(1-Math.hypot(mx-s.x,my-s.y)/270):0;
-      const windX=(s.x-mx)*.022*wind,windY=(s.y-my)*.014*wind;
-      const u=s.x+dx+windX,v=s.y+dy+windY;
-      slots[i][0]=u;slots[i][1]=v;
-      const dist=Math.hypot(Math.max(0,Math.abs(mx-u)-s.w*.43),Math.max(0,Math.abs(my-v)-s.h*.47));
-      const target=focus>=0?Number(i===focus):chosen>=0?Number(chosen===i):clamp(1-dist/(s.w*.38));
-      s.amount=mix(s.amount,target,speed);
-      const angle=layout[i][4]+.013*Math.sin(a*.64);
-      s.style.transform='translate3d('+(dx+windX)+'px,'+(dy+windY)+'px,0) rotate('+angle+'rad) scale('+(1+.032*s.amount)+','+(.94+.098*s.amount)+')';
-      s.style.filter='brightness('+(.83+(i===2?.13:0)+.22*s.amount).toFixed(3)+')';
-      light.point(u,v,s.w*.19,0xffd785,.08+.3*s.amount,soft);
-    }
-    for(const [u,v,t,size] of dust){
-      const pulse=.5+.5*Math.cos(time*.79+t);
-      light.point(u+8*Math.sin(time*.28+t),(v+h-time*size*3%h)%h,size*unit,0xffd786,.68*pulse);
-    }
-    light.end();
-  }};
+  return {layers:[c.canvas,...pages.map(s=>s.layer)],open};
+  function open():Scene {
+    for(const page of pages)page.amount=0;
+    let chosen=-1,lastX=-1,lastY=-1,last=0;
+    return {slots,turn(dx,dy){
+      const dir=Math.sign(dx+dy);
+      chosen=chosen<0?(dir>0?0:4):(chosen+dir+5)%5;
+    },draw(time,[mx,my],still,focus){
+      if(mx!==lastX||my!==lastY)chosen=-1;
+      lastX=mx;lastY=my;
+      const speed=still?1:1-Math.exp(-Math.max(0,time-last)*7.6);
+      last=time;
+      light.begin();
+      for(const [i,s] of pages.entries()){
+        const a=time*.33+i*1.84,dx=Math.sin(a)*unit*4,dy=Math.cos(a*.86)*unit*9;
+        const wind=!still&&mx>=0&&my>=0?clamp(1-Math.hypot(mx-s.x,my-s.y)/270):0;
+        const windX=(s.x-mx)*.022*wind,windY=(s.y-my)*.014*wind;
+        const u=s.x+dx+windX,v=s.y+dy+windY;
+        slots[i][0]=u;slots[i][1]=v;
+        const dist=Math.hypot(Math.max(0,Math.abs(mx-u)-s.w*.43),Math.max(0,Math.abs(my-v)-s.h*.47));
+        const target=focus>=0?Number(i===focus):chosen>=0?Number(chosen===i):clamp(1-dist/(s.w*.38));
+        s.amount=mix(s.amount,target,speed);
+        const angle=layout[i][4]+.013*Math.sin(a*.64);
+        s.style.transform='translate3d('+(dx+windX)+'px,'+(dy+windY)+'px,0) rotate('+angle+'rad) scale('+(1+.032*s.amount)+','+(.94+.098*s.amount)+')';
+        s.style.filter='brightness('+(.83+(i===2?.13:0)+.22*s.amount).toFixed(3)+')';
+        light.point(u,v,s.w*.19,0xffd785,.08+.3*s.amount,soft);
+      }
+      for(const [u,v,t,size] of dust){
+        const pulse=.5+.5*Math.cos(time*.79+t);
+        light.point(u+8*Math.sin(time*.28+t),(v+h-time*size*3%h)%h,size*unit,0xffd786,.68*pulse);
+      }
+      light.end();
+    }};
+  }
 }

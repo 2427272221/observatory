@@ -6,11 +6,11 @@ import { circuit } from './circuit';
 import { nebula } from './nebula';
 import { film } from './film';
 import { vinylPlanet } from './vinyl';
-import { scrolls } from './scrolls';
+import { scrollPlates } from './scrolls';
 import { town } from './town';
 import { earth } from './earth';
 
-const artists={make:circuit,research:nebula,image:film,sound:vinylPlanet,text:scrolls,life:town,far:earth};
+const artists={make:circuit,research:nebula,image:film,sound:vinylPlanet,text:scrollPlates,life:town,far:earth};
 type World=keyof typeof artists;
 export const isMicro=(id:Id):id is World=>id in artists;
 export type Entry={title:string;href:string;point:{x:number;y:number};brightness:number;cover:string};
@@ -31,8 +31,47 @@ export function worlds(){
   let farFrame:CachedFrame|undefined;
   let farPending:Promise<CachedFrame>|undefined;
 
+  type Rolls={layers:HTMLCanvasElement[];open:()=>Scene};
+  let rolls:{w:number;h:number;ratio:number;art:Rolls}|undefined;
+  let ticket=0;
+  function matchRolls(w:number,h:number){
+    if(rolls?.w===w&&rolls.h===h&&rolls.ratio===Math.min(devicePixelRatio,2))return rolls.art;
+  }
+  function warmText(f:Frame,prime:()=>void){
+    const {w,h}=f,ratio=Math.min(devicePixelRatio,2);
+    if(matchRolls(w,h)||!live)return;
+    const mark=++ticket,{pen,layer}=live;
+    let job:ReturnType<typeof scrollPlates>|undefined;
+    // 每个空闲帧只提交一张纹理。快照促使浏览器落实延迟绘制，不读回像素。
+    const next=async()=>{
+      if(mark!==ticket||f.w!==w||f.h!==h||Math.min(devicePixelRatio,2)!==ratio)return;
+      try{
+        if(!job){
+          job=scrollPlates(plate(w,h,pen,true));
+          if(!scene){
+            if(layer.width!==Math.round(w*ratio))layer.width=Math.round(w*ratio);
+            if(layer.height!==Math.round(h*ratio))layer.height=Math.round(h*ratio);
+            prime();
+          }
+          schedule();return;
+        }
+        const piece=job.next();
+        if(piece.done){rolls={w,h,ratio,art:piece.value};return}
+        if(typeof createImageBitmap==='function')(await createImageBitmap(piece.value)).close();
+        schedule();
+      }catch{/* 低内存、画布丢失等情况交给实际入场绘制。 */}
+    };
+    function schedule(){
+      requestAnimationFrame(()=>{
+        if(typeof requestIdleCallback==='function')requestIdleCallback(next,{timeout:140});
+        else void next();
+      });
+    }
+    schedule();
+  }
+
   // 雪原与 1.3 万粒星尘是程序绘制的静帧。起镜前在独立画布上完成栅格化，
-  // 首次进入只挂载这块底片。不同尺寸只保留最新一份，不缓存其他世界。
+  // 首次进入只挂载这块底片。不同尺寸只保留最新一份。
   let filmFrame:{base:HTMLCanvasElement;scene:Scene;w:number;h:number;ratio:number}|undefined;
   function preloadFilm({w,h}:Frame){
     const ratio=Math.min(devicePixelRatio,2);
@@ -78,7 +117,19 @@ export function worlds(){
     width=f.w;height=f.h;
     live??=lights();
     const {layer,pen}=live;
-    if(id==='image'){
+    if(id==='text'){
+      ticket++;
+      let sheets=matchRolls(width,height);
+      if(!sheets){
+        const p=plate(width,height,pen,true),job=scrollPlates(p);
+        let piece=job.next();
+        while(!piece.done)piece=job.next();
+        sheets=piece.value;
+        rolls={w:width,h:height,ratio:p.ratio,art:sheets};
+      }
+      scene=sheets.open();
+      art.replaceChildren(...sheets.layers,layer);
+    }else if(id==='image'){
       const cached=preloadFilm(f);
       scene=cached.scene;
       art.replaceChildren(cached.base,layer);
@@ -95,12 +146,13 @@ export function worlds(){
         void preloadFar(f);
       }
     }else{
-      const p=plate(width,height,pen,id==='life'||id==='text');
+      const p=plate(width,height,pen,id==='life');
       art.replaceChildren(p.paper.canvas,layer);
       scene=artists[id](p) as Scene;
     }
     const base=art.firstElementChild as HTMLCanvasElement;
-    layer.width=base.width;layer.height=base.height;
+    if(layer.width!==base.width)layer.width=base.width;
+    if(layer.height!==base.height)layer.height=base.height;
     pins.dataset.world=id;
   }
   function paginate(page:number){
@@ -161,7 +213,7 @@ export function worlds(){
   }
   art.onlostpointercapture=art.onpointercancel=release;
   return {
-    preloadFilm,
+    preloadFilm,warmText,
     start(target:World,items:Entry[],f:Frame){
       id=target;entries=items;
       layout(f);
@@ -171,7 +223,7 @@ export function worlds(){
     },
     preloadFar,
     press(x:number,y:number){pressed=[x,y]},
-    draw(f:Frame,still:boolean){
+    draw(f:Frame,still:boolean,arrival:number){
       if(!scene)return;
       if(f.w!==width||f.h!==height)layout(f);
       if(id==='far'&&farFrame&&farFrame.w===width&&farFrame.h===height&&scene!==farFrame.scene){
@@ -185,7 +237,7 @@ export function worlds(){
       // 静止时只保留本次按下的命中位置，移动和松手不改变已点亮的线路或卷轴。
       if(!still&&id!=='life')pressed=undefined;
       const focus=links.find(link=>link.node===document.activeElement)?.index??-1;
-      scene.draw(f.time,pressed??f.cursor,still,focus);
+      scene.draw(f.time,pressed??f.cursor,still,focus,arrival);
       if(!still&&id==='life')pressed=undefined;
       locate(scale,dx,dy);
     },

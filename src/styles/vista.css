@@ -1,0 +1,130 @@
+/* 谷口在下三分之一，露出两岸之间的水路。景片不占焦点，不拦截拖拽与点灯。 */
+.vista,.bankside{position:absolute;inset:0;pointer-events:none}
+.vista{overflow:hidden}
+.vista *{pointer-events:none!important}
+.vista .wind-chime,.streamlets i,.glints{will-change:transform}
+#stage[data-arrived]:not([data-world=visual]) #field>*{visibility:hidden}
+#stage[data-arrived=visual] #field>*:not(#sky,#chart){visibility:hidden}
+#stage[data-submerged] #keeper *{animation-play-state:paused}
+#stage[data-renderer=webgl2] .valley-fog{display:none}
+#stage[data-arrived] :is(#terrace,#shade,#planets,#labels){visibility:hidden}
+
+#stage:not([data-world=visual]) #mountains{visibility:hidden}
+#gate,#crest,#pass,#flock,#gorge{will-change:transform}
+
+.vista .birds,.vista .wind-chime,.basin,.reflection,.bankside{contain:layout style}
+#stage[data-mode=opening] .vista *{animation-play-state:paused}
+#shore{opacity:0}
+.vista img,.vista svg,.basin,.valley-fog,.glints,.glints i{position:absolute;display:block}
+.basin{left:-3%;bottom:0;width:106%;height:min(36vh,32vw)}
+.reflection{position:absolute;inset:0;mask-image:linear-gradient(to right,transparent,#000 13%,#000 63%,transparent 80%)}
+.basin img,.reflection:after{width:100%;height:100%;inset:0}
+.reflection:after{content:"";position:absolute;background:linear-gradient(transparent 4%,var(--ridge-ink) 52%,var(--cloud-ink) 70%,#0a2338 96%);mask:url(/art/landform/ravine.webp) 0 0/100% 100% no-repeat;opacity:calc(.38 - .23 * var(--night) - .12 * var(--dusk))}
+.reflection{opacity:calc(.93 - .50 * var(--night))}
+.cascade,.moon-bridge,.glints,.streamlets{opacity:calc(.96 - .39 * var(--night))}
+.reflection:before{content:"";position:absolute;inset:0;background:linear-gradient(#ad5377,#ffa955 64%,#b54428);mask:url(/art/landform/ravine.webp) 0 0/100% 100% no-repeat;opacity:calc(.41 * var(--dusk));z-index:1}
+.valley-fog{width:112%;height:68%;left:-6%;bottom:28%;background:url(/art/mist.webp) 50% 50%/100% 100%;opacity:calc(.3 + .56 * var(--dawn) - .13 * var(--night));animation:vale 25s ease-in-out alternate infinite}
+@keyframes vale{from{transform:translateX(-4%)}to{transform:translate(4%,4%)}}
+.cascade{left:12%;width:13%;height:65%;bottom:25%;opacity:.88;mask-image:linear-gradient(to right,transparent,#000 36%)}
+/* 只移动预绘的细水纹。静态崖壁和水口不参与重绘。 */
+.streamlets{position:absolute;left:18.4%;width:3%;height:40%;bottom:33.5%;overflow:hidden;
+  clip-path:polygon(9% 0,70% 2%,67% 45%,100% 100%,0 100%,25% 49%);
+  mask-image:linear-gradient(transparent,#000 12% 72%,transparent)}
+.streamlets i{position:absolute;inset:-50% 0 0;animation:stream 1.2s linear infinite;
+  background:
+    linear-gradient(transparent 5%,#fefffaa6 28%,transparent 84%) 21% 0/6% 33.333%,
+    linear-gradient(#e6ffff91,transparent 76%,#e6ffff91) 52% 0/9% 33.333%,
+    linear-gradient(transparent,#e9fffd93 80%,transparent) 71% 0/4% 33.333%,
+    linear-gradient(#d0ffff77,transparent 30%,#d0ffff77) 41% 0/5% 16.6667%;
+  background-repeat:repeat-y}
+@keyframes stream{to{transform:translateY(33.333%)}}
+#gorge .streamlets{left:24%;width:4.4%;height:49%;bottom:33%}
+.glints{left:33%;width:39%;bottom:9%;height:23%;z-index:2}
+.glints i{height:1px;background:linear-gradient(90deg,transparent,#fff4c6,transparent);opacity:.69}
+.glints i:nth-child(3n){opacity:.4}
+.glints{animation:glimmer 4.5s ease-in-out infinite alternate}
+@keyframes glimmer{0%{transform:translateX(-2%) scaleX(.88);opacity:.53}100%{transform:translateX(1%) scaleX(1.04);opacity:.93}}
+.birds{position:absolute;aspect-ratio:2.5;color:#092435;fill:currentColor;width:clamp(97px,11vw,194px);left:68%;top:48%;opacity:calc(.82 - .63 * var(--night))}
+.birds svg,.wind-chime svg{position:static;width:100%;overflow:visible}
+.birds i{position:absolute;display:block;transform-origin:50% 80%}
+.birds i:nth-child(2),.birds i:nth-child(5){animation:wing 3s ease-in-out infinite alternate}
+.birds i:nth-child(5){animation-delay:-1.3s}
+@keyframes wing{0%,65%{transform:scaleY(1)}100%{transform:scaleY(-.51)}}
+.old-pine{left:-2.6%;bottom:-2%;width:min(22vw,35vh);height:auto}
+.thicket{right:-4%;bottom:-2%;width:min(16vw,27vh);height:auto}
+.garden-light{left:13.8%;bottom:6.7%;width:clamp(30px,min(4vw,6.9vh),93px);height:auto}
+.hearth{opacity:calc(.27 + .36 * var(--dusk) + .73 * var(--night));filter:drop-shadow(0 0 9px #ffa54d)}
+.bough{width:min(15vw,26vh);height:auto;right:-2.8%;top:32%;color:var(--leaf)}
+.wind-chime{right:5.1%;top:calc(32% + min(2.9vw,5.1vh));width:clamp(21px,min(2.4vw,4.2vh),52px);transform-origin:50% 0;animation:bell 5.4s ease-in-out alternate infinite}
+@keyframes bell{0%{transform:rotate(-6deg)}50%{transform:rotate(5deg)}74%{transform:rotate(-2deg)}100%{transform:rotate(2deg)}}
+#stage{--leaf:#356356}
+#stage[data-season=春]{--leaf:#9d5962}
+#stage[data-season=夏]{--leaf:#134d44}
+#stage[data-season=秋]{--leaf:#ad4325}
+#stage[data-season=冬]{--leaf:#587994}
+#stage[data-season=冬] .bough path{stroke:#d9edf8;stroke-width:1px}
+#stage[data-season=冬] .bough g:nth-child(2n){display:none}
+#stage[data-period=night] .birds{color:#819db5}
+
+#stage[data-period=night] .old-pine,#stage[data-period=night] .thicket{filter:brightness(.61) saturate(.66)}
+#stage[data-period=dusk] .old-pine,#stage[data-period=dusk] .thicket{filter:sepia(.45) brightness(.79)}
+#stage[data-weather=fog] .valley-fog{opacity:.92}
+#stage[data-submerged] .vista *,#stage[data-submerged] .still-life *,#stage:has(#pause[data-paused]) .vista *,#stage:not([data-world=visual]) #gorge *,#stage[data-arrived] #shore *{animation-play-state:paused}
+#stage:not([data-world=visual]) #gorge,#stage[data-arrived] #shore{display:none}
+.wind-chime{overflow:visible}
+#gorge{inset:-2%;transform-origin:50% 62%}
+#gorge .birds{top:22%;left:47%}
+#gorge .basin{left:0;width:100%;height:53%}
+#gorge .reflection{mask-image:linear-gradient(90deg,transparent 8%,#000 29% 70%,transparent 95%)}
+#gorge .cascade{left:14%;height:76%;width:20%;bottom:24%}
+#gorge .old-pine{width:min(28vw,44vh);left:-4%}
+#gorge .thicket{width:min(24vw,39vh)}
+#gorge .garden-light{left:15%;bottom:11%;width:clamp(44px,min(5.3vw,8.5vh),112px)}
+#gorge .bough{top:16%;width:min(20vw,33vh)}
+#gorge .wind-chime{top:calc(16% + min(3.7vw,6vh));right:7%}
+.moon-bridge{z-index:2;width:26%;left:38%;bottom:16%;height:34%}
+@media(max-aspect-ratio:6/5){
+  .basin{height:25vh}
+  .reflection{mask-image:linear-gradient(90deg,transparent,#000 15% 50%,transparent 72%)}
+  .streamlets{width:5.4%;left:16%;height:35%;bottom:32.5%}
+  .cascade{width:24%;left:4%;height:56%;bottom:26%}
+  .old-pine{width:min(34vw,25vh);left:-11%;bottom:3%}
+  .thicket{width:22vw;right:-7%;bottom:2%}
+  .garden-light{left:16%;bottom:8%;width:min(7vw,4.5vh)}
+  .bough{top:21%;right:-3%;width:min(25vw,17vh)}
+  .wind-chime{top:calc(21% + min(4.6vw,3vh));width:min(4.2vw,3.6vh);right:6.8%}
+  .birds{top:25%;left:45%;width:19vw}
+  #gorge .basin{height:42%}
+  #gorge .reflection{mask-image:linear-gradient(90deg,transparent,#000 14% 79%,transparent)}
+  #gorge .streamlets{width:6.4%;left:18.5%;height:44%;bottom:32.5%}
+  #gorge .cascade{left:4%;width:29%;height:70%}
+  #gorge .old-pine{width:48vw;left:-16%}
+  #gorge .thicket{width:39vw;right:-12%}
+  #gorge .garden-light{width:9vw}
+  #gorge .bough{top:28%;width:30vw}
+  #gorge .wind-chime{top:calc(28% + 5.6vw);right:10%;width:6vw}
+  .moon-bridge{width:43%;left:32%;height:22%;bottom:22%}
+}
+@media(max-height:520px){
+ .garden-light{bottom:14%}
+ .birds{width:12vw}
+ .wind-chime{width:3.6vh}
+}
+@media(prefers-reduced-motion:reduce){.vista *{animation:none!important}}
+.still-life{contain:layout paint style;position:absolute;z-index:2;left:5vw;bottom:8%;width:clamp(112px,min(13vw,21vh),275px);pointer-events:none;opacity:.87}
+.still-life>g{display:none}
+[data-world=life] .skiff,[data-world=make] .gear,[data-world=research] .scope,[data-world=image] .camera,
+[data-world=sound] .horn,[data-world=text] .inkstone,[data-world=far] .compass{display:inline}
+[data-world=life] .still-life{bottom:6%;left:25%;width:clamp(130px,17vw,320px)}
+.still-life .rotor{animation:wheel 38s steps(720) infinite}
+.still-life .needle{transform:rotate(32deg);animation:seek 5s steps(36) infinite alternate}
+.still-life .rocking{animation:rocking 4s steps(40) infinite alternate;transform-origin:120px 120px}
+@keyframes rocking{to{transform:translate(3px,3px) rotate(2.3deg)}}
+@keyframes wheel{to{transform:rotate(1turn)}}
+@keyframes seek{to{transform:rotate(42deg)}}
+#stage:has(#pause[data-paused]) .still-life *{animation-play-state:paused}
+@media(max-aspect-ratio:6/5){
+ .still-life,[data-world=life] .still-life{bottom:max(10%,60px);left:var(--side);width:min(24vw,15vh)}
+}
+@media(max-height:520px){.still-life,[data-world=life] .still-life{bottom:6%;width:24vh}}
+@media(prefers-reduced-motion:reduce){.still-life *{animation:none!important}}

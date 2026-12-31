@@ -1,0 +1,90 @@
+---
+// 七境的器物都落在可点击星位下方。视觉境的石桥由 Vista 和山谷一起投影。
+const angles=Array.from({length:24},(_,i)=>i*15);
+---
+<svg class="still-life" viewBox="0 0 240 180" aria-hidden="true" fill="#081b2a" stroke="#dfbc86" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="bronze" x2="0.8" y2="1">
+      <stop stop-color="#715039"/><stop offset=".38" stop-color="#e5c491"/><stop offset=".56" stop-color="#ae7444"/><stop offset="1" stop-color="#402e2e"/>
+    </linearGradient>
+    <radialGradient id="glazed">
+      <stop stop-color="#fdf4bd"/><stop offset=".26" stop-color="#ffb262" stop-opacity=".82"/><stop offset="1" stop-color="#e86b24" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g class="skiff">
+    <g class="rocking">
+      <path d="M14 113Q83 137 225 107L185 136Q99 145 44 136Z"/>
+      <path d="M80 121Q84 78 115 80H155Q181 83 185 114L135 122Z" fill="url(#bronze)"/>
+      <path d="M82 123Q85 83 108 83T135 122Z"/>
+      <path d="M120 83Q140 85 143 120M136 83Q153 84 158 117M150 83Q169 86 173 114M42 124Q120 139 201 119M61 125V54H81V65" fill="none"/>
+      <ellipse cx="80" cy="75" rx="42" ry="42" fill="url(#glazed)" stroke="none"/>
+      <path d="M71 63H87Q98 76 87 88H71Q62 76 71 63Z" fill="#ed793e"/>
+      <path d="M75 65Q68 77 75 86M82 65Q91 76 82 86M79 89V99M36 54L126 149" fill="none"/>
+    </g>
+    <path d="M12 147H83M64 156H168M94 151H195M82 165H125M180 141H220" opacity=".71"/>
+  </g>
+  <g class="gear">
+    <path d="M32 150H208L184 139H56ZM76 138L110 58H130L164 138Z"/>
+    <g transform="translate(120 80)">
+      <circle r="60"/><circle r="54" stroke-width="5" stroke="url(#bronze)"/>
+      <g class="rotor">
+        {angles.map((a,i)=><path transform={'rotate('+a+')'} d={i%4?'M-3 -60V-66H3V-60':'M-3 -60V-66H3V-60M0 -50V-10'} stroke-width="3"/>)}
+        <circle r="16" fill="url(#bronze)"/><circle r="6"/>
+        <circle cy="-39" r="6" fill="#ffcd81"/>
+      </g>
+    </g>
+    <path d="M20 124H94L161 56H226" fill="none" stroke="#7fd5cd"/>
+    <circle cx="20" cy="124" r="4"/><circle cx="226" cy="56" r="4"/>
+  </g>
+  <g class="scope">
+    <path d="M103 85L53 160 63 160 111 98 120 164 127 164 120 98 167 159 177 159 122 82Z"/>
+    <path d="M72 138H152L121 144Z" fill="url(#bronze)"/>
+    <g transform="rotate(-28 105 76)">
+      <path d="M29 72H75V84H29ZM52 68H135V87H52Z"/>
+      <path d="M84 65L192 57V98L84 90Z" fill="url(#bronze)"/>
+      <path d="M88 65V90M96 65V89M167 61V95M180 60V97M122 61V51H86V59" fill="none"/>
+      <ellipse cx="193" cy="78" rx="10" ry="21" fill="#205372"/>
+      <path d="M188 76Q189 64 194 65" fill="none" stroke="#c4f8ff"/>
+    </g>
+    <circle cx="111" cy="85" r="11"/><circle cx="111" cy="85" r="4" fill="#ffbd71"/>
+    <path d="M217 5V27M205 16H229M196 31H204M200 27V35" opacity=".87"/>
+  </g>
+  <g class="camera">
+    <path d="M23 135L36 49 100 46 113 135 64 151Z" fill="#473538"/>
+    <path d="M32 54L66 63 103 49M66 63L62 144M105 53L175 75V121L103 139Z"/>
+    {angles.slice(0,9).map((_,i)=><path d={'M'+(104+i*8)+' '+(55+2*i)+'l-5 4v'+(74-i*4)+'l5 4'} fill="none" stroke="#ae7654"/>)}
+    <path d="M159 65H195V133H159ZM172 80H206V119H172Z" fill="url(#bronze)"/>
+    <ellipse cx="205" cy="100" rx="16" ry="22"/><ellipse cx="205" cy="100" rx="11" ry="17" fill="#20364f"/>
+    <path d="M201 96Q205 85 210 93M68 150H181M49 47V34H79V45" fill="none"/>
+    <circle cx="48" cy="75" r="6"/>
+  </g>
+  <g class="horn">
+    <path d="M41 123H183V155H41ZM34 157H190V164H34Z"/>
+    <ellipse cx="108" cy="120" rx="73" ry="11"/><ellipse cx="108" cy="118" rx="21" ry="4" fill="url(#bronze)"/>
+    <path d="M59 115Q18 56 101 65" fill="none" stroke="url(#bronze)" stroke-width="12"/>
+    <path d="M82 61Q124 56 151 11L194 101Q118 75 82 72Z" fill="url(#bronze)"/>
+    <ellipse cx="171" cy="56" rx="34" ry="55" transform="rotate(-26 171 56)" fill="#56332b" stroke-width="5"/>
+    <path d="M145 66L151 19M145 66L189 34M145 66L206 68M145 66L188 100M70 84L105 101 120 117" fill="none" opacity=".71"/>
+    <ellipse cx="150" cy="64" rx="9" ry="14"/><path d="M68 139H154M95 145H128"/>
+  </g>
+  <g class="inkstone">
+    <ellipse cx="99" cy="140" rx="80" ry="21"/><ellipse cx="99" cy="131" rx="81" ry="23" fill="#34404a"/>
+    <ellipse cx="96" cy="130" rx="63" ry="16" stroke="#747168"/>
+    <path d="M96 121Q121 115 133 123M32 97Q75 86 78 55Q78 87 109 90Q92 91 87 103Z"/>
+    <path d="M92 105L194 9Q204 4 205 18L105 113Z" fill="url(#bronze)"/>
+    <path d="M73 134Q85 124 88 106L103 118Q99 128 73 134ZM89 105L106 88 120 100 103 118Z"/>
+    <path d="M169 118L205 111 224 119 222 149 187 157 169 148Z" fill="#9d3728"/>
+    <path d="M169 118L187 128 224 119M187 128V157" fill="none"/>
+  </g>
+  <g class="compass" transform="translate(120 94)">
+    <circle cy="-72" r="10" fill="none" stroke-width="4"/><circle r="68" stroke-width="5" stroke="url(#bronze)"/><circle r="62"/>
+    {angles.map((a,i)=><path transform={'rotate('+a+')'} d={i%3?'M0 -59v4':'M0 -59v10'} />)}
+    <path d="M0 -54L9 -9 54 0 9 9 0 54 -9 9 -54 0 -9 -9Z" fill="#c8ab79"/>
+    <path d="M0 -54V54M-54 0H54M-28 28L28 -28M-28 -28L28 28" stroke="#344858"/>
+    <g class="needle">
+      <path d="M0 -46L9 0 0 46 -9 0Z" fill="#ffdb94"/>
+      <path d="M0 -46L9 0H-9Z" fill="#b83f2f"/>
+      <circle r="5"/>
+    </g>
+  </g>
+</svg>

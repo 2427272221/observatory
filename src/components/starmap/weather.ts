@@ -1,5 +1,3 @@
-import {Body, Equator, Horizon, Observer} from 'astronomy-engine';
-import {meridian} from './firmament';
 import {mix, random, smooth, tau, type Frame} from './math';
 import type {Soundscape} from './soundscape';
 
@@ -38,19 +36,8 @@ export function atmosphere(f:Frame,sound:Soundscape,invalidate:()=>void){
   }
   switcher.onclick=()=>select(modes[(modes.indexOf(mode)+1)%modes.length]);
   for(const b of options)b.onclick=()=>select(b.dataset.skyWeather as Choice);
-  function update(now:Date,longitude:number){
-    const site=new Observer(35,meridian(now),0);
-    const eq=Equator(Body.Sun,now,site,true,true);
-    const alt=Horizon(now,site,eq.ra,eq.dec).altitude;
-    f.daylight=smooth(-5,23,alt);
-    f.twilight=smooth(-13,-2,alt)*(1-smooth(0,14,alt));
-    f.season=Math.floor(((longitude+45)%360)/90);
-    const season='春夏秋冬'[f.season];
-    const phase=alt<-9?'夜':alt>6?'昼':now.getHours()<12?'晨':'暮';
-    el('season-light').textContent=season+' · '+phase+'　'+now.toTimeString().slice(0,5);
-    stage.dataset.season=season;
-    stage.dataset.light=phase;
-    if(mode==='auto')select(mode,now);
+  function update(now:Date){
+    if(mode==='auto'&&(!initialized||weather!==simulated(now,f.season)))select(mode,now);
   }
   function step(dt:number,still:boolean){
     const k=!initialized||still?1:1-Math.exp(-dt*4);
@@ -114,13 +101,24 @@ export function weatherCanvas(ctx:CanvasRenderingContext2D,f:Frame){
   const {w,h}=f;
   ctx.save();
   const wash=ctx.createLinearGradient(0,0,0,h);
-  wash.addColorStop(0,'#28548800');
-  wash.addColorStop(1,f.twilight>.4?'#d38557':'#729ec1');
-  ctx.globalAlpha=k*(.4*f.daylight+.45*f.twilight+.6*f.fog);
+  const rgb=(color:Float32Array)=>'rgb('+Array.from(color,x=>Math.round(255*x)).join(' ')+')';
+  wash.addColorStop(0,rgb(f.zenith));
+  wash.addColorStop(.84,rgb(f.horizon));
+  ctx.globalAlpha=k*(1-f.sun[3]);
   ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+  const cloud=document.querySelector<HTMLImageElement>('#cloud-texture');
+  if(cloud?.naturalWidth&&ctx.globalAlpha>.001){
+    ctx.globalAlpha*=.78-.28*f.sun[0]-.32*f.sun[2];
+    ctx.drawImage(cloud,w*(-.057+.028*Math.sin(f.time*.135)),0,w*1.114,h);
+    ctx.globalAlpha=k*(1-f.sun[3])*.33;
+    const shadow=ctx.createRadialGradient(f.cx,f.cy,0,f.cx,f.cy,Math.min(w,h)*.5);
+    shadow.addColorStop(0,'#082342');shadow.addColorStop(1,'#08234200');
+    ctx.fillStyle=shadow;ctx.fillRect(0,0,w,h);
+  }
+  ctx.globalAlpha=k*.43*f.fog;ctx.fillStyle='#9fbccb';ctx.fillRect(0,0,w,h);
   if(f.atlas){
     ctx.save();ctx.translate(f.cx,f.cy);ctx.rotate(f.spin);
-    ctx.globalAlpha=k*(.75-.36*f.daylight);
+    ctx.globalAlpha=k*.75*f.sun[3];
     const s=f.radius*2;ctx.drawImage(f.atlas,-s,-s,2*s,2*s);ctx.restore();
   }
   if(f.rain+f.snow>.01){

@@ -193,7 +193,7 @@ export function firmament(f:Frame,invalidate:()=>void){
     if(!forecast||dialog.open)return;
     if(f.world===1){marks.style.opacity='0';return}
     if(f.travel>=.38){marks.style.opacity='0';return}
-    marks.style.opacity=String(smooth(7.1,9.3,f.intro)*(1-smooth(.02,.38,f.travel)));
+    marks.style.opacity=String((1-f.daylight)*smooth(7.1,9.3,f.intro)*(1-smooth(.02,.38,f.travel)));
     if(f.intro<7)return;
     // 行星在一秒内的位移不足一像素，标签每 200ms 复查一次避让，静态交互即时重绘。
     if(!still&&f.w===previousWidth&&f.h===previousHeight&&Math.abs(now-lastPins)<200)return;

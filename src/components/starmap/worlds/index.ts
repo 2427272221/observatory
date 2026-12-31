@@ -26,6 +26,9 @@ export function worlds(attachRoof:()=>void){
   let width=0,height=0,sheet=0;
   let links:{node:HTMLAnchorElement;index:number}[]=[];
   let pressed:Pair|undefined;
+  // 天文星表异步就绪、整分钟校时和天空切换只影响上层。静止的境内光点
+  // 只在底片、朝向、按下位置或键盘焦点改变时才需要重新提交。
+  let frozen=false,frozenFocus=-1;
   let drag:{x:number;y:number;pointer:number}|undefined;
   type CachedFrame={base:HTMLCanvasElement;scene:Scene;w:number;h:number;ratio:number};
   let farFrame:CachedFrame|undefined;
@@ -113,7 +116,7 @@ export function worlds(attachRoof:()=>void){
     c.fillStyle=gradient;c.fillRect(0,0,w,h);
   }
   function layout(f:Frame){
-    pressed=undefined;
+    pressed=undefined;frozen=false;
     width=f.w;height=f.h;
     live??=lights();
     const {layer,pen}=live;
@@ -157,6 +160,7 @@ export function worlds(attachRoof:()=>void){
     pins.dataset.world=id;
   }
   function paginate(page:number){
+    frozen=false;
     if(!scene)return;
     const count=scene.slots.length;
     const pages=Math.ceil(entries.length/count);
@@ -188,7 +192,8 @@ export function worlds(attachRoof:()=>void){
     if(!scene)return;
     for(const {node,index} of links){
       const [u,v]=scene.slots[index];
-      const x=width/2+(u-width/2)*scale+dx,y=height/2+(v-height/2)*scale+dy;
+      const x=Math.round((width/2+(u-width/2)*scale+dx)*8)/8;
+      const y=Math.round((height/2+(v-height/2)*scale+dy)*8)/8;
       node.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)';
       const pad=Math.min(124,width*.3);
       node.style.setProperty('--shift',(clamp(x,pad,width-pad)-x)+'px');
@@ -205,6 +210,7 @@ export function worlds(attachRoof:()=>void){
   art.onpointermove=e=>{
     if(!drag||drag.pointer!==e.pointerId)return;
     const k=4/Math.min(width,height);
+    frozen=false;
     scene?.turn?.((e.clientX-drag.x)*k,(e.clientY-drag.y)*k);
     drag.x=e.clientX;drag.y=e.clientY;
   };
@@ -223,7 +229,7 @@ export function worlds(attachRoof:()=>void){
       root.style.opacity='0';root.hidden=false;root.inert=true;
     },
     preloadFar,
-    press(x:number,y:number){pressed=[x,y]},
+    press(x:number,y:number){pressed=[x,y];frozen=false},
     draw(f:Frame,still:boolean,arrival:number){
       if(!scene)return;
       if(f.w!==width||f.h!==height)layout(f);
@@ -232,18 +238,22 @@ export function worlds(attachRoof:()=>void){
       }
       root.style.opacity=String(f.world);
       if(!f.world)return;
-      const [dx,dy]=scene.drift&&!still?scene.drift(f.time):[0,0];
+      const [x,y]=scene.drift&&!still?scene.drift(f.time):[0,0];
+      const dx=Math.round(x*8)/8,dy=Math.round(y*8)/8;
       const scale=(scene.drift?1.024:1)+.11*(1-f.world);
       art.style.transform=scale===1?'':'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
       // 静止时只保留本次按下的命中位置，移动和松手不改变已点亮的线路或卷轴。
       if(!still&&id!=='life')pressed=undefined;
       const focus=links.find(link=>link.node===document.activeElement)?.index??-1;
+      if(still&&frozen&&focus===frozenFocus)return;
+      frozen=still&&arrival===1;frozenFocus=focus;
       scene.draw(f.time,pressed??f.cursor,still,focus,arrival);
       if(!still&&id==='life')pressed=undefined;
       locate(scale,dx,dy);
     },
     turn(key:string){
       if(!scene?.turn||root.inert)return false;
+      frozen=false;
       scene.turn(key==='ArrowRight'?.15:key==='ArrowLeft'?-.15:0,
         key==='ArrowDown'?.15:key==='ArrowUp'?-.15:0);
       return true;

@@ -87,8 +87,8 @@ export function summerTown(){
   return {
     // 保持底图在首、WebGL 灯光在末，猫坐在屋脊和灯光之间。
     attach(){art.insertBefore(twin,art.lastElementChild)},
-    update(now:Date,quiet:boolean){
-      const month=now.getMonth()+1,hour=now.getHours();
+    update(now:Date,quiet:boolean,hour:number){
+      const month=now.getMonth()+1;
       const on=month>=6&&month<=8&&(hour>=19||hour<5);
       if(on!==summer||still!==quiet){summer=on;still=quiet;sync()}
     }

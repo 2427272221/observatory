@@ -106,7 +106,7 @@ export function quadrants(){
         const left=x+f.driftX*4+dx*Math.cos(rot)-dy*Math.sin(rot);
         const top=y+f.driftY*3+dx*Math.sin(rot)+dy*Math.cos(rot);
         const alpha=j?.28+.58*power+.11*wink:.39+.51*power+.09*wink;
-        sprite(i*2+j,left,top,rot,span,depth,alpha*arrival,i*2+j);
+        sprite(i*2+j,left,top,rot,span,depth,alpha*arrival*(1-.96*f.daylight*(1-power)),i*2+j);
       }
       if(wink){
         const unit=clamp(w*.027,19,45)/115;

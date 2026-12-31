@@ -11,6 +11,7 @@ export function descent(stage:HTMLElement,motion:MediaQueryList,paused:()=>boole
     raf=0;
     const t=clamp(scrollY/stage.clientHeight);
     const still=motion.matches||paused()||t===0||t===1;
+    stage.toggleAttribute('data-submerged',t===1);
     mist.hidden=still;
     field.style.transform=still?'':'translate3d(0,'+t*49+'%,0) scale('+(1+.31*t)+')';
     town.style.transform=still?'':'translate3d(0,'+(-24*(1-t))+'%,0) scale('+(1+.18*(1-t))+')';

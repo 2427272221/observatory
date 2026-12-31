@@ -1,6 +1,8 @@
 ---
 import { getCollection } from 'astro:content';
 import Icon from '../components/ui/Icon.astro';
+import Vista from '../components/ui/Vista.astro';
+import Vignette from '../components/ui/Vignette.astro';
 import Pavilion from '../components/ui/Pavilion.astro';
 import Journal from '../components/Journal.astro';
 import StarChart from '../components/ui/StarChart.astro';
@@ -18,6 +20,7 @@ import Keeper from '../components/ui/Keeper.astro';
 import Capsule from '../components/ui/Capsule.astro';
 import '../styles/watch.css';
 import '../styles/capsules.css';
+import '../styles/daylight.css';
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const entries = published(await getCollection('stars'));
@@ -50,7 +53,9 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
 <main id="stage" data-mode="opening" tabindex="-1">
   <div id="field" aria-hidden="true">
     <div id="river"></div>
+    <img id="cloud-texture" hidden src={base+'art/landform/banks.webp'} alt=""/>
     <canvas id="sky"></canvas>
+    <canvas id="chart"></canvas>
     <canvas id="guardians" hidden></canvas>
     <div id="planets"></div>
     <div id="terrace">
@@ -62,8 +67,8 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
         <Pavilion/>
       </div>
     </div>
+    <Vista/>
     <div id="shade"></div>
-    <canvas id="chart"></canvas>
   </div>
   <Lights/>
   <div id="seed" aria-hidden="true"></div>
@@ -81,6 +86,23 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
         观星台<span>pub.kk</span>
       </h1>
       <div class="actions">
+        <div id="day-menu">
+          <button id="day-toggle" type="button" aria-controls="day-options" aria-expanded="false" aria-label="切换时段">
+            <svg viewBox="0 0 28 28" width="23" height="23" stroke="currentColor" fill="none" aria-hidden="true">
+              <circle cx="14" cy="14" r="11.5" stroke-opacity=".44"/>
+              <g class="dial-sun"><path d="M4 16h20M8 19h12M12 22h4M14 4v3M6 8l2 2M22 8l-2 2"/>
+              <path d="M9 16a5 5 0 1 1 10 0" fill="currentColor"/></g>
+              <path class="dial-moon" d="M16 6A8 8 0 1 0 22 17A8 8 0 0 1 16 6Z" fill="currentColor"/>
+            </svg>
+            <span id="day-face">时段</span>
+          </button>
+          <div id="day-options" role="group" aria-label="选择时段" hidden>
+            {['跟随当地时间','清晨','白天','黄昏','夜里'].map((label,i)=>
+              <button type="button" data-period={['auto','dawn','day','dusk','night'][i]} aria-pressed={i===0}>
+                {label}<small>{['','05–08','08–17','17–19','19–05'][i]}</small>
+              </button>)}
+          </div>
+        </div>
         <button id="light-lamp" type="button" aria-haspopup="dialog" aria-label="长按点灯" title="长按点灯"><i aria-hidden="true"></i>点灯</button>
         <button id="inspect-sky" aria-haspopup="dialog" title="今晚行星与二十八宿">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
@@ -109,7 +131,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       </svg><span>时间胶囊</span>
     </button>
     <figure id="luna">
-      <div><canvas id="moon" width="256" height="256" aria-hidden="true"></canvas></div>
+      <div><i aria-hidden="true" class="sun-disc"></i><canvas id="moon" width="256" height="256" aria-hidden="true"></canvas></div>
       <figcaption><span id="phase"></span><span id="lit"></span></figcaption>
     </figure>
     <div class="inscription" id="motto" aria-label="学完，就去看世界。">
@@ -144,6 +166,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
     </footer>
     <div id="micro" hidden inert>
       <div id="artwork" aria-hidden="true"></div>
+      <Vignette/>
       <nav id="pins" aria-label="内容星位"></nav>
       <div id="sheets" hidden>
         <button id="prev-stars" aria-label="上一组星位"><Icon name="back"/></button>
@@ -176,6 +199,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
           )}
         </div>
       ))}
+      <Vista gorge/>
     </div>
     <div class="tools" role="group" aria-label="星图控制">
       <button id="replay" aria-label="重播开场" title="重播开场"><Icon name="replay"/></button>

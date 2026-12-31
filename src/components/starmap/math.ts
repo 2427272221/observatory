@@ -19,6 +19,7 @@ export type Frame={
   longitude:number;mobile:boolean;lodges:number;
   // 星表纹理与天球尺寸用相同的投影单位。天气层复用帧时钟，暂停时不推进。
   atlas?:HTMLCanvasElement;spin:number;radius:number;
+  ridge:Float32Array;sun:Float32Array;zenith:Float32Array;horizon:Float32Array;
   daylight:number;twilight:number;season:number;
   rain:number;snow:number;fog:number;wind:number;gust:number;breath:number;
   // 光标位置以 CSS 像素记录。移动端触摸结束后会清空，避免引力停在旧位置。
@@ -28,6 +29,7 @@ export function initFrame():Frame{
   return {w:0,h:0,cx:0,cy:0,focal:1,intro:0,time:0,zoom:1,yaw:0,pitch:0,
     view:new Float32Array(9),eye:[0,0,0],warp:0,travel:0,world:0,destination:-1,driftX:0,driftY:0,
     glow:patterns.map(()=>0),draw:patterns.map(()=>0),captions:new Float32Array(3*patterns.length),
+    ridge:new Float32Array(3),sun:new Float32Array([0,0,0,1]),zenith:new Float32Array(3),horizon:new Float32Array(3),
     spin:0,radius:1,daylight:0,twilight:0,season:0,rain:0,snow:0,fog:0,wind:0,gust:0,breath:0,
     captionHalf:[0,0],longitude:0,mobile:false,lodges:0,cursor:[-400,-400]};
 }

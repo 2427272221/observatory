@@ -48,6 +48,8 @@ export function createFallback(canvas:HTMLCanvasElement){
         if(pts[a][2]<=.2||pts[b][2]<=.2)continue;
         ctx.beginPath();ctx.moveTo(pts[a][0],pts[a][1]);ctx.lineTo(pts[b][0],pts[b][1]);ctx.stroke();
       }
+      if(f.daylight===1&&f.glow[i]<=0)return;
+      ctx.globalAlpha*=1-f.daylight*(1-Math.max(0,f.glow[i]));
       ctx.shadowColor='#ffbd52';ctx.shadowBlur=12;
       for(const [j,[x,y,z]] of pts.entries()){
         if(z<=.2)continue;

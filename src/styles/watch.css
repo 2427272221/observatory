@@ -6,26 +6,32 @@
 }
 #watch-post:before{content:"";position:absolute;z-index:-1;inset:95% -10% auto 0;height:clamp(38px,10vh,90px);background:linear-gradient(#050d19 5%,#060f20a6 68%,transparent);clip-path:polygon(8% 0,90% 0,95% 21%,88% 23%,100% 81%,85% 100%,0 99%,14% 60%,8% 42%,20% 33%,16% 29%)}
 #keeper{display:block;width:100%;position:relative;touch-action:manipulation}
-#keeper svg{display:block;width:100%;overflow:visible}
+#keeper svg{display:block;width:100%;overflow:visible;will-change:transform}
 #keeper:is(:focus-visible,:hover){background:radial-gradient(ellipse,#ffcb6a38,transparent 72%)}
 #keeper:is(:focus-visible,:hover):after{position:absolute;content:"守夜人";bottom:100%;width:100%;left:0;color:#ffe4ae;font-size:12px}
 #watch-post:has(#watch-words:not([hidden])) #keeper:after{display:none}
 #keeper .pose{display:none}
+/* 未当值的动作不占用 SVG 布局与动画时钟。 */
+#keeper:not([data-shift=sweep]) .pose-sweep *,
+#keeper:not([data-shift=read]) .pose-read *,
+#keeper:not([data-shift=tea]) .pose-tea *,
+#keeper:not([data-shift=lantern]) .pose-lantern *,
+#keeper:not([data-shift=sleep]) .pose-sleep *{animation:none}
 #keeper[data-shift=sweep] .pose-sweep,#keeper[data-shift=read] .pose-read,#keeper[data-shift=tea] .pose-tea,
 #keeper[data-shift=lantern] .pose-lantern,#keeper[data-shift=sleep] .pose-sleep{display:inline}
 #keeper .robe{transform-origin:57px 74px}
 #keeper .head{transform-origin:57px 31px}
-.pose-sweep .robe{transform:rotate(-10deg);animation:sweeping 3.6s ease-in-out infinite}
-.broom{transform-origin:46px 43px;animation:brush-step 3.6s ease-in-out infinite}
+.pose-sweep .robe{transform:rotate(-10deg);animation:sweeping 3.6s steps(44) infinite}
+.broom{transform-origin:46px 43px;animation:brush-step 3.6s steps(44) infinite}
 .pose-read .head,.pose-tea .head{transform:rotate(-18deg)}
 .pose-read .robe,.pose-tea .robe{transform:translate(5px,0) scaleY(.92)}
 .leaf-turn{transform-origin:31px 38px;animation:turn-paper 10s ease-in-out infinite}
-.book{transform-origin:49px 44px;animation:read-line 5.2s ease-in-out infinite alternate}
-.pour{transform-origin:59px 40px;animation:warm-hands 7s ease-in-out infinite}
+.book{transform-origin:49px 44px;animation:read-line 5.2s steps(42) infinite alternate}
+.pour{transform-origin:59px 40px;animation:warm-hands 7s steps(56) infinite}
 .steam{animation:tea-steam 3s ease-out infinite;opacity:.58}
 .steam+.steam{animation-delay:-1.6s}
-.pose-lantern .head{transform:rotate(26deg);animation:look-up 7s ease-in-out infinite alternate}
-.carried{transform-origin:23px 36px;animation:carry-light 4.8s ease-in-out infinite alternate}
+.pose-lantern .head{transform:rotate(26deg);animation:look-up 7s steps(60) infinite alternate}
+.carried{transform-origin:23px 36px;animation:carry-light 4.8s steps(64) infinite alternate}
 .pose-sleep .robe{transform:rotate(-25deg) scaleY(.86);animation:doze 5s ease-in-out infinite}
 .pose-sleep .head{transform:rotate(-30deg)}
 @keyframes sweeping{0%,80%,100%{transform:rotate(-8deg)}39%{transform:rotate(-16deg)}}

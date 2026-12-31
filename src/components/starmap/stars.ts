@@ -163,7 +163,7 @@ export function makeLights(){
         const pulse=1+.05*Math.sin(f.time*2+j*4+i*7)+.38*(1-smooth(.48,.94,draw));
         const scale=(.55+.45*s)*(.84+.16*group.light);
         const radius=unit*((10+40*magnitude**1.42)*scale*(1+.31*Math.max(0,level))+arrival*75);
-        const flux=lit*(.64+.55*value)*a*pulse*(.74+.39*magnitude)*smooth(.4,3,p[2]);
+        const flux=(1-f.daylight*(1-Math.max(0,level))*(1-flight)*smooth(4,6,t))*lit*(.64+.55*value)*a*pulse*(.74+.39*magnitude)*smooth(.4,3,p[2]);
         star(p,radius,flux,magnitude>.37||j%2===0?1:.26,blur,.07*i+.22*arrival);
         if(!j&&p[2]>0){
           const breath=f.breath*(1-flight);

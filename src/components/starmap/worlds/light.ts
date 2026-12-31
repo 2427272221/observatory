@@ -84,6 +84,7 @@ function gpu(c:HTMLCanvasElement,gl:WebGL2RenderingContext):Light{
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   gl.enable(gl.BLEND);
   let n=0,stamp=0;
+  let pixelWidth=0,pixelHeight=0;
   function flush(){
     if(!n)return;
     gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n);
@@ -99,8 +100,12 @@ function gpu(c:HTMLCanvasElement,gl:WebGL2RenderingContext):Light{
   return {
     begin(additive){
       stamp=0;
-      gl.viewport(0,0,c.width,c.height);
-      gl.uniform2f(scale,2/c.clientWidth,-2/c.clientHeight);
+      // 底片重排才读取 CSS 尺寸，避免每次提交星点前触发同步布局。
+      if(pixelWidth!==c.width||pixelHeight!==c.height){
+        pixelWidth=c.width;pixelHeight=c.height;
+        gl.viewport(0,0,pixelWidth,pixelHeight);
+        gl.uniform2f(scale,2/c.clientWidth,-2/c.clientHeight);
+      }
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.blendFunc(gl.ONE,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);
     },

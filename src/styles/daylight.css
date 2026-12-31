@@ -1,0 +1,82 @@
+/* 日晷与月相。窄屏收起字面，保留按钮读名与键盘操作。 */
+body{--dawn:0;--day:0;--dusk:0;--night:1;--ridge-ink:#4d789a;--cloud-ink:#d8edff;--season-ink:#49688c}
+#day-menu{position:relative}
+#day-toggle{gap:7px;color:#ffe5ad;min-width:42px}
+#stage[data-clock=manual] #day-toggle:after{content:"";width:4px;height:4px;position:absolute;bottom:3px;left:48%;rotate:45deg;background:#ffd78d}
+.dial-moon{opacity:var(--night)}
+.dial-sun{opacity:calc(1 - var(--night))}
+#stage[data-period=dusk] .dial-sun{transform-origin:center;rotate:180deg}
+#day-options{position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;min-width:155px;padding:6px 12px;background:linear-gradient(155deg,#112c3afc,#060f21fc);border-block:1px solid #ddc28877;box-shadow:0 16px 40px #02081766;pointer-events:auto}
+#day-options button{position:relative;display:flex;width:100%;justify-content:space-between;padding:0 7px 0 17px;font-size:14px;letter-spacing:.1em}
+#day-options button:first-child{border-bottom:1px solid #ddc28844}
+#day-options button[aria-pressed=true]{color:#ffe0a0}
+#day-options button[aria-pressed=true]:before{content:"";position:absolute;left:2px;width:5px;height:5px;rotate:45deg;background:currentColor}
+#day-options small{font:11px var(--mono);color:#becdd9;letter-spacing:.06em}
+#stage:has(#day-options:not([hidden])) header{opacity:1}
+#stage[data-world] #inspect-sky{display:none}
+@media(max-width:1000px){
+  #day-face{display:none}
+  .actions{gap:7px}
+  .actions .divide,.actions #index svg{display:none}
+}
+@media(max-width:760px){
+  .actions{gap:3px}
+  .actions #inspect-sky svg,.actions #atlas-button svg,#soundscape span:last-child{display:none}
+  .actions #day-toggle{min-width:37px}
+}
+@media(max-width:466px){
+  .actions #fullscreen{display:none}
+  header h1 .sigil{display:none}
+  header h1{grid-template-columns:auto}
+  header h1 span{grid-column:1}
+  .actions{gap:1px}
+  .actions button,.actions #light-lamp{min-width:35px}
+  header{column-gap:3px}
+  #day-options{left:0;translate:-13% 0}
+}
+@media(max-width:355px){
+  .actions{font-size:12px}
+  .actions button,.actions #day-toggle,.actions #light-lamp{min-width:33px}
+  header h1{font-size:17px}
+}
+@media(max-height:350px){#day-options{max-height:70vh;overflow:auto}}
+
+/* 山脊沿用原轮廓，以本地月份上色。山巅薄雾前后交错，夜间保留原底片。 */
+#peaks,#ridge>img{opacity:calc(.25 + .75 * var(--night))}
+#terrace:before,#ridge:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(var(--cloud-ink),var(--ridge-ink) 50%,#0e2530 110%);
+  mask:url(/art/peaks.webp) 0 0/100% 100% no-repeat;
+  opacity:calc(1 - var(--night) * .86)
+}
+#ridge:before{background:linear-gradient(var(--ridge-ink),#092132 87%);mask-image:url(/art/ridge.webp)}
+#luna div{isolation:isolate}
+#luna #moon,#luna figcaption span{opacity:var(--night)}
+#luna .sun-disc{position:absolute;inset:4%;border-radius:50%;background:radial-gradient(ellipse at 42% 35%,#fffde8 15%,#fff7c8 56%,#ffd999 93%);box-shadow:0 0 24px #fff4ae73,0 0 100px 27px #ffdf8361;opacity:calc(.63 * var(--dawn) + .93 * var(--day) + var(--dusk))}
+#luna .sun-disc:before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#fff3bb,#ff9862);opacity:var(--dusk)}
+#luna .sun-disc:after{content:"";position:absolute;inset:0;border-radius:inherit;background:#e4fbff;opacity:var(--dawn)}
+#luna div:before,#luna div:after{opacity:calc(.18 + var(--night) * .82)}
+#planets{visibility:visible}
+#stage:not([data-world]) .label span:before{opacity:calc(.52 + .48 * var(--night))}
+#stage:not([data-world]) :is(header,.calendar,.tools,footer){text-shadow:0 1px 5px #031328}
+#stage:not([data-world]) header button{text-shadow:0 1px 3px #031827}
+/* 色光落在各境的底片上，题签、猫、内容星灯与点击区域不染色。 */
+#stage[data-renderer=canvas] #mountains:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(162deg,#48829a 0%,#acd9e5 55%,#e1c79d 100%);
+  opacity:calc(.38 * var(--dawn) + .4 * var(--day) + .24 * var(--dusk))
+}
+#artwork:after,#town-scene:after,#artwork:before,#town-scene:before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:var(--wash) center/100% 100% no-repeat
+}
+#artwork:before,#town-scene:before{background-image:var(--old-wash);opacity:var(--veil,0)}
+#artwork:after,#town-scene:after{opacity:calc(1 - var(--veil,0))}
+#artwork>canvas:last-child,.summer-town{z-index:2}
+#town-scene .fire-group{z-index:3}
+#town-scene #town-controls{z-index:4}
+#pins{z-index:3}
+#turn,#folio,#sheets{z-index:4}
+#town-scene:after,#town-scene:before{mask-image:linear-gradient(black 0% 85%,transparent)}
+#town-scene{isolation:isolate}
+#journal .landing:after{content:"";position:absolute;inset:81% 0 0;background:linear-gradient(transparent,#050d1c);pointer-events:none;z-index:-1}

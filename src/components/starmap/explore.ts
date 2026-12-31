@@ -8,6 +8,7 @@ import {landscape} from './landscape';
 import {isMicro,worlds,type Entry} from './worlds';
 import {Soundscape} from './soundscape';
 import {firmament} from './firmament';
+import {daylight} from './daylight';
 import {atmosphere} from './weather';
 import {createGuardians} from './guardians';
 import {firstLight,createLamps} from './lamps';
@@ -42,6 +43,7 @@ let mouseOnField=false;
 let reduce=motion.matches,paused=false,dirty=true,ready=false;
 const invalidate=()=>{dirty=true};
 const heavens=firmament(f,invalidate);
+const sunClock=daylight(f,calendar);
 const weather=atmosphere(f,soundscape,invalidate);
 const share=sharing();
 const library=collection(id=>guardians.open(id),year=>void share.show(year));
@@ -92,11 +94,14 @@ function calendar(){
   const pad=(n:number)=>String(n).padStart(2,'0');
   const date=[now.getFullYear(),pad(now.getMonth()+1),pad(now.getDate())];
   const sun=skyAt(now);
-  weather.update(now,sun.longitude);
-  keeper.update(now,sun.sector);
+  const oldPeriod=stage.dataset.period,oldSeason=f.season;
+  const hour=sunClock.sync(now);
+  weather.update(now);
+  keeper.update(hour,sun.sector);
   letters.update(now);
-  rooftop.update(now,reduce||paused);
-  dirty=true;
+  rooftop.update(now,reduce||paused,hour);
+  sunClock.step(reduce||paused);
+  if(oldPeriod!==stage.dataset.period||oldSeason!==f.season)dirty=true;
   if(lastDate===date.join('-')&&f.longitude&&Math.floor(f.longitude/15)===sun.sector)return;
   lastDate=date.join('-');
   el('today').textContent=date.join('.');
@@ -142,7 +147,7 @@ function intro(t:number){
 function skip(){skipRequested=true;openingLight.hide();if(ready)intro(duration)}
 function pause(value:boolean){
   paused=value;
-  rooftop.update(new Date(),reduce||paused);
+  rooftop.update(new Date(),reduce||paused,sunClock.hour(new Date()));
   el('pause').toggleAttribute('data-paused',value);
   const text=value?'继续动画':'暂停动画';
   el('pause').title=text;el('pause').setAttribute('aria-label',text);
@@ -177,7 +182,9 @@ function showDetail(i:number,dt:number,immediate=false){
   const changing=shown!==i||inside!==entering;
   if(changing){
     const changingVerse=shown===i&&i>=0;
-    opacity=still?0:Math.max(0,opacity-dt/.105);
+    // 长帧也保留题诗淡出的末段，直至上一帧已接近透明，才清空标题列表。
+    const fadeStep=changingVerse?Math.min(.29,dt/.105):dt/.105;
+    opacity=still?0:Math.max(0,opacity-fadeStep);
     const old=shown<0?motto:changingVerse?verse:detail;
     old.style.opacity=String(opacity);
     if(opacity>0)return;
@@ -331,23 +338,27 @@ function placeLabels(){
 let hold=false;
 function render(dt:number){
   const highlight=step(dt);
+  sunClock.step(reduce||paused);
   weather.step(dt,reduce||paused);
   if(f.intro>5.24){
     if(!clock&&(!hold||highlight<0||f.intro<duration))placeLabels();
     hold=highlight>=0;
   }
-  const pixel=pointers.size&&moved?devicePixelRatio:100;
-  labels.forEach((label,i)=>{
+  const pixel=pointers.size&&moved?devicePixelRatio:4;
+  if(f.world!==1||!stage.dataset.arrived||labels[0].style.opacity!=='0')labels.forEach((label,i)=>{
     // 题签、着色器避让区和命中区共用同一帧的中心，拖动中对齐物理像素。
     const [u,v]=labelPoints[i];
     const x=Math.round(u*pixel)/pixel,y=Math.round(v*pixel)/pixel;
     const active=i===highlight;
     const wake=5.95+order.indexOf(i)*.207;
     const fade=smooth(wake,wake+.61,f.intro);
+    const movedLabel=f.captions[3*i]!==x||f.captions[3*i+1]!==y;
     f.captions[3*i]=x;f.captions[3*i+1]=y;f.captions[3*i+2]=fade;
     const offscreen=x<0||x>f.w||y<0||y>f.h;
-    if(!clock)label.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%)';
-    label.style.opacity=String(Math.max(.004,fade)*(1+.73*Math.min(0,f.glow[i]))*(1-smooth(.03,active?.48:.3,f.travel)));
+    if(!clock&&(movedLabel||!label.style.transform))label.style.transform='translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0) translate(-50%,-50%)';
+    const light=Math.max(.004,fade)*(1+.73*Math.min(0,f.glow[i]))*(1-smooth(.03,active?.48:.3,f.travel));
+    const alpha=String(Math.round(light*1000)/1000);
+    if(label.style.opacity!==alpha)label.style.opacity=alpha;
     label.classList.toggle('active',active);
     const pressed=String(selected===i);if(label.getAttribute('aria-pressed')!==pressed)label.setAttribute('aria-pressed',pressed);
     const inert=(selected>=0||clock>0||offscreen)&&label!==document.activeElement;
@@ -372,7 +383,7 @@ function loop(now:number){
   // 穿云时合成器负责移动星图。仅在滚动位置变化的帧复用上一幅夜空，停下即恢复自转。
   const y=scrollY,scrolling=y!==previousScroll;
   previousScroll=y;
-  if(f.intro===duration&&y>=f.h)return;
+  if(f.intro===duration&&y>=f.h){sunClock.step(reduce||paused);return}
   if(heavens.dialog.open){
     if(dirty||(!reduce&&!paused&&now-lastChart>=10000)){
       heavens.draw(Date.now(),true);lastChart=now;
@@ -386,6 +397,12 @@ function loop(now:number){
     intro((now-start)*.001+extra);
   }else if((paused||reduce)&&!dirty)return;
   else if(!paused&&!reduce)f.time+=dt;
+  // 到达后，微型世界仍逐帧更新。静止的星图、命中区域和转场层等到交互或回程再更新。
+  if(!dirty&&clock===1&&selected>=0&&selected!==visual&&inside&&shown===selected&&opacity===1){
+    sunClock.step(reduce||paused);
+    micro.draw(f,reduce||paused,clock);
+    return;
+  }
   dirty=false;render(dt);
 }
 function hit(x:number,y:number){
@@ -584,7 +601,7 @@ document.addEventListener('fullscreenchange',()=>{
   const label=document.fullscreenElement?'退出全屏':'进入全屏';
   el('fullscreen').title=label;el('fullscreen').setAttribute('aria-label',label);
 });
-motion.onchange=()=>{reduce=motion.matches;rooftop.update(new Date(),reduce||paused);if(reduce){lamps.ground();skip()}dirty=true};
+motion.onchange=()=>{reduce=motion.matches;rooftop.update(new Date(),reduce||paused,sunClock.hour(new Date()));if(reduce){lamps.ground();skip()}dirty=true};
 window.addEventListener('resize',()=>{size();hold=false;labelWidth=0});
 document.fonts.addEventListener('loadingdone',()=>{hold=false;labelWidth=0;dirty=true});
 document.addEventListener('visibilitychange',()=>{
@@ -612,7 +629,8 @@ async function boot(){
   micro.preloadFilm(f);
   // 远方地貌在开场前完成分帧预备，点击时只切换已完成的画布，不再阻塞跃迁。
   await micro.preloadFar(f);
-  setInterval(calendar,60_000);
+  const tick=()=>{calendar();window.setTimeout(tick,60000-Date.now()%60000)};
+  window.setTimeout(tick,60000-Date.now()%60000);
   // 预合成一次山景、字形和印章。留在各自的合成层上，直到片尾。
   f.intro=duration;camera(f);placeLabels();
   intro(0);
@@ -639,12 +657,18 @@ async function boot(){
   else{openingLight.begin();intro(0)}
   render(0);
   if(returnIndex>=0)labels[returnIndex].focus({preventScroll:true});
-  seed.hidden=true;
   if(direct){
     scrollTo(0,0);
-    if(directWorld>=0){enter(directWorld);clock=1;render(0)}
+    if(directWorld>=0){
+      enter(directWorld);
+      clock=1;
+      // 分享直达没有上一幅题诗。零时长首帧先换好题名，再发布到达状态并撤下加载星。
+      showDetail(directWorld,0,true);
+      render(0);
+    }
     else if(isDirection(directCard))guardians.open(directCard);
   }
+  seed.hidden=true;
   descent(stage,motion,()=>paused);
   requestAnimationFrame(loop);
 }

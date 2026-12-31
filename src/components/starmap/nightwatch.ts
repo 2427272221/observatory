@@ -5,7 +5,7 @@ export const hours={
   sweep:'清晨扫台阶',read:'午后读书',tea:'傍晚煮茶',lantern:'夜里提灯望星',sleep:'深夜打盹'
 };
 export function shift(hour:number){
-  return hour<5||hour>=23?'sleep':hour<11?'sweep':hour<17?'read':hour<19?'tea':'lantern';
+  return hour<5||hour>=23?'sleep':hour<8?'sweep':hour<17?'read':hour<19?'tea':'lantern';
 }
 type Shift=keyof typeof hours;
 
@@ -132,8 +132,8 @@ export function nightwatch(){
   }
   let period:Shift='lantern',sector=0;
   const turns=new Map<string,number>();
-  function update(date:Date,index:number){
-    period=shift(date.getHours());sector=index;
+  function update(hour:number,index:number){
+    period=shift(hour);sector=index;
     keeper.dataset.shift=period;
     keeper.title=hours[period]+' · 听守夜人说话';
     keeper.setAttribute('aria-label',keeper.title);

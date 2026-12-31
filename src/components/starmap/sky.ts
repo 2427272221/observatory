@@ -17,9 +17,11 @@ const backdrop=`#version 300 es
 precision highp float;
 in vec2 uv;
 uniform vec4 pan,light,celestial,climate;
-uniform vec3 seasonTint;
+uniform vec3 seasonTint,zenith,horizon;
+uniform vec4 sun;
 uniform vec2 pole;
-uniform sampler2D river,atlas,haze;
+uniform sampler2D river,atlas,haze,banks;
+uniform vec2 disc;
 out vec4 frag;
 void main(){
   vec2 p=uv-.5;
@@ -28,22 +30,46 @@ void main(){
   float vignette=max(0.,1.-1.73*dot(p,p));
   c*=.67+.36*vignette;
   c+=vec3(.071,.112,.206)*uv.y*uv.y*light.x;
-  // 北天极位于浑天仪中心。先逆旋转查星表纹理，再单独合成前景星尘。
-  if(light.w>0.){
+  // 夜空仍用原星河、星表和天球旋转。日间在同一个像素内改绘山水天光。
+  float strength=light.w,grad=uv.y*uv.y;
+  float veil=texture(haze,vec2(uv.x*.84+climate.w,uv.y*.86+.03)).a;
   vec2 q=(uv-pole)*celestial.xy;
   vec2 at=mat2(celestial.z,-celestial.w,celestial.w,celestial.z)*q+.5;
   vec4 point=texture(atlas,clamp(at,0.,1.));
-  float strength=light.w;
-  float grad=uv.y*uv.y;
-  vec3 daylight=mix(vec3(.026,.084,.145),vec3(.14,.26,.33),grad);
-  c+=strength*(climate.x*daylight+seasonTint*(.25+.75*grad));
-  c+=strength*climate.y*vec3(.49,.199,.093)*grad;
-  c+=point.rgb*point.a*strength*(.82-.46*climate.x-.22*climate.z);
-  if(climate.z>.001){
-    float veil=texture(haze,vec2(uv.x*.84+climate.w,uv.y*.86+.03)).a;
-    c=mix(c,vec3(.43,.54,.66),climate.z*strength*(.06+.4*grad+.43*veil));
+  c+=strength*(seasonTint*(.25+.75*grad)+point.rgb*point.a*(.82-.22*climate.z));
+  float lit=1.-sun.w;
+  if(lit>.001){
+
+    vec2 d=(uv-disc)*vec2(1.16,1.);
+    float shine=exp(-length(d)*4.9);
+    float rim=exp(-pow(abs(uv.y-.615)*5.3,2.));
+    vec3 air=mix(zenith,horizon,smoothstep(.015,.82,uv.y));
+    // 晨光从雾中透出，晚霞分为藕紫、朱砂和杏黄三层。
+    air+=rim*(vec3(.19,.028,-.019)*sun.z+vec3(.125,.051,.024)*sun.x);
+    air+=shine*(vec3(.46,.34,.17)*sun.y+vec3(.92,.378,.096)*sun.z+vec3(.58,.43,.29)*sun.x);
+    float drift=climate.w-.08;
+    vec4 bank=texture(banks,vec2(.90*uv.x+.05+drift*.54,uv.y));
+    float ribbon=texture(haze,vec2(.73*uv.x+.15-drift,(uv.y-.255)*2.18)).a;
+    float high=bank.r;
+    vec3 soft=mix(vec3(.43,.585,.766),vec3(1.,.944,.85),high);
+    vec3 ember=mix(vec3(.335,.17,.36),vec3(1.,.575,.377),high);
+    ember+=vec3(.26,.23,.073)*high*(.33+shine);
+    vec3 ink=(bank.rgb*sun.y+soft*sun.x+ember*sun.z)/max(.001,lit);
+    float m=bank.a*mix(.78,1.,sun.y);
+    air=mix(air,ink,m*(1.-shine*.76));
+    air=mix(air,mix(vec3(.94,.973,.998),vec3(1.,.667,.41),sun.z),
+            min(.68,.18*ribbon+.13*veil+sun.x*(.39*veil+.48*ribbon+.21*grad)));
+    // 给金环留下一块冷色天心，避免象牙白的题签在日云上丢失。
+    vec2 offset=(uv-pole)*celestial.xy;
+    float center=1.-smoothstep(.11,.32,length(offset));
+    air*=.80+.20*vignette-.27*center;
+    // 召出四象时降低天空的曝光，保留流云的色相和高光余量。
+    air*=1.-.63*climate.y;
+    c=mix(c,air,strength*lit);
   }
-  }
+  float sea=texture(haze,vec2(.14+uv.x*.74-climate.w*.72,(uv.y-.59)*2.98)).a;
+  c=mix(c,mix(vec3(.35,.46,.62),horizon,lit),sea*strength*(.24+.38*sun.x+.2*climate.z));
+  c=mix(c,vec3(.49,.61,.69),climate.z*strength*(.06+.38*grad+.39*veil));
   c+=vec3(.91,.57,.24)*light.y*(.135+.42*vignette);
   c+=vec3(.69,.54,.36)*light.z*vignette*vignette;
   frag=vec4(c,1.);
@@ -55,6 +81,11 @@ precision highp float;
 in vec2 uv;
 uniform sampler2D farView,skyline,crag,slope,pines,mist,moonStroke;
 uniform vec2 gleam;
+uniform vec3 ridgeInk;
+uniform sampler2D banks;
+uniform float stream;
+uniform vec3 zenith,horizon;
+uniform vec4 sun;
 uniform vec4 layers[5],breeze[4];
 uniform float weight;
 
@@ -69,6 +100,14 @@ vec3 mountain(vec3 col,sampler2D art,vec2 q,vec3 wash){
   vec4 ridge=texture(art,vec2(q.x,(q.y-.2)*1.25));
   float grain=min(.54,dot(ridge.rgb,vec3(.24,.66,.10)));
   vec3 ink=wash*(1.-.48*smoothstep(.32,1.,q.y))+vec3(.16,.18,.21)*grain;
+  float depth=clamp(wash.b*4.4,0.,1.);
+  float slope=1.-smoothstep(.41,1.07,q.y);
+  vec3 forest=mix(vec3(.028,.095,.156),ridgeInk,.19+.51*depth);
+  vec3 rock=mix(forest,horizon,.082+.35*depth);
+  rock*=.47+.51*slope;
+  rock+=vec3(.226,.21,.173)*grain;
+  rock+=vec3(.198,.082,.043)*sun.z*depth;
+  ink=mix(ink,rock,1.-sun.w);
   return mix(col,ink,ridge.a);
 }
 vec3 foggy(vec3 col,int i,vec2 q){
@@ -76,12 +115,17 @@ vec3 foggy(vec3 col,int i,vec2 q){
   vec2 p=vec2((q.x+.08-wind.x)/1.16,(q.y-wind.y)/.29);
   if(p.y<=0.||p.y>=1.)return col;
   vec4 haze=texture(mist,p);
-  return mix(col,vec3(.39,.47,.57),haze.a*wind.z);
+  return mix(col,mix(vec3(.39,.47,.57),horizon,1.-sun.w),haze.a*wind.z);
 }
 void main(){
   float y=uv.y;
   vec3 col=mix(vec3(.021,.049,.108),vec3(.19,.305,.414),smoothstep(.04,.45,y));
   col+=vec3(.19,.105,.032)*exp(-pow(abs(y-.468)*9.,2.));
+  col=mix(col,mix(zenith,horizon,smoothstep(.035,.54,y)),1.-sun.w);
+  vec4 cloud=texture(banks,vec2(.06+uv.x*.88+.027*sin(stream*.13),y*1.68));
+  vec3 hue=mix(cloud.rgb,mix(vec3(.39,.164,.311),vec3(1.,.72,.387),cloud.r),sun.z);
+  col=mix(col,hue,(1.-sun.w)*cloud.a*.82);
+  col+=vec3(.28,.112,.021)*sun.z*exp(-length((uv-vec2(.74,.2))*5.));
   vec2 p;
   // 一次合成。月光跟随远山，雾和近山均能遮住笔锋。
   p=localUV(0);
@@ -162,7 +206,8 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
   const mist=new Image();
   mist.src=base+'art/mist.webp';
   const ranges=[...document.querySelectorAll<HTMLImageElement>('.range img'),mist];
-  const pixels=Promise.all([image,...ranges].map(source=>source.decode()));
+  const banks=document.getElementById('cloud-texture') as HTMLImageElement;
+  const pixels=Promise.all([image,banks,...ranges].map(source=>source.decode()));
   const sky=pipeline(gl,plane,backdrop);
   const precipitation=pipeline(gl,weatherVertex,weatherFragment);
   const ring=pipeline(gl,ringVertex,ringFragment);
@@ -192,6 +237,7 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
   const backdropKeys=sky.use();
   gl.uniform1i(backdropKeys.atlas,8);
   gl.uniform1i(backdropKeys.haze,7);
+  texture(banks,11);gl.uniform1i(backdropKeys.banks,11);gl.uniform1i(hills.use().banks,11);
   const empty=document.createElement('canvas');empty.width=empty.height=1;
   let current=first.atlas;
   const starTexture=texture(current??empty,8);
@@ -209,7 +255,9 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
     gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     const keys=hills.use();
-    gl.uniform2f(keys.gleam,width/traceWidth(f),moonlight(f.time));
+    gl.uniform4fv(keys.sun,f.sun);gl.uniform3fv(keys.zenith,f.zenith);gl.uniform3fv(keys.horizon,f.horizon);
+    gl.uniform1f(keys.stream,f.time);gl.uniform3fv(keys.ridgeInk,f.ridge);
+    gl.uniform2f(keys.gleam,width/traceWidth(f),moonlight(f.time)*(.71+.29*f.sun[3]));
     gl.uniform4fv(keys['layers[0]'],offsets);gl.uniform4fv(keys['breeze[0]'],wind);
     gl.uniform1f(keys.weight,weight);gl.drawArrays(gl.TRIANGLES,0,3);
   }
@@ -221,7 +269,7 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
     const {w,h,intro:t,view,eye,travel}=f;
     if(width!==w||height!==h){
       width=w;height=h;
-      const ratio=Math.min(devicePixelRatio,1.64,Math.sqrt(1160000/(w*h)));
+      const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(746000/(w*h)));
       canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
       gl.viewport(0,0,canvas.width,canvas.height);
     }
@@ -250,11 +298,14 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
       gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,starTexture);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f.atlas);current=f.atlas;
     }
-    const skyFade=smooth(2.7,6.4,t)*(1-smooth(.03,.54,travel));
+    const skyFade=smooth(2.7,6.4,t)*(patterns[f.destination]?.id==='visual'?1:1-smooth(.03,.54,travel));
+    gl.uniform4fv(bg.sun,f.sun);gl.uniform3fv(bg.zenith,f.zenith);gl.uniform3fv(bg.horizon,f.horizon);
     gl.uniform4f(bg.light,smooth(.02,3.05,t)*(1-.26*glow),flash,f.warp*.75,skyFade);
+    gl.uniform2f(bg.disc,w/h<=1.2?.865:.868,w/h<=1.2?.16:.25);
     gl.uniform2f(bg.pole,f.cx/w,f.cy/h);
     gl.uniform4f(bg.celestial,w/(4*f.radius),h/(4*f.radius),Math.cos(f.spin),Math.sin(f.spin));
-    gl.uniform4f(bg.climate,f.daylight,f.twilight,f.fog+.25*f.rain+.18*f.snow,.08+.036*Math.sin(f.time*.135)-.044*f.wind);
+    const summon=Math.max(flow.data[6],flow.data[22],flow.data[38],flow.data[54]);
+    gl.uniform4f(bg.climate,f.daylight,smooth(.42,.89,summon),f.fog+.25*f.rain+.18*f.snow,.08+.036*Math.sin(f.time*.135)-.044*f.wind);
     gl.uniform3fv(bg.seasonTint,washes[f.season]);
     // 山谷下方已经完全不透明，只保留天际雾带所需的星空。
     if(f.world===1){
@@ -265,7 +316,7 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
     }
     gl.drawArrays(gl.TRIANGLES,0,3);
     gl.enable(gl.BLEND);
-    if(!primed||flow.data[6]>0){
+    if(!primed||flow.data[70]>0||summon>.025){
       gl.blendFunc(gl.ONE_MINUS_DST_COLOR,gl.ONE);
       gl.uniform2f(wisps.use().px,dx,-dy);
       gl.bindBuffer(gl.ARRAY_BUFFER,vapor);gl.bufferSubData(gl.ARRAY_BUFFER,0,flow.data);
@@ -307,10 +358,11 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
     const cursor=f.cursor;
     const gravityActive=cursor[0]>=0&&cursor[1]>=0;
     gl.uniform4f(motes.gravity,cursor[0]/w*2-1,1-cursor[1]/h*2,.42,gravityActive?1:0);
-    gl.uniform4f(motes.weights,smooth(.13,2.9,t)*(1-.52*glow)*(1-f.world)*(1-.66*skyFade),smooth(.12,.85,t)*(1-smooth(4.1,5.9,t)),
+    gl.uniform4f(motes.weights,smooth(.13,2.9,t)*(1-.52*glow)*(1-f.world)*(1-.66*skyFade)*(1-(1-f.sun[3]) * skyFade),smooth(.12,.85,t)*(1-smooth(4.1,5.9,t)),
       Math.max(smooth(.09,.77,t)*(1-smooth(2.7,4,t)),smooth(.31,.74,travel)*(1-f.world)),f.mobile?.8:1);
     // 落稳后，穿环与世界跃迁两组星尘均已熄灭。
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,t>=5.9&&f.destination<0?skyDustCount:pts.length/6);
+    if(t<6.4||f.destination>=0||f.sun[3]>.001)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,t>=5.9&&f.destination<0?skyDustCount:pts.length/6);
     const geometry=lights(f);
     const s=sprite.use();
     gl.uniform2f(s.px,dx,-dy);

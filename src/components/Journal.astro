@@ -4,14 +4,15 @@ import Roof from './ui/Roof.astro';
 import '../styles/summer.css';
 import Icon from './ui/Icon.astro';
 import { patterns } from './starmap/catalog';
-import { dateOf, hrefFor, patternFor, types, type Star } from '../lib/stars';
+import { dateOf, hrefFor, patternFor, types, type Star, type Page } from '../lib/stars';
 import '../styles/journal.css';
 
-interface Props { stars: Star[] }
-const { stars } = Astro.props;
+interface Props { stars: Star[]; pages: Page[] }
+const { stars, pages } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const chapters = patterns.map(pattern=>({ pattern, items:stars.filter(s=>s.data.constellation===pattern.id) }));
-const now = stars.find(s=>s.id==='life/now'||(s.data.constellation==='life' && s.data.tags.includes('Now')));
+const now = pages.find(p=>p.id==='now') ?? stars.find(s=>s.id==='life/now'||(s.data.constellation==='life' && s.data.tags.includes('Now')));
+const about = pages.find(p=>p.id==='about');
 const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*i,6*i+6));
 ---
 <section id="journal" aria-label="生活小镇" class:list={{empty:!stars.length}} tabindex="-1">
@@ -20,7 +21,7 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
       <Roof/>
       {groups.map((group,i)=><div class="fire-group" hidden={i>0}>
         {group.map(star=><a class="town-fire" href={hrefFor(star)} aria-label={star.data.title}>
-          <i aria-hidden="true"></i><span>{star.data.title}</span>
+          <i aria-hidden="true"></i><span>{star.data.title}{star.data.notice && <small class="notice">{star.data.notice}</small>}</span>
         </a>)}
       </div>)}
       {groups.length>1&&<div id="town-controls" hidden>
@@ -40,7 +41,7 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
             <a href={hrefFor(star)}>
               <time datetime={dateOf(star)}>{dateOf(star).replaceAll('-','.')}</time>
               <span>{patternFor(star.data.constellation).name} · {types[star.data.type]}</span>
-              <div><h3>{star.data.title}</h3>{star.data.summary && <p>{star.data.summary}</p>}</div>
+              <div><h3>{star.data.title}</h3>{star.data.notice && <small class="notice">{star.data.notice}</small>}{star.data.summary && <p>{star.data.summary}</p>}</div>
               <Icon name="next"/>
             </a>
           </li>
@@ -60,18 +61,21 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
       {chapters.map(({pattern,items})=>(
         <section class="chapter" id={'chapter-'+pattern.id} tabindex="-1">
           <h3>{pattern.name}</h3>
-          {items.length ? items.map(s=><a href={hrefFor(s)}>{s.data.title}</a>) : <p>此星未亮</p>}
+          {items.length ? items.map(s=><a href={hrefFor(s)}>{s.data.title}{s.data.notice && <small class="notice">{s.data.notice}</small>}</a>) : <p>此星未亮</p>}
           <a class="fold" href="#nav-title" aria-label="收起星座目录"><Icon name="close"/></a>
         </section>
       ))}
     </nav>
-    {stars.length>0&&<>
+    {(stars.length>0||pages.length>0)&&<>
       <div class="postscripts">
         {now&&<section id="now">
           <h2 lang="en">Now</h2>
-          <a href={hrefFor(now)}>{now.data.summary||now.data.title} <Icon name="next"/></a>
+          <a href={hrefFor(now)}><span>{now.data.summary||now.data.title}{now.data.notice && <small class="notice">{now.data.notice}</small>}</span> <Icon name="next"/></a>
         </section>}
-        {Astro.slots.has('about')&&<section id="about"><h2>关于 <span lang="en">pub.kk</span></h2><slot name="about"/></section>}
+        {(about||Astro.slots.has('about'))&&<section id="about">
+          <h2>关于 <span lang="en">pub.kk</span></h2>
+          {about?<a href={hrefFor(about)}><span>{about.data.summary}{about.data.notice && <small class="notice">{about.data.notice}</small>}</span> <Icon name="next"/></a>:<slot name="about"/>}
+        </section>}
       </div>
       <div class="colophon" role="contentinfo">
         <span><img src={base+'seal.svg'} alt="" width="24" height="24"/> 观星台</span>

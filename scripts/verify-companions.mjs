@@ -44,8 +44,19 @@ async function check(phone){
     await p.waitForFunction(()=>document.querySelector('#seed').hidden,null,{timeout:90000});
     assert.equal(await flag('#soundscape','aria-pressed'),'false');
     assert.equal(await read('#signature'),'pub.kk');
-    assert.equal(await p.locator('.town-fire,.timeline,.postscripts,[data-debug],#debug,.debug').count(),0);
-    assert.equal(await read('.silent p'),'此星未亮');
+    assert.equal(await p.locator('[data-debug],#debug,.debug').count(),0);
+    const urls=JSON.parse(await read('#catalog')).flat().map(s=>s.href).sort();
+    for(const selector of ['.town-fire','.timeline a']){
+      const links=await p.locator(selector).evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
+      assert.deepEqual(links.sort(),urls);
+    }
+    if(urls.length){
+      assert.equal(await read('.town-title'),'最近更新');
+      assert.equal(await p.locator('.silent').count(),0);
+    }else{
+      assert.equal(await p.locator('.timeline').count(),0);
+      assert.equal(await read('.silent p'),'此星未亮');
+    }
   };
   const book=async()=>{await hit('#atlas-button');await hit('#view-book')};
   const expectText=async (q,text)=>assert.equal(await read(q),text);

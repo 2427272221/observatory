@@ -51,9 +51,16 @@ async function run(phone){
   const cd=phone?await p.context().newCDPSession(p):undefined;
   const touch=(type,x,y)=>cd.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]});
   async function hold(q,move=false){
-    const b=await p.locator(q).boundingBox();
-    assert.ok(b,q);
-    const x=b.x+b.width/2,y=b.y+b.height/2;
+    // 研究境的内容星位随点云移动，长按要落在背景或点灯按钮本身。
+    const point=await p.locator(q).evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      for(const u of [.5,.3,.7,.15,.85]){
+        const x=r.x+r.width*u,y=r.y+r.height/2;
+        if(el.contains(document.elementFromPoint(x,y)))return {x,y};
+      }
+    });
+    assert.ok(point,q+' 没有可长按的位置');
+    const {x,y}=point;
     if(phone)await touch('touchStart',x,y);
     else{await p.mouse.move(x,y);await p.mouse.down()}
     try{

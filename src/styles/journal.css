@@ -66,6 +66,12 @@
 .folio h3{font-size:21px;font-weight:400;letter-spacing:.08em;margin:0}
 .timeline p,.chapter p,.postscripts a{font:16px/1.8 system-ui,sans-serif;color:#c3cede;margin-top:10px}
 .timeline svg{align-self:center}
+#journal .notice{font:13px/1.7 var(--serif);letter-spacing:.055em;color:#f2cd91}
+.timeline h3{display:inline}
+.timeline .notice,.chapter .notice{display:inline-block;margin-left:1em}
+.town-fire .notice,.postscripts .notice{display:block;margin-top:4px}
+.postscripts a{justify-content:space-between}
+.postscripts svg{flex:none}
 .atlas-index{display:grid;grid-template-columns:repeat(4,1fr);row-gap:22px;margin:36px 0 48px}
 .atlas-index a{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.3vw,24px);font-size:21px;letter-spacing:.2em;min-height:76px}
 .atlas-index li:not(:nth-child(4n+1)){border-left:1px solid var(--line)}
@@ -93,7 +99,10 @@
   .timeline time,.timeline span{font-size:12px}
   .timeline h3{font-size:19px}
   .timeline p{font-size:15px}
-  .postscripts{margin-bottom:20px}
+  .postscripts{margin-bottom:20px;grid-template-columns:1fr;gap:0}
+  .postscripts section{padding:18px 0}
+  .timeline .notice{font-size:12px}
+  .town-fire span{max-width:42vw}
   .postscripts h2{font-size:17px}
   .postscripts h2[lang=en]{font-size:20px}
   .colophon small{font-size:11px}

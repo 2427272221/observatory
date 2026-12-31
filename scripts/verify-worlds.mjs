@@ -192,7 +192,10 @@ async function still(){
       assert.equal(await pages.count(),7);
       const paper=pages.nth(3);
       const size=await paper.boundingBox();
-      await p.touchscreen.tap(size.x+size.width/2,size.y+size.height/2);
+      // 卷心可能是可跳转的星位。在同一幅卷的上半部测试展开，星位另验跳转。
+      const x=size.x+size.width/2,y=size.y+size.height*.32;
+      assert.ok(await p.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('#field'),[x,y]));
+      await p.touchscreen.tap(x,y);
       await p.waitForFunction(h=>document.querySelectorAll('#artwork canvas')[3].getBoundingClientRect().height>h*1.06,size.height);
       assert.ok((await paper.boundingBox()).height>size.height*1.06,'触屏没有展开卷轴');
     }
@@ -257,14 +260,17 @@ async function transitions(){
     const stage=document.querySelector('main'),verse=document.querySelector('#verse');
     const data=window.fade=[];
     function tick(){
-      data.push([verse.textContent,Number(getComputedStyle(verse).opacity)]);
+      data.push([verse.textContent,Number(getComputedStyle(verse).opacity),document.querySelector('#entries').childElementCount]);
       if(!stage.dataset.arrived)requestAnimationFrame(tick);
     }
     tick();
   });
   await p.mouse.click(...await center(p,q));await arrived(p,'visual');
   const data=await p.evaluate(()=>window.fade);
-  const swap=data.findIndex(([copy])=>copy==='此星未亮');
+  // 有内容时题诗不变，标题列表在完全隐去的一帧清空。空境仍检查换字。
+  const occupied=await p.locator('.lantern').count();
+  const swap=occupied?data.findIndex(([, ,count])=>count===0):data.findIndex(([copy])=>copy==='此星未亮');
+  if(occupied)assert.ok(data.every(([copy])=>copy===patterns.find(p=>p.id==='visual').verse));
   assert.ok(swap>0&&data[swap][1]===0&&data[swap-1][1]<.35);
   assert.ok(data.slice(0,swap).some(([,a])=>a>0&&a<1));
   assert.ok(data.slice(swap).some(([,a])=>a>0&&a<1));

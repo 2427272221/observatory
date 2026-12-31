@@ -30,6 +30,24 @@ time{font:13px Consolas,monospace;letter-spacing:.09em}
 .prose h3{font-size:1.2em}
 .prose a{border-bottom:1px solid var(--line)}
 .prose figure,.prose img,.zoom{width:100%;height:auto;display:block;margin:0}
+.prose figure{margin-inline:auto}
+.prose figcaption{padding:12px 0 0}
+.prose figcaption span,.citation span{display:block;font-size:.9em}
+.prose .citation{font-size:15px;color:#b9c7da}
+.notice{display:inline-block;margin-top:18px;padding:4px 15px;color:#ffda9b;font:normal 15px/1.7 var(--serif);letter-spacing:.13em;border-block:1px solid #deb66d80;background:linear-gradient(90deg,transparent,#da9e3c14,transparent)}
+.sample .bearing svg{width:98px}
+.sample h1{margin:10px 0 12px}
+.sample .opening{margin-bottom:24px}
+.sample .prose{text-align:center}
+.sample .prose>p:not(.citation){font:normal clamp(18px,2.1vw,23px)/2 var(--serif);text-wrap:balance;letter-spacing:.07em}
+.sample .prose:has(.citation)>p:not(.citation){font-size:clamp(21px,3.5vw,28px);line-height:2.15;letter-spacing:.17em}
+.note{text-align:center;padding-top:clamp(24px,10vh,120px)}
+.note .opening{margin-bottom:0}
+.note h1{margin-top:24px}
+.note .prose p{margin:12px 0 0}
+.note footer{border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;width:min(100%,480px);margin-inline:auto;padding-top:12px}
+.note .home{margin:0;order:-1}
+.other{display:flex;min-height:44px;align-items:center;gap:8px}
 .prose figcaption,.prose p:has(img)+p>em:only-child{display:block;text-align:center;color:#b9c7da;font-size:.83em;font-style:normal}
 .prose pre{overflow:auto;padding:1em;letter-spacing:normal}
 .prose table{display:block;overflow-x:auto;border-collapse:collapse}

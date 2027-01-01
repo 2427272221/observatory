@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Icon from '../components/ui/Icon.astro';
+import Turntable from '../components/ui/Turntable.astro';
 import Vista from '../components/ui/Vista.astro';
 import Vignette from '../components/ui/Vignette.astro';
 import Pavilion from '../components/ui/Pavilion.astro';
@@ -21,6 +22,7 @@ import Capsule from '../components/ui/Capsule.astro';
 import '../styles/watch.css';
 import '../styles/capsules.css';
 import '../styles/daylight.css';
+import '../styles/garden.css';
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const entries = published(await getCollection('stars'));
@@ -69,6 +71,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
     </div>
     <Vista/>
     <div id="shade"></div>
+    <canvas id="festival-sky" hidden></canvas>
   </div>
   <Lights/>
   <div id="seed" aria-hidden="true"></div>
@@ -103,8 +106,20 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
               </button>)}
           </div>
         </div>
+        <div id="festival-menu">
+          <button id="festival-toggle" type="button" aria-label="节日灯会预览" aria-expanded="false" aria-controls="festival-options">
+            <svg width="21" height="24" viewBox="0 0 22 26" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M11 0v4M6 4h10M6 19h10M11 19v7M8 21v3M14 21v3"/><rect x="2" y="4" width="18" height="15" rx="7"/><ellipse cx="11" cy="11.5" rx="4" ry="7.5"/>
+            </svg><span id="feast-face">灯会</span>
+          </button>
+          <div id="festival-options" role="group" aria-label="节日灯会" hidden>
+            <small>灯会 · 当地 18–05 时</small>
+            {['auto','元宵','中秋','除夕','跨年','off'].map((value,i)=>
+              <button data-feast={value} aria-pressed={i===0}>{i===0?'自动赴约':i===5?'今夜熄灯':value+' · 预览'}</button>)}
+          </div>
+        </div>
         <button id="light-lamp" type="button" aria-haspopup="dialog" aria-label="长按点灯" title="长按点灯"><i aria-hidden="true"></i>点灯</button>
-        <button id="inspect-sky" aria-haspopup="dialog" title="今晚行星与二十八宿">
+        <button id="inspect-sky" aria-haspopup="dialog" title="天象 · 望远镜与二十八宿">
           <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
             <circle cx="12" cy="12" r="7.5"/><ellipse cx="12" cy="12" rx="12" ry="3.5" transform="rotate(-34 12 12)"/><circle cx="4" cy="6" r="1" fill="currentColor"/>
           </svg>天象
@@ -116,7 +131,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
         </button>
         <button id="share-world" aria-haspopup="dialog">分享卡</button>
         <button id="index" aria-haspopup="dialog"><Icon name="index"/>星图索引</button>
-        <button id="soundscape" aria-label="声景" aria-pressed="false" title="开启声景"><span aria-hidden="true" class="sound-mark">◌</span><span>声景</span></button>
+        <button id="soundscape" aria-label="声景" aria-pressed="false" title="开启声景"><svg viewBox="0 0 26 24" aria-hidden="true" class="sound-mark" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-8v6"/><path class="muted" d="M2 2l21 20"/></svg><span>声景</span></button>
         <i class="divide"></i>
         <button id="fullscreen" class="square" aria-label="进入全屏" title="进入全屏"><Icon name="expand"/><Icon name="shrink"/></button>
       </div>
@@ -168,6 +183,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       <div id="artwork" aria-hidden="true"></div>
       <Vignette/>
       <nav id="pins" aria-label="内容星位"></nav>
+      <Turntable/>
       <div id="sheets" hidden>
         <button id="prev-stars" aria-label="上一组星位"><Icon name="back"/></button>
         <span id="sheet" aria-live="polite"></span>
@@ -237,7 +253,21 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       </div>
       <div class="sky-grid">
         <figure class="polar">
+          <div class="scope-head">
+            <button id="scope-toggle" type="button" aria-pressed="false" aria-controls="scope-info" disabled>
+              <svg width="25" height="22" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 9l14-7 4 8-15 5zM8 10l-6 3 2 4 6-3M15 14l-6 9m6-9 6 9M19 4l4 7"/></svg>望远镜
+            </button>
+            <small>打卡　<span id="scope-count">0 / 28</span></small>
+          </div>
+          <div class="scope-field">
           <canvas id="celestial" width="1120" height="1120" aria-label="北天极等距星图，虚线为当前地平线"></canvas>
+          <canvas id="eyepiece" width="440" height="440" aria-hidden="true" hidden></canvas>
+          </div>
+          <div id="scope-info" hidden>
+            <div role="status"><strong id="scope-name"></strong><span id="magnitude"></span></div>
+            <button id="scope-next">下一星 ›</button>
+            <button id="scope-stamp"></button>
+          </div>
           <figcaption><span id="lodge-count" aria-live="polite">载入星表</span> · 虚线内为此刻地平以上</figcaption>
         </figure>
         <div class="sky-notes">

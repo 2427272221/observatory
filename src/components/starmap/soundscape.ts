@@ -25,6 +25,16 @@ const profiles:Record<WorldId,{wave:OscillatorType;frequency:number;noise: Biqua
 export class Soundscape{
   private context?:AudioContext;
   private master?:GainNode;
+  private garden?:GainNode;
+  private ducked=false;
+  onMute?:()=>void;
+  get on(){return this.enabled}
+  duck(active:boolean){
+    if(active===this.ducked)return;
+    this.ducked=active;
+    if(!this.garden||!this.context)return;
+    this.garden.gain.setTargetAtTime(active?.14:1,this.context.currentTime,active?.055:.32);
+  }
   private voices=new Map<WorldId,Voice>();
   private noise?:AudioBufferSourceNode;
   private noiseGains=new Map<WorldId,GainNode>();
@@ -49,13 +59,15 @@ export class Soundscape{
     const context=new AudioContext();
     const master=context.createGain();master.gain.value=0;master.connect(context.destination);
     this.context=context;this.master=master;
+    const garden=this.garden=context.createGain();
+    garden.connect(master);
     for(const [id,profile] of Object.entries(profiles) as [WorldId,(typeof profiles)[WorldId]][]){
       const oscillator=context.createOscillator();oscillator.type=profile.wave;oscillator.frequency.value=profile.frequency;
       const filter=context.createBiquadFilter();filter.type=profile.noise;filter.frequency.value=profile.cutoff;filter.Q.value=.6;
       const gain=context.createGain();gain.gain.value=0;
-      oscillator.connect(filter).connect(gain).connect(master);oscillator.start();
+      oscillator.connect(filter).connect(gain).connect(garden);oscillator.start();
       this.voices.set(id,{oscillator,filter,gain,frequency:profile.frequency,bell:profile.bell});
-      const noiseGain=context.createGain();noiseGain.gain.value=0;noiseGain.connect(master);this.noiseGains.set(id,noiseGain);
+      const noiseGain=context.createGain();noiseGain.gain.value=0;noiseGain.connect(garden);this.noiseGains.set(id,noiseGain);
     }
     const source=this.createNoise(context);
     for(const [id,profile] of Object.entries(profiles) as [WorldId,(typeof profiles)[WorldId]][]){
@@ -64,7 +76,7 @@ export class Soundscape{
     }
     this.air=context.createBiquadFilter();this.air.type='bandpass';this.air.Q.value=.56;
     this.airGain=context.createGain();this.airGain.gain.value=0;
-    source.connect(this.air).connect(this.airGain).connect(master);
+    source.connect(this.air).connect(this.airGain).connect(garden);
     source.start();
     window.setInterval(()=>this.bell(),1700);
     window.setInterval(()=>this.hour(),500);
@@ -86,6 +98,11 @@ export class Soundscape{
     if(!this.enabled||document.hidden||!this.context||!this.master||!previous||
       +wall-previous>2500||+wall<=previous||wall.getMinutes()!==0||wall.getSeconds()>1||
       new Date(previous).getHours()===wall.getHours())return;
+    this.chime();
+  }
+
+  chime(){
+    if(!this.enabled||!this.context||!this.garden)return;
     const t=this.context.currentTime;
     for(const [pitch,level,decay] of [[174,.042,5.2],[350.1,.023,3.6],[461,.013,2.7],[706,.008,1.6],[1024,.004,.68]]){
       const tone=this.context.createOscillator(),gain=this.context.createGain();
@@ -93,13 +110,13 @@ export class Soundscape{
       gain.gain.setValueAtTime(0,t);
       gain.gain.linearRampToValueAtTime(level,t+.012);
       gain.gain.exponentialRampToValueAtTime(.00001,t+decay);
-      tone.connect(gain).connect(this.master);
+      tone.connect(gain).connect(this.garden);
       tone.start(t);tone.stop(t+decay+.02);
     }
   }
 
   private bell(){
-    const context=this.context,master=this.master;
+    const context=this.context,master=this.garden;
     if(!context||!master||!this.enabled)return;
     const now=context.currentTime;
     const profile=this.world?profiles[this.world]:{bell:.6,frequency:92};
@@ -127,16 +144,31 @@ export class Soundscape{
     }
   }
 
-  async toggle(){
+  async listen(){
     this.ensure();
+    if(!this.enabled)this.setEnabled(true);
     await this.context!.resume();
-    this.enabled=!this.enabled;this.lastTick=Date.now();
+    return {context:this.context!,output:this.master!};
+  }
+  async toggle(){
+    if(this.enabled){this.setEnabled(false);return}
+    try{await this.listen()}catch{
+      if(this.master)this.setEnabled(false);
+      document.getElementById('status')!.textContent='无法开启声景，请检查浏览器音频权限。';
+    }
+  }
+  private setEnabled(value:boolean){
+    this.enabled=value;this.lastTick=Date.now();
+    if(!value)this.onMute?.();
     const now=this.context!.currentTime;
     this.master!.gain.cancelScheduledValues(now);
     this.master!.gain.setTargetAtTime(this.enabled?.72:0,now,.18);
     const button=document.getElementById('soundscape');
     button?.setAttribute('aria-pressed',String(this.enabled));
     if(button){button.title=this.enabled?'静音声景':'开启声景';button.dataset.on=this.enabled?'':'false';}
+    const opening=document.getElementById('opening-sound')!;
+    opening.setAttribute('aria-pressed',String(value));
+    opening.textContent='声景 · '+(value?'开':'关');
     this.setWorld(this.world);
   }
 }

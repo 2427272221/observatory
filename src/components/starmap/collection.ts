@@ -7,7 +7,7 @@ import {readLamps} from './lamps';
 
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const prefix='observatory:album:v1:';
-type Mark=`world:${Id}`|`card:${Direction}`|`term:${number}`;
+type Mark=`world:${Id}`|`card:${Direction}`|`term:${number}`|`lodge:${string}`;
 const archive=prefix+'seasons';
 
 // 比较两个本地午夜前一毫秒的黄经分区。跨过 0° 的春分也算，节气持续期内不补签。
@@ -56,6 +56,7 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
   function note(){
     get('save-note').textContent=unavailable||pending.size?'本地存储不可用，部分进度仅本页可见。':'仅保存在此浏览器';
   }
+  const sighted=(name:string)=>read(`lodge:${name}`);
   function refresh(){
     if(!dialog.open)return;
     unavailable=false;
@@ -68,6 +69,23 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
       cells[i].querySelector<HTMLElement>('.opened')!.hidden=!on;
       get('album').querySelectorAll('.read-list span')[i].classList.toggle('collected',on);
     }
+    let observed=0;
+    for(const cell of wall.querySelectorAll<HTMLButtonElement>('[data-group]')){
+      if(!isDirection(cell.dataset.group))continue;
+      const names=mansionNames(cell.dataset.group),marks=names.map(sighted);
+      const n=marks.filter(Boolean).length;
+      observed+=n;
+      cell.querySelectorAll('path:not(:first-child)').forEach((p,i)=>p.classList.toggle('observed',!!marks[i]));
+      const label=n?n+' / 7':'未亮';
+      cell.querySelector('small')!.textContent=label;
+      cell.setAttribute('aria-label',cell.querySelector('span')!.textContent+'，'+label);
+      if(cell===returnTo&&!leaf.hidden)leaf.querySelectorAll('li').forEach((li,i)=>{
+        li.classList.toggle('observed',!!marks[i]);
+        li.querySelector('small')!.textContent=marks[i]?'已打卡':'未亮';
+        li.title=marks[i]??'';
+      });
+    }
+    get('observed-count').textContent='望远镜 · 已打卡 '+observed+' / 28';
     const saved:{date:string;name:string}[]=[];
     for(const [i,stamp] of stamps.entries()){
       const date=read(`term:${i}`);
@@ -181,5 +199,5 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
     refresh();
   };
   window.addEventListener('storage',refresh);
-  return {dialog,refresh,visit:(id:Id)=>mark(`world:${id}`),opened(id:Direction){mark(`card:${id}`);refresh()}};
+  return {dialog,refresh,sighted,observe(name:string){mark(`lodge:${name}`);refresh()},visit:(id:Id)=>mark(`world:${id}`),opened(id:Direction){mark(`card:${id}`);refresh()}};
 }

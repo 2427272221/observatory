@@ -103,22 +103,37 @@ async function check(phone){
       return animations.length>0&&animations.every(a=>a.playState==='paused');
     });
     await hit('#pause');
-    await hit('#guide');await p.waitForFunction(()=>scrollY>=innerHeight-2);
+    // 缓动尾段会提前进入最后两像素。等穿云完成并交出焦点，再移向萤火，
+    // 避免后续 scroll 清空刚设置的散开位移。
+    await hit('#guide');
+    await p.waitForFunction(()=>scrollY>=innerHeight-2&&document.activeElement===document.getElementById('journal'));
     const layer='#town-scene .summer-town';
     await p.waitForSelector(layer+' .fireflies i');
-    const fly=p.locator(layer+' .fireflies i').nth(3);
+    // 萤火会漂到文章灯笼上。触摸松手会跟随链接，选取离链接足够远的真实萤火。
+    const index=await p.locator(layer+' .fireflies i').evaluateAll(nodes=>{
+      const controls=[...document.querySelectorAll('#journal .landing :is(a,button)')]
+        .map(el=>el.getBoundingClientRect()).filter(r=>r.width);
+      return nodes.findIndex(el=>{
+        const b=el.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;
+        return x>40&&x<innerWidth-40&&y>40&&y<innerHeight-40&&
+          controls.every(r=>x<r.left-40||x>r.right+40||y<r.top-40||y>r.bottom+40);
+      });
+    });
+    assert.ok(index>=0,'没有避开文章触点的萤火');
+    const fly=p.locator(layer+' .fireflies i').nth(index);
     const position=()=>fly.evaluate(n=>{const b=n.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]});
     const [x,y]=await position();
     if(phone)await cd.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
     else await p.mouse.move(x,y);
-    await p.waitForFunction(({x,y,layer})=>{
-      const r=document.querySelectorAll(layer+' .fireflies i')[3].getBoundingClientRect();
+    await p.waitForFunction(({x,y,layer,index})=>{
+      const r=document.querySelectorAll(layer+' .fireflies i')[index].getBoundingClientRect();
       return Math.hypot(r.x+r.width/2-x,r.y+r.height/2-y)>38;
-    },{x,y,layer},{timeout:3500});
+    },{x,y,layer,index},{timeout:3500});
     const [x1,y1]=await position();
     if(phone)await cd.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     report.scatter=Math.hypot(x1-x,y1-y);assert.ok(report.scatter>32,'萤火散开 '+report.scatter);
     await shot('summer');
+    assert.equal(new URL(p.url()).hash,'#journal');
     const roof=p.locator(layer+' .cat-route');
     const at=ms=>roof.evaluate((n,ms)=>{
       const a=n.getAnimations()[0];a.pause();a.currentTime=ms;

@@ -1,3 +1,4 @@
+import type { Playback } from '../player';
 import type { Pair } from '../catalog';
 import { random, tau } from '../math';
 import { arc, brush, canvas, dot, flare, halo, night, rim, type Plate, type Scene } from './ink';
@@ -54,7 +55,7 @@ function vinyl(p:Plate,r:number){
   return {disc,light,size};
 }
 
-export function vinylPlanet(p:Plate):Scene {
+export function vinylPlanet(p:Plate,playback:(still:boolean)=>Playback):Scene {
   const {w,h,x,y,unit,paper:c,portrait}=p;
   const rng=random(728);
   const ctx=p.light;
@@ -85,7 +86,8 @@ export function vinylPlanet(p:Plate):Scene {
   }
   c.restore();
   // 远侧星位放在球体轮廓以外，近侧星位经过唱片前方。
-  const angles=[.22,.79,1.38,1.96,2.55,3.52,5.68];
+  // 竖屏左下方留给播放键，文章及它的光点一起移到星环远侧。
+  const angles=[.22,.79,1.38,1.96,portrait?4.11:2.55,3.52,5.68];
   const orbit=(a:number):Pair=>[major*Math.cos(a),minor*Math.sin(a)];
   const cos=Math.cos(tilt),sin=Math.sin(tilt);
   const project=(u:number,v:number):Pair=>[x+u*cos-v*sin,y+u*sin+v*cos];
@@ -106,20 +108,21 @@ export function vinylPlanet(p:Plate):Scene {
     return {bars,wires};
   }
   const near=half(0),far=half(Math.PI);
-  function ring(time:number,back:boolean){
+  function ring(time:number,back:boolean,track:Playback){
     const {bars,wires}=back?far:near;
     let previous:Pair|undefined;
     for(const {a,u,v} of bars){
       const envelope=.15+.85*(.5+.5*Math.sin(a*9+time*.82))**2;
       const beat=1+.34*Math.sin(a*13-time*.77)+.27*Math.sin(a*37+time*1.07);
-      const sample=(.63+.37*Math.sin(a*181+time*1.29))*envelope*beat;
+      const amplitude=track?.wave[Math.floor(a/tau*(track.wave.length-1))]??0;
+      const sample=track?Math.min(1.36,Math.abs(amplitude)*7.4):(.63+.37*Math.sin(a*181+time*1.29))*envelope*beat;
       const height=r*(.013+.182*sample);
       const bar=(z:number,width:number,color:number,opacity:number)=>
         ctx.streak(...project(u,v-z),...project(u,v+z),width*unit,color,opacity);
       bar(height*1.47,2.9,0xe4af50,.16);
       bar(height,1.15,back?0x96bcde:0xebbc73,.88);
       bar(height*.32,.9,0xffefc4,.98);
-      const point=project(u,v+r*envelope*.093*Math.cos(30*a-time*1.3));
+      const point=project(u,v+r*(track?amplitude*.58:envelope*.093*Math.cos(30*a-time*1.3)));
       if(previous)ctx.streak(...previous,...point,1.04*unit,0xfffadd,.76);
       previous=point;
     }
@@ -136,12 +139,14 @@ export function vinylPlanet(p:Plate):Scene {
       ctx.point(...at,4*unit,0xffdd9b,.8,outline);
     }
   }
-  return {slots,draw(time){
+  return {slots,draw(time,_pointer,still){
+    const track=playback(still);
+    const phase=track?track.time:time*.111;
     ctx.begin();
-    ring(time,true);
-    ctx.stamp(disc,x,y,size,time*.111);
+    ring(time,true,track);
+    ctx.stamp(disc,x,y,size,track?phase*tau/4.6:phase);
     ctx.stamp(light,x,y,size,0);
-    ring(time,false);
+    ring(time,false,track);
     ctx.end();
   }};
 }

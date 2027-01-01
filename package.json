@@ -17,6 +17,10 @@
     "measure:daylight": "node scripts/measure-daylight.mjs",
     "record:daylight": "node scripts/record-daylight.mjs",
     "record:companions": "node scripts/record-companions.mjs",
+    "verify:garden": "node scripts/verify-garden.mjs",
+    "verify:wall": "node scripts/verify-wall.mjs",
+    "measure:garden": "node scripts/measure-garden.mjs",
+    "record:garden": "node scripts/record-garden.mjs",
     "test": "npm run verify"
   },
   "dependencies": {

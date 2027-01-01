@@ -1,11 +1,13 @@
+import {verseAt} from './verses';
 import {patterns,type Pair} from './catalog';
 import {paintMoon,skyAt} from './ephemeris';
 import {lodgeAt} from './engraving';
 import {createFallback} from './fallback';
-import {camera,clamp,duration,initFrame,labelAt,mix,nodeAt,pointers,rotationPerSecond,smooth,type Frame} from './math';
+import {camera,clamp,ease,duration,initFrame,labelAt,mix,nodeAt,pointers,rotationPerSecond,smooth,type Frame} from './math';
 import {createSky} from './sky';
 import {landscape} from './landscape';
 import {isMicro,worlds,type Entry} from './worlds';
+import {turntable} from './player';
 import {Soundscape} from './soundscape';
 import {firmament} from './firmament';
 import {daylight} from './daylight';
@@ -19,6 +21,8 @@ import {sharing} from './share';
 import {nightwatch} from './nightwatch';
 import {summerTown} from './summer';
 import {capsules} from './capsules';
+import {illuminations} from './festival';
+import {lanternWall} from './wall';
 import {descent} from './descent';
 
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -28,10 +32,10 @@ const directory=el<HTMLDialogElement>('directory');
 const chart=el<HTMLCanvasElement>('chart'),sky=el<HTMLCanvasElement>('sky');
 const catalog:Entry[][]=JSON.parse(el('catalog').textContent!);
 const rooftop=summerTown();
-const micro=worlds(rooftop.attach);
+const soundscape=new Soundscape();
+const micro=worlds(rooftop.attach,turntable(soundscape));
 const keeper=nightwatch();
 const letters=capsules();
-const soundscape=new Soundscape();
 const returnIndex=patterns.findIndex(p=>location.hash==='#map-'+p.id);
 const visual=patterns.findIndex(p=>p.id==='visual');
 const paintLandscape=landscape();
@@ -42,11 +46,11 @@ let aim=1,speed=0,vertical=0,mx=-400,my=-400,hover=-1,selected=-1;
 let mouseOnField=false;
 let reduce=motion.matches,paused=false,dirty=true,ready=false;
 const invalidate=()=>{dirty=true};
-const heavens=firmament(f,invalidate);
 const sunClock=daylight(f,calendar);
 const weather=atmosphere(f,soundscape,invalidate);
 const share=sharing();
 const library=collection(id=>guardians.open(id),year=>void share.show(year));
+const heavens=firmament(f,invalidate,library);
 const modalOpen=()=>letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
 const params=new URLSearchParams(location.search);
 const directWorld=patterns.findIndex(p=>p.id===params.get('world'));
@@ -60,15 +64,17 @@ function clearDirect(){
   url.searchParams.delete('world');url.searchParams.delete('card');
   history.replaceState(history.state,'',url);
 }
-let last=0,start=-1,extra=0,clock=0,origin:Pair=[0,0],moved=false,lastMove=0,stretch=0;
+let last=0,extra=0,clock=0,origin:Pair=[0,0],moved=false,lastMove=0,stretch=0;
 let restoreFocus:HTMLElement|null=null,queued=-1;
 const cols=Array.from(document.querySelectorAll<HTMLElement>('#motto .col'));
 const trim=Array.from(stage.querySelectorAll<HTMLElement>('header,.calendar,footer,.tools'));
 const mountains=el('mountains');
 const guardians=createGuardians(invalidate,library.opened);
-const openingLight=firstLight();
+const openingLight=firstLight(()=>soundscape.chime());
 const passage=passages();
 const lamps=createLamps(()=>reduce||paused);
+lanternWall();
+const festival=illuminations(keeper.say,()=>reduce||paused);
 let idleTimer=0;
 function wakeControls(){
   clearTimeout(idleTimer);
@@ -98,6 +104,7 @@ function calendar(){
   const hour=sunClock.sync(now);
   weather.update(now);
   keeper.update(hour,sun.sector);
+  festival.update(now);
   letters.update(now);
   rooftop.update(now,reduce||paused,hour);
   sunClock.step(reduce||paused);
@@ -106,6 +113,12 @@ function calendar(){
   lastDate=date.join('-');
   el('today').textContent=date.join('.');
   el('today').setAttribute('datetime',lastDate);
+  for(const [i,label] of labels.entries()){
+    const text=verseAt(sun.sector,i);
+    label.setAttribute('aria-description',text);
+    directory.querySelectorAll('[data-target] span')[i].textContent=text;
+    if(i===shown&&!stage.hasAttribute('data-empty'))verse.textContent=text;
+  }
   el('term').textContent=sun.term;el('phase').textContent=sun.name;
   el('lit').textContent=(sun.fraction*100).toFixed(1)+'%';
   paintMoon(el<HTMLCanvasElement>('moon'),sun.phase);
@@ -146,7 +159,7 @@ function intro(t:number){
 }
 function skip(){skipRequested=true;openingLight.hide();if(ready)intro(duration)}
 function pause(value:boolean){
-  paused=value;
+  paused=value;festival.wake();
   rooftop.update(new Date(),reduce||paused,sunClock.hour(new Date()));
   el('pause').toggleAttribute('data-paused',value);
   const text=value?'继续动画':'暂停动画';
@@ -170,14 +183,14 @@ function reset(){
 }
 function replay(){
   if(reduce||!ready)return;
-  reset();skipRequested=false;extra=f.time=0;start=-1;pause(false);
+  reset();skipRequested=false;extra=f.time=0;pause(false);
   mx=my=-400;intro(0);openingLight.replay();
 }
 const motto=el('motto'),detail=el('detail'),verse=el('verse'),entries=el('entries');
 let shown=-1,inside=false,opacity=1;
 // 只保留一份题诗。上一句完全隐去才换字，快速划过或折返时只追踪最新目标。
 function showDetail(i:number,dt:number,immediate=false){
-  const entering=selected>=0;
+  const entering=selected>=0||(i>=0&&clock>0&&i===f.destination);
   const still=immediate||paused||reduce;
   const changing=shown!==i||inside!==entering;
   if(changing){
@@ -197,7 +210,7 @@ function showDetail(i:number,dt:number,immediate=false){
     entries.replaceChildren();
     if(i>=0){
       el('detail-name').textContent=patterns[i].name;
-      verse.textContent=empty?'此星未亮':patterns[i].verse;
+      verse.textContent=empty?'此星未亮':verseAt(Math.floor(f.longitude/15)%24,i);
       if(!stage.dataset.world)entries.replaceChildren(...catalog[i].slice(0,3).map(({title})=>{
         const li=document.createElement('li');
         li.textContent=title;
@@ -205,9 +218,8 @@ function showDetail(i:number,dt:number,immediate=false){
       }));
     }
   }
-  // 到达前只留题名，回程穿出隧道后才恢复星图题签。
-  const wait=inside?f.destination>=0&&f.world<.42:clock>.12;
-  opacity=still?1:wait?0:Math.min(1,opacity+dt/.19);
+  // 进出境均取底片本帧的透明度，不另起动画，也不在抵达后追帧。
+  opacity=still?1:inside?f.world:clock>.12?0:Math.min(1,opacity+dt/.19);
   if(i<0)motto.style.opacity=String(opacity);
   else if(inside)verse.style.opacity=String(opacity);
   else detail.style.opacity=String(opacity);
@@ -282,9 +294,9 @@ function step(dt:number){
     const id=patterns[f.destination]?.id;
     clock=still||!id?Number(zooming):clamp(clock+(zooming?1:-1)*dt/passage.seconds(id));
     // 前半程瞄准主星，最后一段跨过星位。返回时沿同一轨迹逆行。
-    f.travel=smooth(.02,.88,clock);f.warp=Math.sin(smooth(.16,.94,clock)*Math.PI)**3;
+    f.travel=ease(0,1,clock);f.warp=Math.sin(ease(.12,.98,clock)*Math.PI)**3;
     // 点云和电路的转场画在世界自身，提前显露底图，避免遮住第一段轨迹。
-    f.world=id==='research'||id==='make'?smooth(.12,.62,clock):smooth(.565,.918,clock);
+    f.world=id==='research'||id==='make'?ease(.13,.84,clock):ease(.44,.97,clock);
     if(zooming&&clock===1&&!stage.dataset.arrived){
       stage.dataset.arrived=patterns[selected].id;
       if(selected===visual)mountains.inert=false;
@@ -301,7 +313,7 @@ function step(dt:number){
   const highlight=selected>=0?selected:clock?f.destination:hover;
   const over=mouseOnField&&highlight<0&&!clock&&!pointers.size&&f.intro===duration&&lodgeAt(f,mx,my)>=0;
   f.lodges=mix(f.lodges,over?1:0,still?1:1-Math.exp(-dt*12));
-  if(f.intro===duration)showDetail(selected<0&&clock?-1:highlight,dt);
+  if(f.intro===duration)showDetail(selected<0&&clock&&!f.world?-1:highlight,dt);
   for(let i=0;i<patterns.length;i++){
     const want=highlight<0?0:i===highlight?1:-1;
     f.glow[i]=mix(f.glow[i],want,still?1:1-Math.exp(-dt*8));
@@ -371,8 +383,8 @@ function render(dt:number){
   heavens.draw(Date.now(),paused||reduce);
   guardians.update(f,dt,reduce||paused,heavens.connect);
   if(f.world!==1||f.destination===visual)paint(f);
-  paintLandscape(f);micro.draw(f,reduce||paused,clock);
-  if(clock&&f.destination>=0)passage.draw(patterns[f.destination].id,f,clock);
+  paintLandscape(f);micro.draw(f,reduce||paused,f.travel);
+  if(clock&&f.destination>=0)passage.draw(patterns[f.destination].id,f,f.travel);
   else passage.clear();
 }
 let lastChart=0,previousScroll=0;
@@ -393,14 +405,16 @@ function loop(now:number){
   if(ready&&f.intro<duration&&!reduce&&openingLight.waiting(now))return;
   if(scrolling&&y>0&&f.intro===duration&&!dirty&&selected<0&&!clock)return;
   if(f.intro<duration){
-    if(start<0)start=now;
-    intro((now-start)*.001+extra);
+    // 长帧也按场景的 dt 前进，防止一次卡顿跳过整段四象眼光。
+    // 点击、滚轮的主动快进不受 dt 限制，跳过和减弱动态仍直接到达。
+    intro(f.intro+dt+extra);
+    extra=0;
   }else if((paused||reduce)&&!dirty)return;
   else if(!paused&&!reduce)f.time+=dt;
   // 到达后，微型世界仍逐帧更新。静止的星图、命中区域和转场层等到交互或回程再更新。
   if(!dirty&&clock===1&&selected>=0&&selected!==visual&&inside&&shown===selected&&opacity===1){
     sunClock.step(reduce||paused);
-    micro.draw(f,reduce||paused,clock);
+    micro.draw(f,reduce||paused,f.travel);
     return;
   }
   dirty=false;render(dt);
@@ -525,7 +539,7 @@ document.querySelectorAll<HTMLAnchorElement>('[data-visit]').forEach(link=>{
   };
 });
 el('journal').querySelector<HTMLAnchorElement>('.to-map')!.onclick=()=>{
-  skip();reset();window.scrollTo(0,0);stage.focus({preventScroll:true});
+  skip();reset();
 };
 for(const event of ['pointermove','pointerdown','pointerup','pointercancel','wheel','keydown','focusin']){
   document.addEventListener(event,wakeControls,{passive:true});
@@ -559,7 +573,7 @@ document.addEventListener('keydown',e=>{
   if(modalOpen()||e.ctrlKey||e.altKey||e.metaKey)return;
   if((e.target as Element).closest('#journal,.skip-journal')||scrollY>=stage.clientHeight)return;
   if(f.intro<duration){
-    if(e.target===el('ignite')&&e.key!=='Escape')return;
+    if((e.target===el('ignite')||e.target===el('opening-sound'))&&e.key!=='Escape')return;
     if(['Escape',' ','Enter'].includes(e.key)){e.preventDefault();skip()}return;
   }
   if(e.key==='Escape'){guardians.leave();back();return}
@@ -584,7 +598,7 @@ el('pass-skip').onclick=()=>{
 };
 el('replay').onclick=replay;
 el('pause').onclick=()=>pause(!paused);
-el('soundscape').onclick=()=>soundscape.toggle();
+el('opening-sound').onclick=el('soundscape').onclick=()=>{keeper.dismiss();void soundscape.toggle()};
 el('back').onclick=()=>back();
 el('home').onclick=reset;
 el('plus').onclick=()=>setZoom(1.25);
@@ -601,12 +615,12 @@ document.addEventListener('fullscreenchange',()=>{
   const label=document.fullscreenElement?'退出全屏':'进入全屏';
   el('fullscreen').title=label;el('fullscreen').setAttribute('aria-label',label);
 });
-motion.onchange=()=>{reduce=motion.matches;rooftop.update(new Date(),reduce||paused,sunClock.hour(new Date()));if(reduce){lamps.ground();skip()}dirty=true};
+motion.onchange=()=>{reduce=motion.matches;festival.wake();rooftop.update(new Date(),reduce||paused,sunClock.hour(new Date()));if(reduce){lamps.ground();skip()}dirty=true};
 window.addEventListener('resize',()=>{size();hold=false;labelWidth=0});
 document.fonts.addEventListener('loadingdone',()=>{hold=false;labelWidth=0;dirty=true});
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden){calendar();dirty=true}
-  if(!document.hidden&&f.intro<duration){start=-1;extra=f.intro}
+  if(!document.hidden&&f.intro<duration)last=0;
 });
 sky.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback()});
 function useFallback(){

@@ -57,7 +57,9 @@ body{--dawn:0;--day:0;--dusk:0;--night:1;--ridge-ink:#4d789a;--cloud-ink:#d8edff
 #luna .sun-disc:after{content:"";position:absolute;inset:0;border-radius:inherit;background:#e4fbff;opacity:var(--dawn)}
 #luna div:before,#luna div:after{opacity:calc(.18 + var(--night) * .82)}
 #planets{visibility:visible}
-#stage:not([data-world]) .label span:before{opacity:calc(.52 + .48 * var(--night))}
+#stage:not([data-world]) .label span:before{opacity:calc(.90 + .10 * var(--night))}
+#stage .label span{color:#fff6da;text-shadow:0 1px 3px #010819,0 0 8px #010819}
+#stage .label.active span{color:#ffe49c}
 #stage:not([data-world]) :is(header,.calendar,.tools,footer){text-shadow:0 1px 5px #031328}
 #stage:not([data-world]) header button{text-shadow:0 1px 3px #031827}
 /* 色光落在各境的底片上，题签、猫、内容星灯与点击区域不染色。 */

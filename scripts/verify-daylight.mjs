@@ -7,7 +7,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {patterns} from '../src/components/starmap/catalog.ts';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-const out='artifacts/daylight',issues=[],results=[];
+const out=process.env.DAYLIGHT_CAPTURE||'artifacts/daylight',issues=[],results=[];
 const mode=process.argv[2]??'--all';
 assert.ok(['--all','--direct','--stills'].includes(mode));
 const stills=mode==='--stills';

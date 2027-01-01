@@ -11,5 +11,6 @@ Stellarium Chinese sky culture · Karrie Berglund, Sun Shuwei and Stellarium con
 https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese
 index.json
 从中国传统星图截取二十八宿主星官折线，将 HIP 编号改写为本表下标。
-两份源数据及改编的 hyg4.bin 均采用 CC BY-SA 4.0。改编与打包由 pub.kk 完成。
+names.bin 按同一 HIP 顺序收录中文星名（缺名时用 HYG 专名或 HIP 编号）和两位小数视星等。
+两份源数据及改编的 hyg4.bin、names.bin 均采用 CC BY-SA 4.0。改编与打包由 pub.kk 完成。
 天体历算使用 Astronomy Engine (Don Cross, MIT)。

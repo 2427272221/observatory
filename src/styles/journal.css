@@ -1,8 +1,9 @@
-#cloud-crossing{position:fixed;z-index:8;inset:0;pointer-events:none;opacity:0;background:linear-gradient(transparent,#8eaaca9e 46%,#253e649e 65%,transparent)}
+#cloud-crossing{position:fixed;z-index:8;inset:0;pointer-events:none;opacity:0;background:linear-gradient(#40597791,#91accbe5 42%,#566f91f2 58%,#253e64a1)}
 #cloud-crossing i{position:absolute;inset:-8% -18%;background:url(/art/mist.webp) 50% 50%/100% 100% no-repeat;opacity:.92}
 #cloud-crossing i+i{opacity:.78}
 /* 缩放时复用星图、小镇和云层的合成纹理，只绘制视口内的雾。 */
 #cloud-crossing{contain:paint}
+#cloud-crossing:after{content:"";position:absolute;inset:0;background:url(/art/mist.webp) center/cover;opacity:.74}
 @media(prefers-reduced-motion:no-preference){
   #field,#town-scene,#cloud-crossing i{will-change:transform}
 }

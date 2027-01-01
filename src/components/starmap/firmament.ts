@@ -1,3 +1,4 @@
+import {telescope} from './telescope';
 import {Body, Equator, Horizon, Observer, SearchAltitude, SiderealTime} from 'astronomy-engine';
 import {lodges, type Pair} from './catalog';
 import {clamp, smooth, tau, type Frame} from './math';
@@ -85,7 +86,7 @@ function raster(data:Catalog,mobile:boolean){
   return image;
 }
 
-export function firmament(f:Frame,invalidate:()=>void){
+export function firmament(f:Frame,invalidate:()=>void,album:Parameters<typeof telescope>[2]){
   const get=(id:string)=>document.getElementById(id)!;
   const dialog=get('almanac') as HTMLDialogElement;
   const chart=get('celestial') as HTMLCanvasElement;
@@ -146,19 +147,20 @@ export function firmament(f:Frame,invalidate:()=>void){
       c.fillStyle='#ffdfb0';c.font='28px Atlas,serif';
       c.fillText(p.name,u*k+(u>0?-53:53),v*k+(i%2?16:-16));
     }
-    c.restore();
+    c.restore();scope.draw();
   }
   function choose(name:string){
     chosen=name;
     for(const b of entries.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.textContent===name));
     if(data)get('lodge-count').textContent=name+'宿 · '+new Set(data.lines[name].flat()).size+' 星';
-    paint();
+    scope.focus(name);paint();
   }
   for(const s of [...'角亢氐房心尾箕斗牛女虚危室壁奎娄胃昴毕觜参井鬼柳星张翼轸']){
     const button=document.createElement('button');button.textContent=s;button.setAttribute('aria-label',s+'宿');
     button.onclick=()=>choose(s);entries.append(button);
   }
-  get('inspect-sky').onclick=()=>{dialog.showModal();dialog.scrollTop=0;choose(chosen)};
+  const scope=telescope(chart,f,album,choose);
+  get('inspect-sky').onclick=()=>{dialog.showModal();scope.badges();dialog.scrollTop=0;choose(chosen)};
   get('close-sky').onclick=()=>dialog.close();
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
   dialog.onclose=invalidate;
@@ -241,7 +243,7 @@ export function firmament(f:Frame,invalidate:()=>void){
       data=await catalog();
       f.atlas=raster(data,f.mobile);
       chart.dataset.stars=String(data.stars.length);chart.dataset.lodges=String(Object.keys(data.lines).length);
-      choose(chosen);invalidate();
+      scope.attach(data);choose(chosen);invalidate();
     }catch{get('lodge-count').textContent='星表暂不可用';entries.hidden=true}
   }};
 }

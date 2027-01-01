@@ -5,6 +5,7 @@ import Icon from './Icon.astro';
   <span class="aureole" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
   <span class="invitation">轻触夜空，点亮一颗星</span>
 </button>
+<button id="opening-sound" type="button" aria-pressed="false" aria-label="开场声景">声景 · 关</button>
 <canvas id="passage" hidden aria-hidden="true"></canvas>
 <button type="button" id="pass-skip" aria-label="跳过转场" hidden>跳过 <Icon name="skip"/></button>
 <div id="wishes" hidden role="group" aria-label="我的星灯"></div>
@@ -18,6 +19,7 @@ import Icon from './Icon.astro';
     </div>
     <label for="wish-line">留一句话给下次来访的自己</label>
     <input id="wish-line" maxlength="60" autocomplete="off" spellcheck="false" required autofocus placeholder="写下此刻的心愿" />
+    <label class="on-wall"><input id="wish-wall" type="checkbox" />也挂到小镇星语墙 <small>仅本机可见</small></label>
     <div class="wish-foot"><small>只存在此浏览器，清除网站数据后消失</small>
       <button type="submit" id="wish-send">放飞</button>
     </div>

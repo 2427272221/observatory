@@ -165,7 +165,7 @@ uniform vec3 axis;
 uniform vec4 tone;
 uniform vec3 captions[8];
 uniform vec4 captionBox;
-uniform float viewportHeight,lodgeLight;
+uniform float viewportHeight,lodgeLight,dayGold;
 uniform sampler2D script;
 out vec4 frag;
 void main(){
@@ -210,6 +210,12 @@ void main(){
   vec3 patina=gilding*.46/max(1.,gilding.r*1.12);
   vec3 color=mix(gilding,patina,smoothstep(45.,180.,length(rel)));
   float glyph=max(0.,lettering.g-lettering.r)*lettering.a;
+  // 昼光下用明金高光和暖铜凹槽，字带保持深浅层次。
+  vec3 sunMetal=mix(vec3(.37,.18,.046),vec3(1.,.812,.37),
+    clamp(.23+.29*light+.43*edge+.55*spec,0.,1.));
+  if(mod(face,2.)>.5||face>7.5)sunMetal=vec3(1.,.84,.41)*(.88+.25*light);
+  else sunMetal=mix(sunMetal,vec3(1.,.98,.80),ink.g);
+  color=mix(color,sunMetal*brushed,dayGold);
   color+=vec3(.48,.39,.22)*glyph*lodgeLight;
   frag=vec4(color,appear*tone.w);
 }`;

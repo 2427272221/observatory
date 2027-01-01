@@ -15,10 +15,10 @@ export function createFallback(canvas:HTMLCanvasElement){
     }
     ctx.clearRect(0,0,w,h);
     weatherCanvas(ctx,f);
-    ctx.strokeStyle=ctx.fillStyle='#f4ce88';ctx.lineWidth=.55;
+    ctx.strokeStyle=ctx.fillStyle='#f4ce88';ctx.lineWidth=.55+f.daylight*.95;
     for(let i=0;i<4;i++){
       const p=pose(f,i);
-      ctx.globalAlpha=p.reveal*(.86-.46*smooth(4.4,6.35,f.intro))*(1-f.travel);
+      ctx.globalAlpha=p.reveal*(.86-(.46-.42*f.daylight)*smooth(4.4,6.35,f.intro))*(1-f.travel);
       if(ctx.globalAlpha===0)continue;
       for(const dir of [-1,1]){
         ctx.beginPath();

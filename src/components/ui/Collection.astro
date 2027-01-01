@@ -53,6 +53,8 @@ const places:Record<Direction,number[]>={east:[1,2],south:[3,6],west:[9,8],north
         <ul>
           {Array.from({length:7},()=><li><span class="unlit" aria-hidden="true"></span><b></b><small>未亮</small></li>)}
         </ul>
+        <p class="book-note" id="observed-count"></p>
+        <p class="book-note">在「天象」中打开望远镜，点选宿星打卡</p>
         <button class="line-button" id="related-animal" aria-haspopup="dialog"></button>
       </section>
       <section id="seasons" hidden>

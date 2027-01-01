@@ -4,7 +4,7 @@ import {patterns,type Id} from './catalog';
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 
 // 起镜和重播都从访客的触点出发。预热时点亮的星也会等首帧就绪。
-export function firstLight(){
+export function firstLight(ring:()=>void){
   const door=get<HTMLButtonElement>('ignite'),star=door.querySelector<HTMLElement>('.aureole')!;
   let opened=false,litAt=-1,deadline=0;
   function shine(){
@@ -23,6 +23,7 @@ export function firstLight(){
     if(deadline)shine();
   }
   door.onclick=e=>{
+    if(!opened)ring();
     const r=door.getBoundingClientRect();
     if(e.detail)kindle((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
     else kindle();
@@ -46,7 +47,7 @@ export function firstLight(){
   };
 }
 
-type Wish={line:string;date:number;day?:string};
+type Wish={line:string;date:number;day?:string;wall?:boolean};
 const storageKey=(id:Id)=>'observatory:lamps:v1:'+id;
 // 星灯与文章和星位分开存放。只将句子写入文本节点，不交给 HTML、URL 或内容集合。
 export function readLamps(id:Id):Wish[]{
@@ -58,6 +59,7 @@ export function readLamps(id:Id):Wish[]{
 export function createLamps(still:()=>boolean){
   const stage=get('stage'),button=get<HTMLButtonElement>('light-lamp'),group=get('wishes');
   const dialog=get<HTMLDialogElement>('wish'),input=get<HTMLInputElement>('wish-line');
+  const post=get<HTMLInputElement>('wish-wall');
   const error=get('wish-error'),hint=get('lamp-hint'),flight=get('flight'),list=get('wish-list');
   let world:Id|undefined,items:Wish[]=[],blocked=false;
   let hold=0,held=-1,x=0,y=0,hideHint=0,pressArtwork=false,consumed=false;
@@ -81,7 +83,7 @@ export function createLamps(still:()=>boolean){
     if(!world||dialog.open)return;
     cancel();hint.hidden=true;ground();
     get('wish-title').textContent=patterns.find(p=>p.id===world)!.name+' · 星灯';
-    input.value='';error.textContent=blocked?'无法读取本地星灯，请检查浏览器的网站存储权限。':'';
+    post.checked=false;input.value='';error.textContent=blocked?'无法读取本地星灯，请检查浏览器的网站存储权限。':'';
     list.replaceChildren(...items.map(({line,date},i)=>{
       const row=document.createElement('li'),time=document.createElement('time');
       const words=document.createElement('p'),remove=document.createElement('button');
@@ -94,7 +96,13 @@ export function createLamps(still:()=>boolean){
         draw();dialog.close();button.focus({preventScroll:true});
       };
       if(i===index){row.className='chosen';row.tabIndex=-1}
-      row.append(time,words,remove);return row;
+      const toggle=document.createElement('label'),box=document.createElement('input');
+      box.type='checkbox';box.checked=items[i].wall===true;toggle.className='wall-toggle';
+      toggle.append(box,'挂上星语墙');
+      box.onchange=()=>{
+        if(!save(items.map((wish,j)=>i===j?{...wish,wall:box.checked}:wish)))box.checked=!box.checked;
+      };
+      row.append(time,words,remove,toggle);return row;
     }));
     input.autofocus=index<0;dialog.showModal();
     if(index>=0)(list.children[index] as HTMLElement)?.focus();
@@ -104,7 +112,7 @@ export function createLamps(still:()=>boolean){
     if(!world||blocked)return false;
     try{
       localStorage.setItem(storageKey(world),JSON.stringify(next));
-      items=next;return true;
+      items=next;window.dispatchEvent(new Event('lamps-changed'));return true;
     }catch{
       error.textContent='未能保存，文字仍在输入框里。请检查本地存储权限和可用空间。';
       return false;
@@ -148,9 +156,9 @@ export function createLamps(still:()=>boolean){
     e.preventDefault();
     const line=input.value.trim();
     if(!world||!line){error.textContent='请先写下一句话。';input.focus();return}
-    if(!save([{line,date:Date.now(),day:day(new Date())},...items]))return;
+    if(!save([{line,date:Date.now(),day:day(new Date()),...(post.checked?{wall:true}:{})},...items]))return;
     dialog.close();input.value='';draw();rise();
-    get('status').textContent='星灯已保存在此浏览器，点亮的星星可以重读。';
+    get('status').textContent=post.checked?'已挂到小镇星语墙，仅此浏览器可见。':'星灯已保存在此浏览器，点亮的星星可以重读。';
   };
   get('wish-close').onclick=()=>dialog.close();
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};

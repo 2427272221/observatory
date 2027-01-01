@@ -1,0 +1,22 @@
+---
+import {tracks} from '../starmap/music';
+---
+<div id="turntable" role="group" aria-label="星河唱片">
+  <button id="play-disc" type="button">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="49"/><circle class="needle" pathLength="100" cx="50" cy="50" r="49"/>
+    </svg>
+  </button>
+  <div class="player-strip">
+    <button id="play-track" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21"/><circle class="needle" pathLength="100" cx="24" cy="24" r="21"/>
+        <path class="play" d="M19 15L33 24L19 33Z"/><path class="stop" d="M17 16h5v16h-5zM26 16h5v16h-5z"/>
+      </svg>
+    </button>
+    <div class="track-caption"><span id="track-title" aria-live="polite"></span><small id="elapsed"></small></div>
+    <div class="track-choices">
+      {tracks.map((t,i)=><button type="button" data-track={i}><small>0{i+1}</small>{t.name}</button>)}
+    </div>
+  </div>
+</div>

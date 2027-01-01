@@ -70,6 +70,7 @@ function previousVisit():Visit|undefined{
 }
 export function nightwatch(){
   const keeper=document.getElementById('keeper')!,speech=document.getElementById('watch-words')!;
+  const hint=document.getElementById('watch-hint')!;
   const last=previousVisit(),visit:Visit={at:Date.now(),places:{}};
   const history=document.getElementById('last-visit')!;
   const visited=patterns.filter(p=>last?.places[p.id]!==undefined)
@@ -115,7 +116,7 @@ export function nightwatch(){
   document.addEventListener('visibilitychange',visibility);
   const observer=new MutationObserver(visibility);
   for(const modal of document.querySelectorAll('dialog'))observer.observe(modal,{attributes:true,attributeFilter:['open']});
-  function dismiss(){clearTimeout(timer);speech.hidden=true}
+  function dismiss(){clearTimeout(timer);speech.hidden=hint.hidden=true}
   function say(text:string,caption:string){
     dismiss();speech.hidden=false;
     speech.querySelector('small')!.textContent='守夜人　·　'+caption;
@@ -123,8 +124,16 @@ export function nightwatch(){
     timer=window.setTimeout(dismiss,8000);
   }
   function greet(){
-    if(greeted||!last||!visible())return;
+    if(greeted||!visible())return;
     greeted=true;
+    const key='observatory:sound-hint:v1';
+    let first=!last;
+    try{first=!localStorage.getItem(key);localStorage.setItem(key,'seen')}catch{}
+    if(first&&!last&&document.getElementById('soundscape')!.getAttribute('aria-pressed')==='false'){
+      dismiss();hint.hidden=false;timer=window.setTimeout(dismiss,8200);
+      return;
+    }
+    if(!last)return;
     const place=visited[0];
     const words=!place?'又见面了，石阶还是那几级。':last.places[place.id]!>=60_000?
       '上次你在'+place.name+'停了很久。':'上次你来过「'+place.name+'」。';
@@ -133,7 +142,18 @@ export function nightwatch(){
   let period:Shift='lantern',sector=0;
   const turns=new Map<string,number>();
   function update(hour:number,index:number){
+    const before=period;
     period=shift(hour);sector=index;
+    if(keeper.dataset.shift&&before!==period&&visible()&&!world){
+      const welcome={
+        sweep:'天光刚到，我把露水扫到花根下了。',
+        read:'日头正好，替你在窗边留了个座。',
+        tea:'看，山尖红了。茶也刚煮好。',
+        lantern:'灯点起来了，一起等第一颗星吧。',
+        sleep:'夜深了，我把灯留在这一级石阶上。'
+      };
+      say(welcome[period],hours[period]);
+    }
     keeper.dataset.shift=period;
     keeper.title=hours[period]+' · 听守夜人说话';
     keeper.setAttribute('aria-label',keeper.title);
@@ -149,5 +169,5 @@ export function nightwatch(){
     turns.set(id,n+1);
     say(phrase,terms[sector]+' · '+skyNames[sky]);
   };
-  return {update,arrive,leave,dismiss,greet};
+  return {update,arrive,leave,dismiss,greet,say};
 }

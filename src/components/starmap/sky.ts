@@ -338,6 +338,7 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
     gl.uniform4f(band.captionBox,w/canvas.width,h/canvas.height,...f.captionHalf);
     gl.uniform1f(band.viewportHeight,h);
     gl.uniform1f(band.lodgeLight,f.lodges);
+    gl.uniform1f(band.dayGold,f.daylight);
     const fade=(1-.64*glow)*(1-smooth(.06,.58,travel));
     for(const [i,m] of hoops.entries()){
       const p=pose(f,i);

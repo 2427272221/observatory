@@ -1,0 +1,166 @@
+/* 推拉只改变画面，题签、星灯与触点一直在同一层。 */
+#verse,#detail,#motto{will-change:opacity}
+#watch-hint,#watch-words{pointer-events:none}
+#stage:has(#watch-hint:not([hidden])) #soundscape{border-color:#ffdf98;box-shadow:0 0 17px #f8c67555}
+#opening-sound,.actions #soundscape{
+  position:relative;color:#ffe2a0;gap:7px;letter-spacing:.08em;padding:0 14px;
+  background:linear-gradient(115deg,#08172bc9,#132d3cbe);border:1px solid #f1cc866e;
+  border-radius:28px;box-shadow:inset 0 0 14px #ffdb8c0e,0 3px 14px #00071833
+}
+#opening-sound{position:absolute;top:var(--edge);right:var(--side);font-size:14px;z-index:7}
+#stage:not([data-mode=opening]) #opening-sound,#stage:has(#ignite:is([hidden],.kindled)) #opening-sound{display:none}
+.actions #soundscape[aria-pressed=true],#opening-sound[aria-pressed=true]{border-color:#ffdb88;background:#62402cf2;color:#fff3c7;box-shadow:0 0 22px #ffad402e}
+#soundscape .sound-mark{width:22px;height:22px;opacity:1;color:currentColor}
+#soundscape[aria-pressed=true] .muted{display:none}
+#soundscape .muted{paint-order:stroke;filter:drop-shadow(1px -1px #112536)}
+#soundscape[aria-pressed=true] .sound-mark{animation:resonate 1.2s ease-in-out infinite alternate}
+@keyframes resonate{from{scale:1 .55}to{scale:1 1.05}}
+#stage:has(#pause[data-paused]) .sound-mark{animation-play-state:paused}
+#stage:not([data-arrived=sound]) #turntable{display:none}
+#turntable{position:absolute;inset:0;pointer-events:none;z-index:2}
+#play-disc{position:absolute;left:56.3%;top:49%;width:min(30.2vw,50vh);aspect-ratio:1;translate:-50% -50%;border-radius:50%}
+#turntable #play-disc{pointer-events:auto}
+#turntable svg{width:100%;height:auto;overflow:visible}
+#turntable circle{stroke:#ffdb9352;stroke-width:1;fill:none}
+#play-disc circle{stroke-width:.35}
+#play-disc circle:first-child{opacity:.45}
+#turntable .needle{stroke:#ffe299;stroke-width:2;stroke-dasharray:100;stroke-dashoffset:100;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+#play-disc .needle{stroke-width:.7}
+#play-disc:hover{box-shadow:0 0 26px #ffcb752b}
+.player-strip{position:absolute;bottom:10.5%;left:56.3%;translate:-50% 0;display:flex;align-items:center;gap:14px;white-space:nowrap;
+  color:#ffdf9e;text-align:left;padding:9px 18px;pointer-events:auto;background:linear-gradient(90deg,#04102500,#051328d6 10%,#051328d6 90%,#05132800)}
+.player-strip:before,.player-strip:after{position:absolute;content:"";height:1px;inset:0 0 auto;background:linear-gradient(90deg,transparent,#d8ab5685,transparent)}
+.player-strip:after{inset:auto 0 0}
+#play-track{width:46px;color:#ffdf9e}
+#play-track svg{fill:currentColor}
+#play-track[aria-pressed=false] .stop,#play-track[aria-pressed=true] .play{display:none}
+.track-caption{min-width:96px;letter-spacing:.16em}
+#elapsed{display:block;margin-top:4px;font:12px var(--mono);letter-spacing:.06em;color:#c7d3e1}
+.track-choices{display:flex;gap:5px}
+.track-choices button{font-size:15px;letter-spacing:.1em;padding-inline:12px;color:#ccd7e8;border-left:1px solid #dbbe834d}
+.track-choices small{font:11px var(--mono);opacity:.75}
+.track-choices [aria-pressed=true]{color:#ffe6a6;background:linear-gradient(100deg,#c2913a27,transparent);border-color:#ffd78f}
+@media(max-aspect-ratio:6/5){
+ #play-disc{left:50%;top:53.5%;width:min(48vw,50vh)}
+ .player-strip{bottom:auto;top:calc(53.5% + min(25vw,25vh) + 2vh);left:50%;gap:6px;padding:6px;max-width:98vw}
+ .track-choices button{font-size:14px;letter-spacing:.04em;padding:0 8px}
+ .track-choices small{display:none}
+}
+@media(max-width:630px) and (orientation:portrait){
+ .player-strip{width:100%;justify-content:center;padding:6px 0;gap:2px;flex-wrap:wrap}
+ #play-track{width:38px;min-height:38px;margin-right:10px}
+ .track-caption{display:flex;gap:12px;align-items:center;font-size:15px}
+ #elapsed{margin:0}
+ .track-choices{width:100%;justify-content:center}
+ .track-choices button{min-height:36px}
+ #stage[data-world=sound] .still-life{bottom:5%;width:17vw}
+}
+@media(max-height:690px) and (orientation:portrait){
+ .player-strip{top:68%;padding:3px 0}
+ #play-disc{top:53.5%}
+ #stage[data-world=sound] .still-life{bottom:4%;width:14vw}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .player-strip{bottom:14%;gap:5px;padding:2px 8px}
+ .track-choices small{display:none}
+ .track-choices button{font-size:12px;padding-inline:6px}
+ .track-caption{font-size:13px;min-width:84px}
+ #play-track{width:34px;min-height:36px}
+}
+@media(max-width:930px){.actions #soundscape{padding:0 9px}}
+@media(max-width:760px){
+ .actions #soundscape{padding:0 6px;min-height:37px}
+ .actions #soundscape span:last-child{display:inline}
+ .actions #soundscape{font-size:12px;gap:4px}
+ #soundscape .sound-mark{width:17px}
+}
+@media(max-width:545px){
+ .actions #fullscreen{display:none}
+ .actions #index{font-size:0}
+ .actions #index .i-index{display:inline;width:19px;height:19px}
+ .actions{gap:2px}
+ .actions button{min-width:37px}
+ header h1 .sigil{display:none}
+ header h1{grid-template-columns:auto}
+ header h1 span{grid-column:1}
+}
+@media(max-width:377px){
+ .actions #soundscape span:last-child{display:none}
+ .actions button,.actions #day-toggle,.actions #light-lamp,.actions #inspect-sky{min-width:32px}
+ .actions{gap:1px}
+}
+@media(prefers-reduced-motion:reduce){#opening-sound{display:none}}
+
+/* 灯架接在河面与近岸之间，避开文章的六处灯火。 */
+.on-wall,.wall-toggle{display:flex;gap:7px;align-items:center;cursor:pointer;min-height:39px}
+.on-wall{margin:-8px 0 12px;color:#ffdfa3}
+#wish .wall-toggle{grid-column:1;font-size:13px;color:#f3d396}
+#wish input[type=checkbox]{accent-color:#ffda85;width:17px;height:17px;cursor:pointer}
+.on-wall small{color:#c5cfde;font-size:11px}
+#wish-rack{width:min(94vw,760px);margin:18px auto 66px;text-align:center;color:#f4d196}
+.rack-title{font:clamp(24px,2.5vw,36px) var(--brush);letter-spacing:.25em}
+#wall-size{font:13px var(--serif);letter-spacing:.12em;margin-left:12px;color:#bdcbda}
+.rack-beam{display:flex;align-items:center;position:relative;margin:25px auto 10px;border-top:4px double #bd894b;justify-content:center}
+.rack-beam:before,.rack-beam:after{content:"";position:absolute;width:9px;height:9px;rotate:45deg;top:-8px;left:3%;background:#efc78b;box-shadow:0 0 0 3px #553e2e}
+.rack-beam:after{left:auto;right:3%}
+.rack-beam>button{font-size:24px;min-width:36px}
+#wall-lanterns{width:100%;display:flex;justify-content:space-evenly;height:130px}
+.paper-lamp{width:18%;position:relative;isolation:isolate}
+.paper-lamp:before,.unlit-lamp:before{position:absolute;content:"";height:100%;top:0;background:linear-gradient(#e2bc84,#b54c25);width:2px;z-index:-1}
+.paper-lamp i,.unlit-lamp{position:relative;display:grid;place-items:center;width:min(12vw,62px);height:74px;font:18px var(--serif);writing-mode:vertical-rl;letter-spacing:.1em;color:#541811;
+ background:repeating-linear-gradient(90deg,transparent 0% 19%,#8d2a223b 19% 21%),radial-gradient(ellipse,#fff7b2 6%,#ffb956 45%,#c23824 87%);border-radius:44% / 31%;border-block:4px solid #ffd992;box-shadow:0 0 30px #ff872b88,0 0 74px #d358262e}
+.paper-lamp i:after{content:"";position:absolute;top:110%;width:8px;height:22px;background:repeating-linear-gradient(90deg,#f5602c 0 1px,transparent 1px 2px)}
+.paper-lamp:is(:focus-visible,:hover) i{box-shadow:0 0 40px #ffa330,0 0 8px #ffd975}
+.paper-lamp:nth-child(even) i{translate:0 -10px}
+.unlit-lamp{margin-top:24px;filter:saturate(.48);opacity:.3;box-shadow:none}
+.unlit-lamp:before{top:-28px;height:24px}
+#wall-note{font-size:14px;color:#c3cedb;letter-spacing:.06em}
+#wall-letter{width:min(90vw,470px);padding:0;border:1px solid #e8be749e;color:#ffebb9;background:radial-gradient(ellipse at 40% 0%,#673027,#291823 55%,#130f20);text-align:center}
+#wall-letter::backdrop{background:#010a19ae}
+#wall-letter article{padding:44px 20px 36px}
+#wall-letter button{position:absolute;top:6px;right:6px;min-width:44px}
+#wall-letter span,#wall-letter small{font-size:13px;color:#edc48f;letter-spacing:.16em}
+#wall-letter p{font:clamp(21px,4vw,30px)/1.8 var(--serif);letter-spacing:.08em;margin:26px auto;overflow-wrap:anywhere;text-wrap:balance}
+@media(max-width:400px){#wall-note{font-size:12px}.on-wall small{letter-spacing:0}#wish .on-wall{font-size:13px}}
+#festival-sky,#festival-river{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#festival-river{z-index:2}
+#stage:not([data-mode=explore]) #festival-sky,#stage[data-world] #festival-sky{opacity:0}
+#festival-menu{position:relative}
+#festival-toggle{color:#ffe2ad;gap:6px}
+#stage[data-world] #festival-menu{display:none}
+#festival-options{position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;padding:10px 12px;background:linear-gradient(155deg,#332134fc,#081225fc);box-shadow:0 16px 44px #01061777;border-block:1px solid #ffe1a866;width:173px;pointer-events:auto;max-height:70dvh;overflow:auto}
+#festival-options small{font-size:12px;display:block;padding:6px 0 10px;text-align:center;color:#e1cdb2;border-bottom:1px solid #ddc28844}
+#festival-options button{width:100%;font-size:14px}
+#festival-options [aria-pressed=true]{color:#ffe28c;background:#ffb74612}
+#stage[data-festival] #festival-toggle svg{color:#ffd88c;fill:#dd522b;filter:drop-shadow(0 0 6px #f79042)}
+#stage:has(#festival-options:not([hidden])) header{opacity:1}
+@media(max-width:860px){#feast-face{display:none}}
+@media(max-width:660px){#feast-face{display:none}#festival-toggle svg{width:18px}#fullscreen{display:none}}
+@media(max-width:470px){#festival-options{translate:-43% 0}.actions #index{min-width:30px}}
+/* 同一张天象盘上的目镜与宿印 */
+.scope-head,#scope-info{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.scope-head small,#magnitude{font-size:13px;letter-spacing:.06em;color:#c4daed}
+#scope-toggle{color:#ffe0a4;font-size:16px;min-height:39px}
+#scope-toggle[aria-pressed=true]{color:#94ede2}
+.scope-field{position:relative}
+#eyepiece{position:absolute;translate:-50% -50%;width:37.2%;height:auto;border-radius:50%;outline:2px solid #f8d191;box-shadow:0 0 0 6px #0b1b34,0 0 0 7px #cbab7194,0 8px 38px #010716cc;pointer-events:none}
+[data-scope] #celestial{cursor:crosshair;touch-action:none}
+#scope-info{padding:6px 0;text-align:left;border-block:1px solid #dfbc7952;color:#ffdd9c}
+#scope-info div{flex:1}
+#scope-name{display:block;font-size:18px;font-weight:400;letter-spacing:.12em}
+#scope-info button{font-size:14px;letter-spacing:.06em}
+#scope-stamp{border:1px solid #c99b5e9e;background:#d78b3021;padding:0 12px}
+#scope-stamp:disabled{color:#acbdcb;border-color:#acbdcb44;background:none;cursor:default}
+#mansions [data-found]{color:#ffde90;box-shadow:inset 0 -2px #db9f49}
+.mansion-group path.observed{fill:#ffe9ac;stroke:#ffbf5e}
+#mansion-leaf li.observed .unlit{background:#ffd778;box-shadow:0 0 16px #fc9947}
+#mansion-leaf .observed small{color:#ffde93}
+@media(max-width:720px){
+ .scope-field{width:min(100%,max(214px,32dvh));margin:auto}
+ #almanac[data-scope] .scope-field{width:min(100%,max(226px,38dvh))}
+ #almanac .scope-field #celestial{width:100%}
+ .scope-head small,#magnitude{font-size:11px}
+ #scope-name{font-size:15px}
+ #scope-info button{font-size:12px}
+ #scope-stamp{padding:0 6px}
+}

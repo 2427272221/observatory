@@ -5,7 +5,8 @@ import { once } from 'node:events';
 import sharp from 'sharp';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { preview } from './serve.mjs';
-import { patterns } from '../src/components/starmap/catalog.ts';
+import {verseAt} from '../src/components/starmap/verses.ts';
+import { patterns,terms } from '../src/components/starmap/catalog.ts';
 
 const ids=['make','research','image','sound','text','life','far'];
 const server=preview(0);
@@ -270,7 +271,8 @@ async function transitions(){
   // 有内容时题诗不变，标题列表在完全隐去的一帧清空。空境仍检查换字。
   const occupied=await p.locator('.lantern').count();
   const swap=occupied?data.findIndex(([, ,count])=>count===0):data.findIndex(([copy])=>copy==='此星未亮');
-  if(occupied)assert.ok(data.every(([copy])=>copy===patterns.find(p=>p.id==='visual').verse));
+  const expected=verseAt(terms.indexOf(await p.locator('#term').textContent()),patterns.findIndex(p=>p.id==='visual'));
+  if(occupied)assert.ok(data.every(([copy])=>copy===expected));
   assert.ok(swap>0&&data[swap][1]===0&&data[swap-1][1]<.35);
   assert.ok(data.slice(0,swap).some(([,a])=>a>0&&a<1));
   assert.ok(data.slice(swap).some(([,a])=>a>0&&a<1));

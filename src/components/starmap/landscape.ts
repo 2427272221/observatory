@@ -1,4 +1,4 @@
-import {smooth,type Frame} from './math';
+import {ease,smooth,type Frame} from './math';
 import {patterns} from './catalog';
 
 const element=(id:string)=>document.getElementById(id)!;
@@ -51,8 +51,23 @@ export function landscape(){
   const crest=element('crest'),gorge=element('gorge');
   const ranges=Array.from(document.querySelectorAll<HTMLElement>('.range'));
   const fog=Array.from(document.querySelectorAll<HTMLElement>('.fog'));
+  // 只让近枝离焦，不对整幅画面做模糊。随航程逆行，抵达或跳过时清掉滤镜。
+  const leaves=[...document.querySelectorAll<HTMLElement>('#shore .bough,#shore .old-pine,#shore .thicket,#gorge .bough,#gorge .old-pine,#gorge .thicket,.still-life')];
+  let previous=-1;
+  function focus(t:number){
+    if(t===previous)return;
+    previous=t;
+    const fall=ease(0,.45,t)*(1-ease(.5,1,t));
+    for(const leaf of leaves){
+      const incoming=!leaf.closest('#shore');
+      const amount=fall*(incoming?1.2:1);
+      leaf.style.filter=amount?'blur('+(amount*5).toFixed(2)+'px)':'';
+      leaf.style.scale=amount?String(1+amount*.28):'';
+    }
+  }
   return (f:Frame)=>{
     const {w,h,time:t}=f;
+    focus(f.travel);
     const k=patterns[f.destination]?.id==='visual'?f.world:0;
     const x=f.driftX+Math.sin(f.yaw)*.62,y=f.driftY+Math.sin(f.pitch)*.82;
     const arrival=1-smooth(4.07,6.76,f.intro);

@@ -5,6 +5,11 @@ export const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 export const smooth=(a:number,b:number,x:number)=>{
   const p=clamp((x-a)/(b-a));return p*p*(3-2*p);
 };
+// 同一条四次曲线，首尾速度为零，后半段以更长的尾音收束。
+export function ease(a:number,b:number,x:number){
+  const u=clamp((x-a)/(b-a));
+  return u*u*(6+u*(3*u-8));
+}
 export function random(seed:number){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }

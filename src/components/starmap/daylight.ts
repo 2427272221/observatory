@@ -1,4 +1,4 @@
-import {mix,smooth,type Frame} from './math';
+import {mix,ease,type Frame} from './math';
 
 // 时段属于访客的本地民用时间。星历、月相与信件日期始终用真实日历。
 const periods=['dawn','day','dusk','night'] as const;
@@ -33,7 +33,16 @@ export function skyColors(f:Frame){
 }
 
 // 把天光、季节反光和暗角烘成小幅透明底片。停住时跨帧只采样同一张纹理。
-const washes=new Map<string,string>();
+type Wash={canvas:HTMLCanvasElement;url:string};
+const washes=new Map<string,Wash>();
+const snapshot=(canvas:HTMLCanvasElement)=>({canvas,url:'url('+canvas.toDataURL()+')'});
+function composite(old:Wash,current:Wash,veil:number){
+  const c=document.createElement('canvas');c.width=288;c.height=192;
+  const ink=c.getContext('2d')!;
+  ink.globalAlpha=veil;ink.drawImage(old.canvas,0,0);
+  ink.globalAlpha=1-veil;ink.drawImage(current.canvas,0,0);
+  return snapshot(c);
+}
 function atmospherePlate(index:number,season:number){
   const key=index+'-'+season;
   const cached=washes.get(key);
@@ -53,9 +62,9 @@ function atmospherePlate(index:number,season:number){
   layer(ctx.createLinearGradient(0,0,0,h),[[0,'#02051650'],[.19,'transparent'],[.77,'transparent'],[1,'#01051280']]);
   ctx.scale(w,h);
   layer(ctx.createRadialGradient(.55,.48,.32,.55,.48,.77),[[0,'transparent'],[1,'#01071555']]);
-  const url='url('+canvas.toDataURL()+')';
-  washes.set(key,url);
-  return url;
+  const wash=snapshot(canvas);
+  washes.set(key,wash);
+  return wash;
 }
 
 export function daylight(f:Frame,refresh:()=>void){
@@ -65,7 +74,7 @@ export function daylight(f:Frame,refresh:()=>void){
   let choice:Choice='auto',target=-1,start=0,blending=false;
   const from=f.sun.slice();
   const surfaces=[el('artwork'),el('town-scene')];
-  let plate='';
+  let plate:Wash|undefined,previousPlate:Wash|undefined;
   function close(focus=false){
     panel.hidden=true;button.setAttribute('aria-expanded','false');
     if(focus)button.focus({preventScroll:true});
@@ -118,9 +127,14 @@ export function daylight(f:Frame,refresh:()=>void){
     f.ridge.set(colors(ridge));
     const current=atmospherePlate(next,f.season);
     if(current!==plate){
+      // 中途改选时保留眼前混色，旧图的权重也从当前帧继续。
+      const veil=Number(surfaces[0].style.getPropertyValue('--veil'));
+      previousPlate=plate&&previousPlate&&veil>0&&veil<1
+        ? composite(previousPlate,plate,veil)
+        : plate||current;
       for(const surface of surfaces){
-        surface.style.setProperty('--old-wash',plate||current);
-        surface.style.setProperty('--wash',current);
+        surface.style.setProperty('--old-wash',previousPlate.url);
+        surface.style.setProperty('--wash',current.url);
       }
       plate=current;
     }
@@ -130,7 +144,7 @@ export function daylight(f:Frame,refresh:()=>void){
     return auto?h:samples[next];
   }
   function step(still:boolean){
-    const u=still?1:smooth(0,2000,performance.now()-start);
+    const u=still?1:ease(0,2000,performance.now()-start);
     for(let i=0;i<4;i++)f.sun[i]=mix(from[i],Number(i===target),u);
     blending=u<1;
     for(const surface of surfaces)surface.style.setProperty('--veil',String(1-u));

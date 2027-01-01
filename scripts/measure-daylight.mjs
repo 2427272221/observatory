@@ -7,7 +7,7 @@ import {cpus,freemem} from 'node:os';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {patterns} from '../src/components/starmap/catalog.ts';
 import assert from 'node:assert/strict';
-const out='artifacts/daylight/acceptance';
+const out=process.env.DAYLIGHT_CAPTURE||'artifacts/daylight/acceptance';
 mkdirSync(out,{recursive:true});
 const desktopOnly=process.argv.includes('--desktop');
 const id=process.argv.slice(2).find(arg=>!arg.startsWith('--'))||(desktopOnly?'fps-desktop':'fps');
@@ -36,7 +36,7 @@ try{
   const host=desktopOnly?await browser.newBrowserCDPSession():null;
   if(cd)await cd.send('Performance.enable');
   async function snapshot(){
-   if(!cd)return;
+   if(!cd)return {host:hostTimes()};
    const {metrics}=await cd.send('Performance.getMetrics');
    const {processInfo}=await host.send('SystemInfo.getProcessInfo');
    return {host:hostTimes(),processInfo,page:Object.fromEntries(metrics.map(m=>[m.name,m.value]))};
@@ -57,10 +57,10 @@ try{
    const intervals=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b);
    const fps=+(1000*intervals.length/times.at(-1)).toFixed(2);
    const result={device,scene,fps,p99:+intervals[Math.floor(intervals.length*.99)].toFixed(2),max:+intervals.at(-1).toFixed(2),over25:intervals.filter(n=>n>25).length};
-   if(before&&end){
+   result.freeMiB=[before.host.freeMiB,end.host.freeMiB];
+   result.hostBusyPct=+(100*(1-(end.host.idle-before.host.idle)/(end.host.total-before.host.total))).toFixed(1);
+   if(cd){
     const perFrame=key=>+((end.page[key]-before.page[key])*1000/intervals.length).toFixed(3);
-    result.freeMiB=[before.host.freeMiB,end.host.freeMiB];
-    result.hostBusyPct=+(100*(1-(end.host.idle-before.host.idle)/(end.host.total-before.host.total))).toFixed(1);
     // 仅统计本次 Chrome 实例前后都存在的进程。差值包含系统开销与其他应用，短命进程也可能算在其中。
     const chromeSeconds=end.processInfo.reduce((sum,item)=>{
       const first=before.processInfo.find(p=>p.id===item.id);

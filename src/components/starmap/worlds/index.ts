@@ -5,6 +5,7 @@ import { lights } from './light';
 import { circuit } from './circuit';
 import { nebula } from './nebula';
 import { film } from './film';
+import type {Playback} from '../player';
 import { vinylPlanet } from './vinyl';
 import { scrollPlates } from './scrolls';
 import { town } from './town';
@@ -15,7 +16,7 @@ type World=keyof typeof artists;
 export const isMicro=(id:Id):id is World=>id in artists;
 export type Entry={title:string;href:string;point:{x:number;y:number};brightness:number;cover:string};
 
-export function worlds(attachRoof:()=>void){
+export function worlds(attachRoof:()=>void,playback:(still:boolean)=>Playback){
   const root=document.getElementById('micro')!;
   const art=document.getElementById('artwork')!;
   const pins=document.getElementById('pins')!;
@@ -28,6 +29,7 @@ export function worlds(attachRoof:()=>void){
   let pressed:Pair|undefined;
   // 天文星表异步就绪、整分钟校时和天空切换只影响上层。静止的境内光点
   // 只在底片、朝向、按下位置或键盘焦点改变时才需要重新提交。
+  let lastX=NaN,lastY=NaN,lastScale=NaN;
   let frozen=false,frozenFocus=-1;
   let drag:{x:number;y:number;pointer:number}|undefined;
   type CachedFrame={base:HTMLCanvasElement;scene:Scene;w:number;h:number;ratio:number};
@@ -117,7 +119,7 @@ export function worlds(attachRoof:()=>void){
   }
   function layout(f:Frame){
     pressed=undefined;frozen=false;
-    width=f.w;height=f.h;
+    lastScale=NaN;width=f.w;height=f.h;
     live??=lights();
     const {layer,pen}=live;
     if(id==='text'){
@@ -151,7 +153,7 @@ export function worlds(attachRoof:()=>void){
     }else{
       const p=plate(width,height,pen,id==='life');
       art.replaceChildren(p.paper.canvas,layer);
-      scene=artists[id](p) as Scene;
+      scene=id==='sound'?vinylPlanet(p,playback):artists[id](p) as Scene;
       if(id==='life')attachRoof();
     }
     const base=art.firstElementChild as HTMLCanvasElement;
@@ -186,10 +188,12 @@ export function worlds(attachRoof:()=>void){
       return {node,index};
     });
     pins.replaceChildren(...links.map(link=>link.node));
+    lastScale=NaN;
     locate();
   }
   function locate(scale=1,dx=0,dy=0){
-    if(!scene)return;
+    if(!scene||(!scene.turn&&lastScale===scale&&lastX===dx&&lastY===dy))return;
+    lastScale=scale;lastX=dx;lastY=dy;
     for(const {node,index} of links){
       const [u,v]=scene.slots[index];
       const x=Math.round((width/2+(u-width/2)*scale+dx)*8)/8;
@@ -236,7 +240,7 @@ export function worlds(attachRoof:()=>void){
       if(id==='far'&&farFrame&&farFrame.w===width&&farFrame.h===height&&scene!==farFrame.scene){
         layout(f);
       }
-      root.style.opacity=String(f.world);
+      if(root.style.opacity!==String(f.world))root.style.opacity=String(f.world);
       if(!f.world)return;
       const [x,y]=scene.drift&&!still?scene.drift(f.time):[0,0];
       const dx=Math.round(x*8)/8,dy=Math.round(y*8)/8;

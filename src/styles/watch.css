@@ -9,7 +9,7 @@
 #keeper svg{display:block;width:100%;overflow:visible;will-change:transform}
 #keeper:is(:focus-visible,:hover){background:radial-gradient(ellipse,#ffcb6a38,transparent 72%)}
 #keeper:is(:focus-visible,:hover):after{position:absolute;content:"守夜人";bottom:100%;width:100%;left:0;color:#ffe4ae;font-size:12px}
-#watch-post:has(#watch-words:not([hidden])) #keeper:after{display:none}
+#watch-post:has(:is(#watch-words,#watch-hint):not([hidden])) #keeper:after{display:none}
 #keeper .pose{display:none}
 /* 未当值的动作不占用 SVG 布局与动画时钟。 */
 #keeper:not([data-shift=sweep]) .pose-sweep *,
@@ -44,23 +44,23 @@
 @keyframes carry-light{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
 @keyframes doze{0%,100%{transform:rotate(-25deg) scaleY(.86)}66%{transform:rotate(-31deg) scaleY(.8)}}
 #stage:has(#pause[data-paused]) #keeper *{animation-play-state:paused}
-#watch-words{
+:is(#watch-words,#watch-hint){
   position:absolute;bottom:calc(100% + 11px);right:12%;width:max-content;max-width:min(74vw,370px);
   border-right:1px solid #e7c07c9e;padding:12px 17px 14px 26px;text-align:right;
   letter-spacing:.08em;line-height:1.8;color:#fff0d2;font-size:clamp(15px,1.2vw,18px);
   background:linear-gradient(100deg,#07132600,#08162ce6 9%,#07132df5);text-wrap:balance;
 }
-#watch-words small{display:block;color:var(--gold);font-size:12px;letter-spacing:.15em}
-#watch-words:after{content:"";position:absolute;right:-3px;bottom:-2px;width:5px;height:5px;background:#ffe498;rotate:45deg}
+:is(#watch-words,#watch-hint) small{display:block;color:var(--gold);font-size:12px;letter-spacing:.15em}
+:is(#watch-words,#watch-hint):after{content:"";position:absolute;right:-3px;bottom:-2px;width:5px;height:5px;background:#ffe498;rotate:45deg}
 @media(max-aspect-ratio:6/5),(max-width:760px) and (orientation:portrait){
   #watch-post{left:calc(84% - clamp(64px,14vw,116px));bottom:calc(var(--edge) + 113px);width:clamp(59px,13.6vw,82px)}
   #stage:not([data-world]) footer{bottom:calc(var(--edge) + 53px)}
-  #watch-words{right:-12vw;max-width:75vw;font-size:15px}
+  :is(#watch-words,#watch-hint){right:-12vw;max-width:75vw;font-size:15px}
 }
 @media(max-width:359px) and (orientation:portrait){#watch-post{left:calc(84% - 75px)}}
 @media(max-height:600px){
   #watch-post{bottom:calc(var(--edge) + 54px);width:56px}
-  #watch-words{right:-8vw;font-size:14px;max-width:60vw;padding:7px 10px 7px 24px}
+  :is(#watch-words,#watch-hint){right:-8vw;font-size:14px;max-width:60vw;padding:7px 10px 7px 24px}
 }
 @media(max-height:600px) and (orientation:portrait){
   #watch-post{bottom:calc(var(--edge) + 105px)}

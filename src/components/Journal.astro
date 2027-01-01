@@ -19,6 +19,7 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
   <div class="landing">
     <div id="town-scene">
       <Roof/>
+      <canvas id="festival-river" aria-hidden="true" hidden></canvas>
       {groups.map((group,i)=><div class="fire-group" hidden={i>0}>
         {group.map(star=><a class="town-fire" href={hrefFor(star)} aria-label={star.data.title}>
           <i aria-hidden="true"></i><span>{star.data.title}{star.data.notice && <small class="notice">{star.data.notice}</small>}</span>
@@ -33,6 +34,20 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
     <a class="to-map" href="#stage">回到星图 <Icon name="next"/></a>
     {!stars.length?<div class="silent"><p>此星未亮</p></div>:<h2 class="town-title">最近更新</h2>}
   </div>
+  <section id="wish-rack" aria-labelledby="wall-title">
+    <div class="rack-title"><span id="wall-title">星语墙</span><small id="wall-size"></small></div>
+    <div class="rack-beam">
+      <button id="older-wish" aria-label="上一架星灯">‹</button>
+      <div id="wall-lanterns"></div>
+      <button id="newer-wish" aria-label="下一架星灯">›</button>
+    </div>
+    <p id="wall-note">在八境长按点灯，勾选「也挂到小镇星语墙」</p>
+    <dialog id="wall-letter" aria-label="灯下星语">
+      <article><small></small><p></p><span>星语墙　·　仅本机可见</span>
+        <button class="square" aria-label="收起星语" autofocus><Icon name="close"/></button>
+      </article>
+    </dialog>
+  </section>
   <div class="folio">
     {stars.length>0&&<section class="latest" aria-label="最近更新">
       <ol class="timeline">

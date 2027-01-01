@@ -135,9 +135,9 @@ async function run(phone,weak=false){
  await p.evaluate(()=>document.fonts.ready);
  assert.equal(await attr('#stage','data-renderer'),weak?'canvas':'webgl2');
  assert.equal(await attr('#stage','data-period'),phone?'night':'day');
- assert.equal(await p.locator('.town-fire .notice').count(),16);
+ assert.equal(await p.locator('.town-fire .notice').count(),24);
  assert.equal(await p.locator('.postscripts .notice').count(),2);
- assert.equal(await p.locator('.timeline .notice').count(),16);
+ assert.equal(await p.locator('.timeline .notice').count(),24);
  await hit('#weather');
  for(const [t,phase,shift] of [['04:59','night','sleep'],['05:00','dawn','sweep'],['07:59','dawn','sweep'],['08:00','day','read'],['16:59','day','read'],['17:00','dusk','tea'],['18:59','dusk','tea'],['19:00','night','lantern'],['22:59','night','lantern'],['23:00','night','sleep']]){
    await at('07',t);await state(phase,shift);
@@ -172,7 +172,7 @@ async function run(phone,weak=false){
      return {id,layer:layers.map(el=>el.getAttribute('class')),count:links.length,covered:hidden.length,overlap:collisions.length};
    },id);
    record.worlds.push(result);
-   if(result.count!==2||result.covered||result.layer.length!==1||result.overlap)issues.push(result);
+   if(result.count!==3||result.covered||result.layer.length!==1||result.overlap)issues.push(result);
    await shot(id);
    if(!stills){
      await contribution(id==='visual'?'.moon-bridge':'.still-life');

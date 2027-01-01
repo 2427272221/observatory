@@ -1,0 +1,35 @@
+---
+const doors=['图谱站','GitHub 主页','梦境气象站'];
+---
+<section id="station" tabindex="-1" aria-labelledby="station-name">
+  <h2 id="station-name">小镇驿站</h2>
+  <p>星门之外，还有两处灯火。</p>
+  <div class="doors">
+    {doors.map((s,i)=><button class="portal" disabled={i===2} aria-haspopup={i===2?undefined:"dialog"}>
+      <svg viewBox="0 0 160 192" fill="none" stroke="currentColor" aria-hidden="true">
+        <path d="M17 179V77a63 63 0 0 1 126 0v102M8 180h144M2 186h156M25 179V77a55 55 0 0 1 110 0v102"/>
+        <path opacity=".6" stroke-dasharray="2 5" d="M31 178V78a49 49 0 0 1 98 0v100"/>
+        <path d="m6 63 9 4 8-4-8-4ZM137 63l8 4 9-4-9-4ZM74 13l6-9 6 9-6 9Z" fill="currentColor"/>
+        <path d="M25 154l24-16 26 13 36-26 24 10v44H25Z" fill="currentColor" opacity=".18"/>
+        <path d="m25 166 26-14 21 9 37-15 26 11v22H25Z" fill="currentColor" opacity=".35"/>
+      </svg>
+      <span>{s}</span><small>{i===2?'未通':'叩门 ↗'}</small>
+    </button>)}
+  </div>
+  <dialog id="gate-confirm" class="lacquer" aria-labelledby="depart">
+    <h3 id="depart"></h3><p>将在新标签页打开</p><small></small>
+    <div><button id="stay">留在小镇</button><a id="depart-link" target="_blank" rel="noopener noreferrer">确认前往 ↗</a></div>
+  </dialog>
+</section>
+<script>
+  const urls=['https://2427272221.github.io/lung-immune-atlas/','https://github.com/2427272221'];
+  const dialog=document.querySelector<HTMLDialogElement>('#gate-confirm')!;
+  const link=dialog.querySelector('a')!;
+  document.querySelectorAll<HTMLButtonElement>('.portal:enabled').forEach((b,i)=>b.onclick=()=>{
+    dialog.querySelector('h3')!.textContent='前往'+b.querySelector('span')!.textContent+'？';
+    dialog.querySelector('small')!.textContent=link.href=urls[i];
+    dialog.showModal();
+  });
+  link.onclick=dialog.querySelector('button')!.onclick=()=>dialog.close();
+  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+</script>

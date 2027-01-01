@@ -18,6 +18,45 @@ npm run dev
 - `npm run verify` 运行交互与内容验收
 - `npm run new -- <constellation> <title>` 新建一条内容
 
+## 批四 · 访客指南
+
+- 进入星图索引，按「中 / EN」切换题字，也可用 Alt+L。八境名称、题诗和索引跟随切换，保留本机选择。题诗按 24 节气换景，正文保留原文。方向键和 Home、End 可在索引中选境。Enter 进入，Esc 返回，Tab 从返回键依次走到文章和观测手记。连星可用方向键选择、Enter 或空格落点、Tab 到命名键。页首 Tab 提供跳到小镇或正文的链接。
+- 放大镜或 Ctrl+K / ⌘K 打开命令面板。可搜公开篇名、标签、摘要、正文及附页，也可用空格并列找词，例如「单细胞 相遇」。小镇驿站的图谱站指向 [lung-immune-atlas](https://2427272221.github.io/lung-immune-atlas/)，需二次确认。
+- 订阅入口位于小镇驿站下方，两个源分别为 `/observatory/rss.xml` 与 `/observatory/atom.xml`。各含 24 篇公开示例及 Now。修改 Now 时同步修改 `src/content/pages/now.md` 的 updated 日期，RSS 使用修订日期区分更新，Atom 保留稳定地址与 updated 时间。
+- 静态构建在 HTTPS 或回环地址下支持安装。首次联网等星图载入并完成缓存，即可离线重开。已访公开文章和配图随访问保存，未访页提示联网后重试。更新时在星图守夜人处点「更新星图」，也可稍后再换。清理浏览器站点数据会清掉离线内容和本机收藏。离线缓存并不主动下载音轨和四象大图。图标源稿见 `public/icons/armillary.svg`，用 `npm run assets:icons` 生成 96、180、192、512 四种 PNG。
+- 研究境「星表小图」直接在构建时解包 `public/sky/hyg4.bin` 和 `names.bin`。HYG v4.0 样本先保留主星官成员，再按视星等补足 3,000 星。按整数左闭右开分箱，每宿按星表下标去重。数据改编依照 [授权说明](public/sky/NOTICE.txt)，图中没有园主项目数据。
+- 远方境「观测日历」依据 [AMS 2026/27](https://www.amsmeteors.org/calendar/) 页面所示的 12 组 2027 峰夜。跨年象限仪座从 2026 年 12 月开始。时刻以历表说明为准。Now 继续采用典型活动期，不外推峰夜。
+- 过境表使用 [CelesTrak ISS 25544 TLE](https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE) 和 satellite.js 的 SGP4 推算。参考上海 31.23°N、121.47°E，海拔零米，UTC+8。只显示历元后七天中仰角至少 10°、太阳低于 −6° 且通过圆柱地影判定的连续受光段，采样间隔 10 秒，最短显示 30 秒。实际可见性还受大气、地形、机动影响。过期时请看 [NASA 最新过境](https://spotthestation.nasa.gov/)。更新时将新的三行轨道根数保存为 `scripts/iss.tle`，运行 `npm run assets:iss` 并重新构建，页面不访问定位接口。
+
+## 批四 · 本地复验
+
+Node.js 22.18+ 或 24、Chrome、FFmpeg 和 FFprobe。安装锁定依赖后，给每轮使用独立目录名。以下命令只构建本地静态站并使用回环地址。
+
+```bash
+npm run batch:four -- sample01 check build templates verify:layout verify:fourth verify:third verify:daylight verify:garden verify:wall verify verify:radio profile measure record:fourth review:fourth
+```
+
+结果在 `artifacts/batch4/sample01/`。检查 run.log 各项退出状态。profile 通过 CDP 观察合成层、可见透明面、样式改写和主线程开销，含探针与截图，单独留存。measure 顺序执行原三组五秒采样，一轮 48 个非对照场景，四个空白对照单列，三组原有的单场 59 FPS 断言均保留。只要一场低于门槛，相应命令仍然失败。整轮目标至少 44 项达标。单独运行旧工具时不要与采样或录屏并行。verify 的 3B 三秒门槛另计。
+
+批四专项用独立 dist 副本模拟版本更换，在独立浏览器上下文断网，验证查询直达、已访图文和新标签隔离。在录制时跨站请求仅于本机核对地址。两个标签共用一个临时浏览器上下文，首个标签继续收录页面真实音频。成片入口为 `fourth/index.html`，默认静音。台式与触屏模拟各保留八幅合成帧，使用音视频轨、章节、截图时间、像素差与哈希核验。编码帧率不计入原生性能。
+
+## 批三 · 访客指南
+
+- 在星图工具栏点「连星」，依次选择星点，双击最后一颗或点「命名」。至少选两颗不同的星，名字一至八个字。在「图鉴 → 集星册 → 我的星座」中显示、隐藏、下载卡片或确认删除。线条和星灯一样仅在本机保存，清除网站数据会丢失。
+- 点顶栏电台开始循环播放。守夜人每曲报幕一次，声音境共用同一唱针。切换八境时曲子继续，进入独立文章页会离开星图。声景键可一键静音。三个报幕文件在 public/radio/，源台词和离线生成命令在 scripts/announcer.ps1。只有重制报幕时才需要 Windows 简体中文 SAPI 和 FFmpeg。npm run assets:radio 使用本机 Chrome 和 FFmpeg 将 music.ts 的合成结果预渲染为 16 位 FLAC，核对声道采样和时长。访客点播后才读取音频，解码失败时回退到原合成器。
+- Ctrl+K、⌘K 或放大镜可查八境、公开文章及常用功能。小镇驿站外跳需确认，未通的门不可用。阅读页可选宣纸和三档字号，设置保存在浏览器。打印时自动显示卷轴边框。
+- 顶栏流星雨是模拟景观，可在八境长按点灯。当地节气日 19 时至次日 5 时或少数普通夜晚可遇流星。Now 中的天象独立计算，行星使用与天象盘相同的参考位置和仰角门槛。流星雨以 [AMS 2026/27 年历](https://www.amsmeteors.org/calendar/) 的十二群活动日期为参考，按月日求交，不能当作逐年峰值预报。
+- 八篇新增示例图文署名 pub.kk，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。scripts/new-plates.mjs 保存制版源稿，运行会重制这八份 Markdown 和 WebP，园主替换内容后请勿覆盖。
+
+## 批三 · 本地验收
+
+每轮使用未用过的 GARDEN_CAPTURE、DAYLIGHT_CAPTURE、THIRD_CAPTURE 等输出目录，保留失败记录。命令按以下顺序串行执行。
+
+1. 运行 npm run check 和 npm run build。npm run verify:third 覆盖双端交互、卡片像素尺寸、404 实际状态码与发布文本隐私扫描。星门在测试中拦截外网请求，只核对新标签目标、确认与隔离。
+2. npm run verify:radio 使用音频时钟跑两端完整三曲和下一次曲首。再运行 npm run verify:garden、npm run verify:wall、npm run verify:daylight 和 npm run verify。
+3. 依次运行 npm run measure:garden、npm run measure:daylight 和 npm run measure:third。原生 rAF 每场连续采样五秒，每场至少 59 FPS。三组分别覆盖双端 14、26、8 个非对照场景，整轮判定。原版 verify 的 3B 独立三秒门槛也保留。
+4. 确认采样程序已经退出，再运行 npm run record:third 和 npm run review:third。两端各八章和八张原始合成帧，真实 PCM 总线转 AAC。阅读与迷路页用同一浏览器的第二标签展示，原标签继续收音。预览页默认为静音。成片编码帧率不计作性能结果。
+
 ## 观星台批二验收
 
 先执行 `npm run check` 和 `npm run build`。浏览器验收使用本机 Chrome 和回环地址，手机端在独立的触屏上下文中运行。按顺序执行下列命令，避免录屏、编码或另一个测试窗口干扰帧率采样。

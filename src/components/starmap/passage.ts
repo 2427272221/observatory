@@ -70,6 +70,25 @@ function scroll({c,w,h,t}:Shot,map:ReturnType<typeof scrollTextures>){
   c.restore();
 }
 
+// 一次生成多层水痕。铺开的方向只取自原有缓动时钟，折返时原路退墨。
+function washTexture(){
+  const sheet=canvas(768,768,1),c=brush(sheet,1),rand=random(83);
+  c.translate(384,384);
+  for(let j=0;j<24;j++){
+    c.beginPath();
+    for(let i=0;i<=384;i++){
+      const a=tau*i/384;
+      const r=330-j*4+11*Math.sin(a*13+j*.2)+8*Math.sin(29*a)+18*Math.sin(a*5)+rand()*13;
+      c.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+    }
+    c.closePath();c.fillStyle=j<6?'#32475835':'#03091763';c.fill();
+  }
+  for(let i=0;i<480;i++){
+    const a=rand()*tau,r=300+rand()*76;
+    dot(c,Math.cos(a)*r,Math.sin(a)*r,rand()**4*7+.45,'#0512249e');
+  }
+  return sheet;
+}
 function streetHouse(){
   const layer=canvas(320,420,1),c=brush(layer,1);
   // 一侧的檐口、格窗、灯笼与吊穗，各进深层共享这张透明底片。
@@ -241,6 +260,7 @@ const durations:Record<Id,number>={text:1.78,life:1.76,far:1.84,sound:1.72,resea
 export function passages(){
   const layer=document.getElementById('passage') as HTMLCanvasElement;
   const skip=document.getElementById('pass-skip')!;
+  let bloom:HTMLCanvasElement|undefined;
   let textures:ReturnType<typeof scrollTextures>|undefined;
   const c=layer.getContext('2d')!,house=streetHouse(),cloud=cloudBrush();
   function clear(){
@@ -265,7 +285,11 @@ export function passages(){
     c.clearRect(0,0,w,h);
     layer.style.opacity=String(smooth(.005,.17,t)*(1-smooth(id==='far'?.69:.745,.988,t)));
     c.save();
-    if(id==='text')scroll(shot,textures??=scrollTextures());
+    if(id==='text'){
+      scroll(shot,textures??=scrollTextures());
+      const r=Math.hypot(w,h)*.9*smooth(.085,.72,t);
+      if(r>0)c.drawImage(bloom??=washTexture(),w/2-r,h/2-r,r*2,r*2);
+    }
     if(id==='life')street(shot,house);
     if(id==='far')orbit(shot);
     if(id==='sound')needle(shot);
@@ -279,7 +303,7 @@ export function passages(){
     // 使用独立画布提交完整材质，不改变正在使用的转场层。
     const sample=canvas(384,384,1);
     scroll({c:brush(sample,1),w:384,h:384,x:0,y:0,s:0,t:.48},map);
-    textures=map;
+    textures=map;bloom??=washTexture();
     if(typeof createImageBitmap==='function')void createImageBitmap(sample).then(b=>b.close()).catch(()=>{});
   }
   return {draw,clear,warmScroll,seconds:(id:Id)=>durations[id]};

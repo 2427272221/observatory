@@ -1,0 +1,45 @@
+---
+const home=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+import '../styles/commands.css';
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <meta name="robots" content="noindex"/>
+    <title>404 · 迷路星图 · 观星台 · pub.kk</title>
+    <link rel="icon" href={home+'seal.svg'}/>
+  </head>
+  <body>
+    <main>
+      <span>观星台　/　pub.kk</span>
+      <svg viewBox="0 0 600 260" aria-label="404 迷路星图" role="img">
+        <g fill="none" stroke="#f7cd87" opacity=".4">
+          <ellipse cx="300" cy="139" rx="280" ry="78" transform="rotate(-12 300 139)" stroke-dasharray="2 9"/>
+          <circle cx="300" cy="133" r="122"/><circle cx="300" cy="133" r="114" stroke-dasharray="1 5"/>
+        </g>
+        {Array.from({length:133},(_,i)=><circle cx={(i*82.47)%590} cy={(i*i*7.13)%260} r={i%5*.28+.32} fill="#fbe4bd"/>)}
+        {[[[138,40],[43,157],[182,157],[138,157],[138,87],[138,218]],[[300,40],[247,84],[247,180],[300,218],[353,180],[353,84],[300,40]],[[514,40],[419,157],[558,157],[514,157],[514,87],[514,218]]].map(p=>
+          <g><polyline points={p.join(' ')} fill="none" stroke="#e8c080" stroke-width="2.5"/>
+          {p.map(([x,y])=><circle cx={x} cy={y} r="5" fill="#fff2bd" />)}</g>)}
+      </svg>
+      <h1>迷路星图</h1>
+      <p>守夜人说，前面这颗星还没亮。<br/>沿着檐下的灯走，我送你回观星台。</p>
+      <a href={home+'#stage'}>✦　回到星图</a>
+    </main>
+  </body>
+</html>
+<style>
+  @font-face{font-family:Brush;src:url(/fonts/Brush.woff2)}
+  body{margin:0;background:linear-gradient(#06132db5,#06142bc7),url(/art/river.webp) center/cover #081628;color:#f8dfac;text-align:center;font-family:STSong,SimSun,serif}
+  main{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:clamp(15px,3vh,38px);background:url(/art/peaks.webp) center bottom/auto 29vh no-repeat}
+  span{font-size:15px;letter-spacing:.17em}
+  h1,p{margin:0}
+  h1{font:normal clamp(44px,6vw,72px) Brush;letter-spacing:.1em}
+  svg{width:min(86vw,68vh,640px)}
+  svg g{filter:drop-shadow(0 0 6px #ffb846)}
+  p{line-height:2.05;letter-spacing:.09em;color:#ebecf0}
+  a{border-block:1px solid #d39b50b8;text-decoration:none;padding:14px 22px;color:inherit;background:#091529c9}
+  a:hover,a:focus-visible{background:#71351e}
+</style>

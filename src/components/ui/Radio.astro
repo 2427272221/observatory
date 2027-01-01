@@ -1,0 +1,16 @@
+<div id="sky-strip">
+  <button type="button" id="meteor-toggle" aria-pressed="false" title="流星雨 · 模拟预览">
+    <svg viewBox="0 0 28 26" width="23" height="23" stroke="currentColor" fill="none" aria-hidden="true">
+      <path d="m9 13 14-11M13 16l14-12M13 20l9-7M8 11l1.6 5 5.4 1.7-5.4 1.8L8 25l-1.6-5.5L1 17.7 6.4 16Z"/>
+    </svg><span>流星雨</span>
+  </button>
+  <div id="radio" role="group" aria-label="守夜人电台">
+    <button id="radio-play" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor"/><path class="start" d="M9 6.8 17 12 9 17.2Z"/><path class="pause" d="M8 7h3v10H8zM13 7h3v10h-3z"/>
+      </svg><small>电台</small><span id="radio-title">松风入弦</span>
+    </button>
+    <button id="radio-next" type="button" aria-label="下一首" title="下一首"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 5 15 12 4 19ZM16 5H19V19H16Z"/></svg></button>
+  </div>
+  <p id="broadcast" role="status" hidden></p>
+</div>

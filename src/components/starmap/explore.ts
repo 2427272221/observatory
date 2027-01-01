@@ -1,4 +1,7 @@
+import {stitch} from './stitch';
+import {shooting,lanternTrail} from './rituals';
 import {verseAt} from './verses';
+import {names,poems} from './english';
 import {patterns,type Pair} from './catalog';
 import {paintMoon,skyAt} from './ephemeris';
 import {lodgeAt} from './engraving';
@@ -51,12 +54,23 @@ const weather=atmosphere(f,soundscape,invalidate);
 const share=sharing();
 const library=collection(id=>guardians.open(id),year=>void share.show(year));
 const heavens=firmament(f,invalidate,library);
-const modalOpen=()=>letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
+const commands=el<HTMLDialogElement>('commands');
+const naming=el<HTMLDialogElement>('naming');
+const trail=lanternTrail();
+const raining=shooting(()=>reduce||paused);
+function showAlbum(mine=false){
+  el('atlas-button').click();el('view-book').click();
+  if(mine)el('book-mine').click();
+}
+const thread=stitch(f,invalidate,()=>showAlbum(true));
+const notes=el<HTMLDialogElement>('sky-notes');
+const modalOpen=()=>notes.open||commands.open||naming.open||letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
 const params=new URLSearchParams(location.search);
 const directWorld=patterns.findIndex(p=>p.id===params.get('world'));
 const directCard=params.get('card');
 let direct=!location.hash&&(directWorld>=0||isDirection(directCard));
-let skipRequested=direct||!!location.hash;
+const directTool=params.get('tool');
+let skipRequested=direct||!!location.hash||!!directTool;
 function clearDirect(){
   if(!direct)return;
   direct=false;
@@ -93,7 +107,50 @@ function size(){
   f.mobile=f.w<=760||(navigator.maxTouchPoints>0&&f.w<=1024);
   dirty=true;
 }
+const poetry=el('poetry');
+let english=false;
+try{english=localStorage.getItem('observatory:poetry')==='en'}catch{}
+const nameOf=(i:number)=>english?names[i]:patterns[i].name;
+const poem=(sector:number,i:number)=>english?poems[sector][i]:verseAt(sector,i);
+function setScript(){
+  const lang=english?'en':'zh-CN';
+  stage.toggleAttribute('data-english',english);
+  poetry.setAttribute('aria-pressed',String(english));
+  poetry.textContent=english?'EN / 中':'中 / EN';
+  for(const id of ['labels','detail-name','verse'])el(id).lang=lang;
+  labels.forEach((b,i)=>{
+    b.setAttribute('aria-label',nameOf(i));
+    b.firstElementChild!.textContent=nameOf(i);
+    const item=directory.querySelectorAll<HTMLElement>('[data-target]')[i];
+    item.lang=lang;item.querySelector('strong')!.textContent=nameOf(i);
+    for(const title of document.querySelectorAll<HTMLElement>('[data-inscription="'+patterns[i].id+'"]')){
+      title.lang=lang;title.textContent=nameOf(i);
+    }
+  });
+  if(shown>=0)el('detail-name').textContent=nameOf(shown);
+  lastDate='';hold=false;labelWidth=0;dirty=true;
+}
 let lastDate='';
+poetry.onclick=()=>{
+  english=!english;
+  try{localStorage.setItem('observatory:poetry',english?'en':'zh')}catch{}
+  setScript();calendar();
+};
+document.addEventListener('keydown',e=>{
+  if(e.altKey&&e.key.toLowerCase()==='l'&&(!modalOpen()||directory.open)){
+    e.preventDefault();poetry.click();
+  }
+});
+directory.addEventListener('keydown',e=>{
+  const buttons=[...directory.querySelectorAll<HTMLButtonElement>('[data-target]')];
+  const at=buttons.indexOf(document.activeElement as HTMLButtonElement);
+  const dir=['ArrowDown','ArrowRight'].includes(e.key)?1:['ArrowUp','ArrowLeft'].includes(e.key)?-1:0;
+  if(dir||e.key==='Home'||e.key==='End'){
+    e.preventDefault();
+    const next=e.key==='Home'?0:e.key==='End'?7:at<0?(dir>0?0:7):(at+dir+8)%8;
+    buttons[next].focus();
+  }
+});
 function calendar(){
   const now=new Date();
   library.refresh();
@@ -104,7 +161,8 @@ function calendar(){
   const hour=sunClock.sync(now);
   weather.update(now);
   keeper.update(hour,sun.sector);
-  festival.update(now);
+  festival.update(now);raining.update(now);
+  el('loading-poem').textContent=sun.term+'　'+poem(sun.sector,0);
   letters.update(now);
   rooftop.update(now,reduce||paused,hour);
   sunClock.step(reduce||paused);
@@ -114,7 +172,7 @@ function calendar(){
   el('today').textContent=date.join('.');
   el('today').setAttribute('datetime',lastDate);
   for(const [i,label] of labels.entries()){
-    const text=verseAt(sun.sector,i);
+    const text=poem(sun.sector,i);
     label.setAttribute('aria-description',text);
     directory.querySelectorAll('[data-target] span')[i].textContent=text;
     if(i===shown&&!stage.hasAttribute('data-empty'))verse.textContent=text;
@@ -159,7 +217,7 @@ function intro(t:number){
 }
 function skip(){skipRequested=true;openingLight.hide();if(ready)intro(duration)}
 function pause(value:boolean){
-  paused=value;festival.wake();
+  paused=value;festival.wake();raining.sync();
   rooftop.update(new Date(),reduce||paused,sunClock.hour(new Date()));
   el('pause').toggleAttribute('data-paused',value);
   const text=value?'继续动画':'暂停动画';
@@ -167,7 +225,7 @@ function pause(value:boolean){
   dirty=true;
 }
 function reset(){
-  keeper.leave();keeper.dismiss();
+  thread.stop();keeper.leave();keeper.dismiss();
   clearDirect();
   selected=hover=-1;f.yaw=f.pitch=speed=vertical=f.travel=f.warp=f.world=clock=0;
   f.zoom=aim=1;f.driftX=f.driftY=0;dirty=true;
@@ -209,8 +267,8 @@ function showDetail(i:number,dt:number,immediate=false){
     detail.style.opacity=motto.style.opacity=verse.style.opacity='';
     entries.replaceChildren();
     if(i>=0){
-      el('detail-name').textContent=patterns[i].name;
-      verse.textContent=empty?'此星未亮':verseAt(Math.floor(f.longitude/15)%24,i);
+      el('detail-name').textContent=nameOf(i);
+      verse.textContent=empty?(english?'A star yet to rise.':'此星未亮'):poem(Math.floor(f.longitude/15)%24,i);
       if(!stage.dataset.world)entries.replaceChildren(...catalog[i].slice(0,3).map(({title})=>{
         const li=document.createElement('li');
         li.textContent=title;
@@ -220,15 +278,15 @@ function showDetail(i:number,dt:number,immediate=false){
   }
   // 进出境均取底片本帧的透明度，不另起动画，也不在抵达后追帧。
   opacity=still?1:inside?f.world:clock>.12?0:Math.min(1,opacity+dt/.19);
-  if(i<0)motto.style.opacity=String(opacity);
-  else if(inside)verse.style.opacity=String(opacity);
-  else detail.style.opacity=String(opacity);
+  const node=i<0?motto:inside?verse:detail;
+  if(node.style.opacity!==String(opacity))node.style.opacity=String(opacity);
 }
 function navigation(){
   el('guide').hidden=selected>=0;el('back').hidden=selected<0;
 }
 function enter(i:number){
   if(i<0||f.intro<duration)return;
+  thread.stop();
   if(directory.open)directory.close();
   if(selected===i)return;
   if(selected>=0)back(false);
@@ -245,7 +303,7 @@ function enter(i:number){
   soundscape.setWorld(id);
   if(isMicro(id))micro.start(id,catalog[i],f);
   field.classList.remove('target');dirty=true;
-  el('status').textContent=[patterns[i].name,...(catalog[i].length?catalog[i].map(e=>e.title):['此星未亮'])].join('。');
+  el('status').textContent=[nameOf(i),...(catalog[i].length?catalog[i].map(e=>e.title):['此星未亮'])].join('。');
   navigation();
   el('back').focus({preventScroll:true});
 }
@@ -279,14 +337,14 @@ function setZoom(multiplier:number){
 function step(dt:number){
   const still=reduce||paused;
   const response=still?1:1-Math.exp(-dt*7.6);
-  const track=mx>=0&&!still?smooth(6.8,8.1,f.intro):0;
+  const track=mx>=0&&!still&&!thread.active?smooth(6.8,8.1,f.intro):0;
   f.driftX=mix(f.driftX,(mx/f.w-.5)*2*track,response);
   f.driftY=mix(f.driftY,(my/f.h-.5)*2*track,response);
   f.cursor[0]=still?-400:mx;
   f.cursor[1]=still?-400:my;
   if(f.intro===duration){
     f.zoom=mix(f.zoom,aim,response);
-    if(!still&&!pointers.size&&selected<0&&!clock&&hover<0){
+    if(!still&&!thread.active&&!pointers.size&&selected<0&&!clock&&hover<0){
       f.yaw+=(rotationPerSecond+speed)*dt;speed*=Math.exp(-dt*4);
       f.pitch=clamp(f.pitch+vertical*dt,-1.24,1.24);vertical*=Math.exp(-dt*5);
     }
@@ -328,10 +386,12 @@ function placeLabels(){
   const targets=patterns.map((_,i)=>({i,p:labelAt(f,i)})).sort((a,b)=>a.p[2]-b.p[2]);
   if(!labelWidth){
     labelHeight=labels[0].offsetHeight;labelWidth=labels[0].offsetWidth;
-    const text=labels[0].querySelector('span')!;
-    f.captionHalf=[text.offsetWidth/2+2,text.offsetHeight/2+2];
+    const texts=labels.map(b=>b.querySelector('span')!);
+    f.captionHalf=[Math.max(...texts.map(t=>t.offsetWidth))/2+2,Math.max(...texts.map(t=>t.offsetHeight))/2+2];
   }
   const height=labelHeight,width=labelWidth;
+  // 横屏手机的顶栏在星盘上缘内。将题签与命中区域一起移开，保留每个字的原始大小。
+  const headerClearance=f.h<=480&&f.w>f.h?62:0;
   for(const {i,p:[x,y]} of targets){
     let best=1e9,u=x,v=y;
     for(let j=0;j<19;j++){
@@ -339,7 +399,7 @@ function placeLabels(){
       const q=x+Math.cos(a)*r,b=y+Math.sin(a)*r;
       let cost=r;
       for(const [k,l] of placed)cost+=Math.max(0,1-Math.max(Math.abs(q-k)/width,Math.abs(b-l)/height))*510;
-      if(q<width/2||q>f.w-width/2||b<height/2||b>f.h-height/2)cost+=120;
+      if(q<width/2||q>f.w-width/2||b<height/2+headerClearance||b>f.h-height/2)cost+=120;
       if(cost<best){u=q;v=b;best=cost}
       if(!cost)break;
     }
@@ -383,6 +443,8 @@ function render(dt:number){
   heavens.draw(Date.now(),paused||reduce);
   guardians.update(f,dt,reduce||paused,heavens.connect);
   if(f.world!==1||f.destination===visual)paint(f);
+  thread.draw(f.intro===duration&&!clock);
+  trail(mx,my,!thread.active&&f.intro===duration&&!clock&&!paused&&!reduce&&mouseOnField&&mx>=0,dt);
   paintLandscape(f);micro.draw(f,reduce||paused,f.travel);
   if(clock&&f.destination>=0)passage.draw(patterns[f.destination].id,f,f.travel);
   else passage.clear();
@@ -391,7 +453,7 @@ let lastChart=0,previousScroll=0;
 function loop(now:number){
   requestAnimationFrame(loop);
   const dt=last?clamp((now-last)*.001,0,.12):0;last=now;
-  if(document.hidden||letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||guardians.card.open||lamps.dialog.open)return;
+  if(document.hidden||notes.open||commands.open||naming.open||letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||guardians.card.open||lamps.dialog.open)return;
   // 穿云时合成器负责移动星图。仅在滚动位置变化的帧复用上一幅夜空，停下即恢复自转。
   const y=scrollY,scrolling=y!==previousScroll;
   previousScroll=y;
@@ -556,7 +618,7 @@ el('share-card').onclick=()=>{
 };
 heavens.dialog.addEventListener('close',wakeControls);
 stage.addEventListener('wheel',e=>{
-  if(modalOpen()||e.ctrlKey||scrollY>0)return;
+  if(modalOpen()||thread.active||e.ctrlKey||scrollY>0)return;
   // 最远处继续向下滚动，交还给文档。已放大时仍先缩回全景。
   if(f.intro===duration&&(selected>=0||clock||(e.deltaY>0&&aim===1)))return;
   e.preventDefault();
@@ -571,7 +633,8 @@ labels.forEach((label,i)=>{
 });
 document.addEventListener('keydown',e=>{
   if(modalOpen()||e.ctrlKey||e.altKey||e.metaKey)return;
-  if((e.target as Element).closest('#journal,.skip-journal')||scrollY>=stage.clientHeight)return;
+  if(thread.active){if(e.key==='Escape')thread.stop();return}
+  if((e.target as Element).closest('#journal,.skip-journal,#keeper-update')||scrollY>=stage.clientHeight)return;
   if(f.intro<duration){
     if((e.target===el('ignite')||e.target===el('opening-sound'))&&e.key!=='Escape')return;
     if(['Escape',' ','Enter'].includes(e.key)){e.preventDefault();skip()}return;
@@ -615,7 +678,53 @@ document.addEventListener('fullscreenchange',()=>{
   const label=document.fullscreenElement?'退出全屏':'进入全屏';
   el('fullscreen').title=label;el('fullscreen').setAttribute('aria-label',label);
 });
-motion.onchange=()=>{reduce=motion.matches;festival.wake();rooftop.update(new Date(),reduce||paused,sunClock.hour(new Date()));if(reduce){lamps.ground();skip()}dirty=true};
+function connect(){
+  if(selected>=0||clock)reset();
+  hover=-1;hold=false;mx=my=-400;f.driftX=f.driftY=0;
+  speed=vertical=0;aim=f.zoom;f.glow.fill(0);f.cursor=[-400,-400];
+  keeper.dismiss();guardians.leave();thread.begin();
+}
+el('connect-stars').onclick=connect;
+el('more-stars').onclick=()=>{library.dialog.close();connect()};
+function jump(target:string){
+  if(!ready)return;
+  if(f.intro<duration)skip();
+  if(target==='wall'||target==='gates'){
+    const dest=el(target==='wall'?'wish-rack':'station');
+    dest.scrollIntoView({block:'center',behavior:'instant'});dest.focus({preventScroll:true});return;
+  }
+  scrollTo({top:0,behavior:'instant'});
+  if(target==='book'||target==='mine')showAlbum(target==='mine');
+  if(target==='capsule')el('time-star').click();
+  if(target==='connect')connect();
+  if(target==='radio'&&el('radio-play').getAttribute('aria-pressed')!=='true')el('radio-play').click();
+  if(target==='meteor'&&el('meteor-toggle').getAttribute('aria-pressed')!=='true')el('meteor-toggle').click();
+  if(target==='festival'){
+    if(selected>=0||clock)reset();
+    if(el('festival-options').hidden)el('festival-toggle').click();
+  }
+  if(target==='scope'){
+    el('inspect-sky').click();
+    const button=el<HTMLButtonElement>('scope-toggle');
+    const enable=()=>{
+      if(heavens.dialog.open&&button.getAttribute('aria-pressed')!=='true')button.click();
+    };
+    if(!button.disabled)enable();
+    else{
+      const observer=new MutationObserver(()=>{if(!button.disabled){observer.disconnect();enable()}});
+      observer.observe(button,{attributes:true,attributeFilter:['disabled']});
+      heavens.dialog.addEventListener('close',()=>observer.disconnect(),{once:true});
+    }
+  }
+}
+commands.querySelectorAll<HTMLAnchorElement>('[data-tool],[data-world-link]').forEach(a=>a.onclick=e=>{
+  if(!ready||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();commands.close();
+  if(a.dataset.tool){jump(a.dataset.tool);return}
+  if(f.intro<duration)skip();
+  scrollTo({top:0,behavior:'instant'});enter(patterns.findIndex(p=>p.id===a.dataset.worldLink));
+});
+motion.onchange=()=>{reduce=motion.matches;raining.sync();festival.wake();rooftop.update(new Date(),reduce||paused,sunClock.hour(new Date()));if(reduce){lamps.ground();skip()}dirty=true};
 window.addEventListener('resize',()=>{size();hold=false;labelWidth=0});
 document.fonts.addEventListener('loadingdone',()=>{hold=false;labelWidth=0;dirty=true});
 document.addEventListener('visibilitychange',()=>{
@@ -629,7 +738,7 @@ function useFallback(){
 }
 async function boot(){
   const fonts=Promise.all([document.fonts.load('16px Atlas','星'),document.fonts.load('26px Brush','学')]);
-  size();calendar();
+  setScript();size();calendar();
   heavens.draw(Date.now(),true);
   // 星表失败时仍可游览浑天仪。下载和栅格化与场景预热并行。
   void heavens.load();
@@ -683,6 +792,11 @@ async function boot(){
     else if(isDirection(directCard))guardians.open(directCard);
   }
   seed.hidden=true;
+  if(directTool){
+    const url=new URL(location.href);url.searchParams.delete('tool');history.replaceState(history.state,'',url);
+    // 由文章页过来时保留用户手动开声的选择权。
+    if(directTool==='radio')el('radio-play').focus();else jump(directTool);
+  }
   descent(stage,motion,()=>paused);
   requestAnimationFrame(loop);
 }

@@ -1,0 +1,19 @@
+<svg id="threads" role="group" aria-describedby="stitch-help" aria-label="我的星座连线" aria-hidden="true">
+  <path id="gilding"/><path id="draft"/><g id="beads"></g>
+</svg>
+<div id="stitch-bar" hidden>
+  <span id="stitch-help" role="status"></span>
+  <div><button id="undo-point">撤一星</button><button id="finish-line">命名</button><button id="stop-line">退出</button></div>
+</div>
+<dialog id="naming" aria-labelledby="name-title" class="lacquer">
+  <form autocomplete="off">
+    <h2 id="name-title">为这片星光取名</h2>
+    <input id="star-name" required maxlength="16" spellcheck="false" aria-label="星座名" placeholder="一至八个字" autofocus/>
+    <p id="line-error" role="alert"></p>
+    <div><button type="button" id="revise">继续连线</button><button id="store-line">收入集星册</button></div>
+  </form>
+</dialog>
+<dialog id="my-card" class="lacquer" aria-label="我的星座分享卡">
+  <canvas width="1080" height="1620" id="own-print"></canvas>
+  <div><button id="own-close">收起</button><a id="own-save" download>下载 PNG</a></div>
+</dialog>

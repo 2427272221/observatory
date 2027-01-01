@@ -151,6 +151,10 @@ async function check(phone){
   });
   assert.deepEqual(await midway(),[true,false,false]);
   await p.emulateMedia({reducedMotion:'no-preference'});
+  // 浏览器异步派发媒体查询变更，穿云层在其后的动画帧才重绘。
+  // 先等偏好生效和星图恢复变换，再独立核对云层、星图和小镇。
+  await p.waitForFunction(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&
+    document.querySelector('#field').style.transform!=='',null,{timeout:5000});
   assert.deepEqual(await midway(),[false,true,true]);
   await shot('descent');
   await p.evaluate(()=>scrollTo(0,0));

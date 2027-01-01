@@ -130,7 +130,11 @@ export function nightwatch(){
     let first=!last;
     try{first=!localStorage.getItem(key);localStorage.setItem(key,'seen')}catch{}
     if(first&&!last&&document.getElementById('soundscape')!.getAttribute('aria-pressed')==='false'){
-      dismiss();hint.hidden=false;timer=window.setTimeout(dismiss,8200);
+      dismiss();hint.hidden=false;
+      // 第一次真正提交画面后才开始计时，避免预热与后台暂停耗尽提示时间。
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(!hint.hidden)timer=window.setTimeout(dismiss,8200);
+      }));
       return;
     }
     if(!last)return;

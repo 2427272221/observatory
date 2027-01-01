@@ -66,7 +66,7 @@ export async function visit(browser,server,phone,mode='verify'){
   const url='http://127.0.0.1:'+server.address().port+'/observatory/';
   const options={viewport,isMobile:phone,hasTouch:phone,deviceScaleFactor:phone?2:1,timezoneId:'Asia/Shanghai'};
   // 星语墙需要同一浏览器存储下的第二个标签页。
-  const p=mode==='wall'?await (await browser.newContext(options)).newPage():await browser.newPage(options);
+  const p=mode==='wall'||mode==='record'?await (await browser.newContext(options)).newPage():await browser.newPage(options);
   p.setDefaultTimeout(60000);
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.stack);console.error(e.message)});

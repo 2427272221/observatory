@@ -13,7 +13,7 @@ const common = {
 // 附页独立成集，不占八境星位，也不进入小镇和上一篇、下一篇。
 const pages = defineCollection({
   loader: glob({ base: './src/content/pages', pattern: '{now,about}.md' }),
-  schema: z.object(common),
+  schema: z.object({...common,updated:z.coerce.date().optional()}),
 });
 
 const source = z.object({

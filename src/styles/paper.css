@@ -1,0 +1,35 @@
+.read-tools{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:1em auto;color:var(--gold)}
+.read-tools button{font:15px var(--serif);padding:0 14px;border-radius:22px;min-height:40px;cursor:pointer}
+.read-tools [aria-pressed=true]{background:var(--gold);color:var(--reader-bg,#081426)}
+.read-tools>div{border:1px solid var(--line);border-radius:24px}
+.read-tools span{font-size:14px;padding-left:14px}
+html[data-paper]{color-scheme:light;--gold:#834425;--line:#93673866;--paper:#2b241c;--reader-bg:#fcf5de;background:#f6edd4;color:var(--paper);scrollbar-color:#ab7645 #e7dab7}
+html[data-paper] body{background:repeating-linear-gradient(92deg,#d9b1780b,transparent 3px),repeating-linear-gradient(7deg,#93622708,transparent 2px),radial-gradient(ellipse at center,#fff9eb 18%,#f2e5c7)}
+html[data-paper] .prose,html[data-paper] .sample .prose>p:not(.citation){font:normal var(--read-size,21px)/1.9 var(--serif);color:var(--paper);letter-spacing:.04em;text-align:left;text-wrap:pretty}
+html[data-paper] :is(.meta,.notice,.tags,figcaption,.citation,blockquote,.prose em){color:#68462b}
+html[data-paper] .notice{color:#943222;border-color:#b0453688}
+html[data-paper] a:hover{color:#9e351f}
+html[data-paper] .zoom{cursor:zoom-in}
+html[data-paper] dialog{color:#ffeeca}
+html[data-paper] .bearing svg{filter:sepia(1) brightness(.51)}
+.forecast{margin:2em auto 0;max-width:610px;border-block:1px solid var(--line);padding:24px 0;text-align:left}
+.forecast #term-date,.forecast dt{color:var(--gold)}
+.forecast h2{margin:.55em 0 .3em}
+.forecast dl{display:grid;grid-template-columns:4em 1fr;gap:.55em;font-size:.95em}
+.forecast dd{margin:0}
+.forecast small{display:block;margin-top:.8em;line-height:1.8;font-size:14px}
+.note:has(.forecast){padding-top:0}
+@media print{
+  @page{margin:18mm}
+  html,html body,html[data-paper] body{background:white!important;color:#211910!important}
+  html{--paper:#211910!important;--gold:#67411b!important;--line:#88694f!important}
+  .read-tools,.masthead #return,#search-stars,footer :is(nav,a),dialog{display:none!important}
+  main{width:100%;padding:0}
+  .masthead{padding:0 0 8px}
+  article,article.note{border:4px double #775431;border-block:8px double #775431;padding:7mm 9mm;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .prose,.sample .prose>p:not(.citation){font:12pt/1.9 var(--serif)!important}
+  body *{color:#211910!important;text-shadow:none!important}
+  figure,dl{break-inside:avoid}
+  .prose img{max-height:34vh;object-fit:contain}
+  .opening{break-after:avoid}
+}

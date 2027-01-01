@@ -5,7 +5,7 @@
 #cloud-crossing{contain:paint}
 #cloud-crossing:after{content:"";position:absolute;inset:0;background:url(/art/mist.webp) center/cover;opacity:.74}
 @media(prefers-reduced-motion:no-preference){
-  #field,#town-scene,#cloud-crossing i{will-change:transform}
+  #stage[data-crossing] #field,#stage[data-crossing]~#journal #town-scene,#cloud-crossing:not([hidden]) i{will-change:transform}
 }
 #journal{--line:#d9bd822f;position:relative;isolation:isolate;overflow:clip;min-height:100dvh;background:#050d1c;color:var(--paper);font-family:var(--serif)}
 #journal:focus,#stage:focus{outline:none}

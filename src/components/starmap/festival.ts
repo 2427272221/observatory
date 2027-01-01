@@ -32,6 +32,11 @@ function floatLight(hue:number){
 }
 function scene(canvas:HTMLCanvasElement,town:boolean){
   const c=canvas.getContext('2d')!,rng=random(245);
+  // 三朵烟花共用一次预绘的升空尾焰，避免在逐帧路径分配渐变。
+  const rocket=document.createElement('canvas');rocket.width=2;rocket.height=320;
+  const ink=rocket.getContext('2d')!,fire=ink.createLinearGradient(0,0,0,320);
+  fire.addColorStop(0,'#ffde92');fire.addColorStop(1,'#f1893c00');
+  ink.fillStyle=fire;ink.fillRect(0,0,2,320);
   const tiles=[floatLight(13),floatLight(28),floatLight(42)];
   const lights=Array.from({length:138},()=>({u:rng(),v:rng()**2,k:rng(),tile:tiles[Math.floor(rng()*3)]})).sort((a,b)=>a.v-b.v);
   const sparks=Array.from({length:76},(_,i)=>{const a=i*tau/76,r=.38+rng()*.65;return [Math.sin(a)*r,Math.cos(a)*r,rng()]});
@@ -63,9 +68,7 @@ function scene(canvas:HTMLCanvasElement,town:boolean){
       const r=unit*(j===2?.132:.191);
       if(age<.7){
         const rise=y+(h*.79-y)*(1-age/.7)**2;
-        const fire=c.createLinearGradient(x,rise,x,rise+.14*h);
-        fire.addColorStop(0,'#ffde92');fire.addColorStop(1,'#f1893c00');
-        c.globalAlpha=.89;c.fillStyle=fire;c.fillRect(x,rise,2,.14*h);
+        c.globalAlpha=.89;c.drawImage(rocket,x,rise,2,.14*h);
         continue;
       }
       const a=age-.7;
@@ -100,7 +103,7 @@ export function illuminations(say:(line:string,caption:string)=>void,still:()=>b
   let time=0,last=0,raf=0;
   function frame(now:number){
     raf=0;
-    if(!active||document.hidden)return;
+    if(!active||document.hidden||document.querySelector('dialog[open]'))return;
     const y=scrollY,h=innerHeight;
     const above=y<h&&stage.dataset.mode==='explore'&&!stage.dataset.world;
     const below=y>0&&y<h*2;
@@ -167,6 +170,7 @@ export function illuminations(say:(line:string,caption:string)=>void,still:()=>b
   const observe=new MutationObserver(()=>{wake();announce()});
   observe.observe(stage,{attributes:true,attributeFilter:['data-mode','data-world']});
   observe.observe(get('watch-hint'),{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('close',wake,true);
   window.addEventListener('scroll',wake,{passive:true});
   window.addEventListener('resize',resize);
   document.addEventListener('visibilitychange',wake);

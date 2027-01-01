@@ -176,7 +176,7 @@ export function worlds(attachRoof:()=>void,playback:(still:boolean)=>Playback){
       while(!free.includes(index))index=(index+1)%count;
       free.splice(free.indexOf(index),1);
       const node=document.createElement('a');
-      node.className='pin';node.href=item.href;
+      node.className='pin';node.href=item.href;node.setAttribute('aria-label',item.title);
       node.style.setProperty('--size',(9+item.brightness*2)+'px');
       if(id==='image'&&item.cover){
         const thumb=document.createElement('img');
@@ -245,7 +245,9 @@ export function worlds(attachRoof:()=>void,playback:(still:boolean)=>Playback){
       const [x,y]=scene.drift&&!still?scene.drift(f.time):[0,0];
       const dx=Math.round(x*8)/8,dy=Math.round(y*8)/8;
       const scale=(scene.drift?1.024:1)+.11*(1-f.world);
-      art.style.transform=scale===1?'':'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
+      if(lastX!==dx||lastY!==dy||lastScale!==scale){
+        art.style.transform=scale===1?'':'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
+      }
       // 静止时只保留本次按下的命中位置，移动和松手不改变已点亮的线路或卷轴。
       if(!still&&id!=='life')pressed=undefined;
       const focus=links.find(link=>link.node===document.activeElement)?.index??-1;

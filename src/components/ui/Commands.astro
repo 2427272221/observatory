@@ -1,0 +1,109 @@
+---
+import {getCollection} from 'astro:content';
+import {plainText} from '../../lib/text';
+import {names} from '../starmap/english';
+import {patterns} from '../starmap/catalog';
+import {hrefFor,published,type Star} from '../../lib/stars';
+import '../../styles/commands.css';
+const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+const entries:Star[]=Astro.props.entries??published(await getCollection('stars'));
+const pages=await getCollection('pages',({data})=>data.visibility==='public');
+const tools=['灯会','望远镜','集星册','时间胶囊','星语墙','我的星座','连星','电台','流星雨','星门'];
+const features=['festival','scope','book','capsule','wall','mine','connect','radio','meteor','gates'];
+---
+<dialog id="commands" aria-label="星图搜索">
+  <div class="finder">
+    <div class="finder-bar">
+      <span aria-hidden="true">✧</span>
+      <input type="search" id="query" placeholder="搜篇名、正文、标签或功能" role="combobox" aria-label="搜索星图" aria-expanded="true" aria-autocomplete="list" aria-controls="matches" autocomplete="off" autofocus />
+      <button id="quit-search" aria-label="关闭搜索">关闭</button>
+    </div>
+    <div id="matches" role="listbox" aria-label="匹配星位">
+      {patterns.map((p,i)=><a role="option" tabindex="-1" href={base+'?world='+p.id} data-world-link={p.id} data-key={p.id+'境'+p.verse+' '+names[i]}><small>八境</small><span data-inscription={p.id}>{p.name}</span></a>)}
+      {tools.map((title,i)=><a role="option" tabindex="-1" href={base+'?tool='+features[i]} data-tool={features[i]} data-key={features[i]}><small>功能</small>{title}</a>)}
+      {entries.map(({data},i)=><a role="option" tabindex="-1" data-key={[...data.tags,data.summary].join(' ')} data-body={plainText(entries[i].body)} href={hrefFor(entries[i])}>
+        <small data-inscription={data.constellation}>{patterns.find(p=>p.id===data.constellation)?.name}</small>{data.title}{data.notice&&<em>{data.notice}</em>}
+      </a>)}
+      {pages.map(page=><a role="option" tabindex="-1" href={hrefFor(page)} data-key={[page.id==='now'?'节气 天象':'',page.data.summary].join(' ')} data-body={plainText(page.body)}><small>附页</small>{page.data.title}</a>)}
+    </div>
+    <div id="match-count" role="status" class="match-count"></div>
+    <p id="no-stars" role="status" hidden>此星未亮</p>
+    <div class="finder-help">↑ ↓ 选星　↵ 前往　Esc 收起</div>
+  </div>
+</dialog>
+<script>
+  import {names} from '../starmap/english';
+  import {patterns} from '../starmap/catalog';
+  const panel=document.querySelector<HTMLDialogElement>('#commands')!;
+  const field=panel.querySelector<HTMLInputElement>('#query')!;
+  const options=[...panel.querySelectorAll<HTMLAnchorElement>('[role=option]')];
+  const normalize=(v:string)=>v.normalize('NFKC').toLowerCase().replace(/\s/g,'');
+  const index=options.map((a,i)=>{
+    a.id='match-'+i;
+    const text=normalize(a.textContent!.replace('示例·待园主替换','')+' '+(a.dataset.key??''));
+    const body=a.dataset.body?.normalize('NFKC').replace(/\s+/g,' ')||'';
+    const preview=body?document.createElement('span'):null;
+    if(preview){preview.className='excerpt';a.append(preview)}
+    return {text,body,preview,words:normalize(body)};
+  });
+  // 保留两种语言的查询入口，读文章时也沿用上次选择。
+  try{
+    if(!document.getElementById('stage')&&localStorage.getItem('observatory:poetry')==='en'){
+      document.querySelectorAll<HTMLElement>('[data-inscription]').forEach(node=>{
+        const i=patterns.findIndex(p=>p.id===node.dataset.inscription);
+        if(i>=0){node.textContent=names[i];node.lang='en'}
+      });
+    }
+  }catch{}
+  let active=0,filtered=options;
+  function highlight(n:number){
+    const size=filtered.length;
+    active=size?(size+n)%size:0;
+    options.forEach(a=>a.setAttribute('aria-selected',String(a===filtered[active])));
+    if(!size){field.removeAttribute('aria-activedescendant');return}
+    const next=filtered[active];
+    field.setAttribute('aria-activedescendant',next.id);
+    next.scrollIntoView({block:'nearest'});
+  }
+  function filter(){
+    const keys=field.value.trim().split(/\s+/).map(normalize);
+    filtered=options.filter((a,i)=>{
+      const {text,body,preview,words}=index[i];
+      a.hidden=!keys.every(k=>text.includes(k)||words.includes(k));
+      if(preview){
+        const term=keys.find(k=>k&&body.toLowerCase().includes(k));
+        const at=term?body.toLowerCase().indexOf(term):-1;
+        const from=Math.max(0,at-14),to=at+(term?.length??0)+24;
+        preview.textContent=!a.hidden&&term?(from?'…':'')+body.slice(from,to)+(to<body.length?'…':''):'';
+      }
+      return !a.hidden;
+    });
+    panel.querySelector<HTMLElement>('#no-stars')!.hidden=!!filtered.length;
+    panel.querySelector('#match-count')!.textContent=filtered.length?'共 '+filtered.length+' 项':'';
+    highlight(0);
+  }
+  function open(){
+    if(document.querySelector('dialog[open]:not(#commands)'))return;
+    panel.showModal();field.value='';field.focus();filter();
+  }
+  document.getElementById('search-stars')!.onclick=open;
+  document.getElementById('quit-search')!.onclick=()=>panel.close();
+  field.oninput=filter;
+  panel.onclick=e=>{
+    if(e.target===panel||(e.target as Element).closest('[role=option]'))panel.close();
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.isComposing)return;
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
+      e.preventDefault();e.stopPropagation();open();return;
+    }
+    if(!panel.open)return;
+    e.stopPropagation();
+    if(e.key==='Escape'){e.preventDefault();panel.close()}
+    if(e.target!==field)return;
+    if(e.key==='Home'&&e.ctrlKey){e.preventDefault();highlight(0)}
+    if(e.key==='End'&&e.ctrlKey){e.preventDefault();highlight(filtered.length-1)}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();highlight(active+(e.key==='ArrowDown'?1:-1))}
+    if(e.key==='Enter'){e.preventDefault();filtered[active]?.click()}
+  },true);
+</script>

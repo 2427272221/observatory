@@ -3,6 +3,7 @@ import Icon from './Icon.astro';
 ---
 <button type="button" id="ignite" aria-label="点亮金星，展开星图">
   <span class="aureole" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+  <span id="loading-poem"></span>
   <span class="invitation">轻触夜空，点亮一颗星</span>
 </button>
 <button id="opening-sound" type="button" aria-pressed="false" aria-label="开场声景">声景 · 关</button>
@@ -17,6 +18,7 @@ import Icon from './Icon.astro';
       <h2 id="wish-title">点灯</h2>
       <button type="button" id="wish-close" aria-label="关闭点灯"><Icon name="close"/></button>
     </div>
+    <p id="meteor-wish" hidden>☄ 流星掠过，这一句将带星入册。</p>
     <label for="wish-line">留一句话给下次来访的自己</label>
     <input id="wish-line" maxlength="60" autocomplete="off" spellcheck="false" required autofocus placeholder="写下此刻的心愿" />
     <label class="on-wall"><input id="wish-wall" type="checkbox" />也挂到小镇星语墙 <small>仅本机可见</small></label>

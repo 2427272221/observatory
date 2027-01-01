@@ -1,0 +1,105 @@
+/* 星表与远方共用一本手记。观测表可独立滚动，保留关窗键与键盘焦点。 */
+#open-notes,.research-note,.far-note{display:none}
+#stage[data-arrived=research] .research-note,#stage[data-arrived=far] .far-note{display:block}
+#stage:is([data-arrived=research],[data-arrived=far]) #open-notes{
+  display:flex;position:absolute;z-index:2;right:var(--side);top:22%;gap:9px;min-height:44px;
+  font:16px var(--serif);letter-spacing:.1em;color:#ffe3a8;padding:6px 14px;
+  background:linear-gradient(105deg,#06132796,#13304bdf);border-block:1px solid #dfb46c92
+}
+#open-notes:is(:hover,:focus-visible){background:#193c58}
+#sky-notes{width:min(720px,94vw);max-height:90dvh;padding:0;overflow:hidden;
+  border:1px solid #ad925e;background:radial-gradient(ellipse at 92% 8%,#153552,#091831 56%,#060f20);color:#f5e9cc}
+#sky-notes[open]{display:flex;flex-direction:column}
+#sky-notes::backdrop{background:#010611bd}
+html:has(#sky-notes[open]){overflow:hidden}
+.shelf-head,.shelf-page{padding:18px clamp(14px,4vw,36px)}
+.shelf-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #cdad7059;background:linear-gradient(90deg,#0c192d,transparent)}
+#sky-notes small,.shelf-head small{font:13px var(--serif);letter-spacing:.06em;color:#ccdbec}
+#sky-notes h2{font:normal clamp(21px,3vw,28px) var(--serif);margin:5px 0 0;letter-spacing:.12em}
+#sky-notes :is(h2,h3,a),.upcoming,#close-notes{color:#ffdc98}
+.shelf-page{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;line-height:1.7;font-size:15px;pointer-events:auto}
+.shelf-page:focus-visible{outline-offset:-4px}
+.shelf-page h3{display:flex;gap:4px 20px;align-items:baseline;flex-wrap:wrap;margin:0 0 8px;font:normal 20px var(--serif)}
+.shelf-page h3:not(:first-child){margin-top:24px}
+.shelf-page p,.shelf-page caption{color:#c0d2e3;font-size:14px;text-align:left;margin:6px 0 12px}
+#next-pass{border-left:2px solid #dfb878;background:linear-gradient(90deg,#966d382e,transparent);padding:8px 12px;color:#ffe2a6;font-size:16px}
+.shelf-page a,.feeds a{color:#ffdf9b;text-underline-offset:.24em}
+.shelf-page table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.shelf-page th{text-align:left;color:#e8c890;font-weight:400}
+.shelf-page :is(th,td){padding:6px 1px;border-bottom:1px solid #a9ccf124}
+.shelf-page :is(th,td):last-child{text-align:right}
+.mags{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;padding:0;margin:0;list-style:none;background:repeating-linear-gradient(to top,transparent 0 24px,#adc8ee19 24px 25px)}
+.mags li{display:flex;flex-direction:column;align-items:center;justify-content:end;font:13px/2 var(--mono);min-width:0}
+.mags i,.lodge i i{background:linear-gradient(12deg,#8d622f,#ffdf9b);display:block}
+.mags i{width:62%;min-height:1px}
+.mags span{color:#c6ddf2}
+.houses{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 24px;margin:12px 0 20px}
+.houses h4{font-weight:400;color:#e1ba76;padding:5px 0;border-block:1px solid #e7be7333}
+.lodge{display:grid;grid-template-columns:1.4em 1fr 1.6em;align-items:center;gap:6px}
+.lodge i{background:#91b5da1f;height:5px}
+.lodge i i{height:100%;background:linear-gradient(90deg,#668cb0,#b8ddf1)}
+.lodge b{font:13px var(--mono);text-align:right}
+#stage[data-english] .label{width:46px;height:82px}
+#stage[data-english] .label span{font:italic 18px Georgia,serif;writing-mode:vertical-rl;white-space:nowrap;width:1.25em}
+#stage[data-english] #detail .inscription{font:italic clamp(27px,3vw,46px)/1.12 Georgia,serif;writing-mode:horizontal-tb;
+  width:min(18vw,260px);text-align:left;letter-spacing:0;white-space:normal}
+#stage[data-english] #detail-name{padding:0}
+#stage[data-english] #verse{font:italic clamp(16px,1.45vw,21px)/1.42 Georgia,serif;
+  white-space:normal;letter-spacing:0;margin:.6em 0;min-height:0;text-wrap:balance}
+#stage[data-english] .impression{position:static;margin-top:8px}
+#stage[data-english] #directory strong{font:italic 20px Georgia,serif;min-width:4em}
+#stage[data-english] #directory span{font:italic 16px/1.28 Georgia,serif;letter-spacing:0}
+#poetry{color:var(--gold);border-block:1px solid #cca55f88;min-width:76px;margin-left:auto;margin-right:10px;font:16px Georgia,serif}
+#poetry[aria-pressed=true]{background:#c7a25b2b}
+#keeper-update{position:absolute;bottom:105%;right:0;z-index:3;color:#fff0d2;padding:14px 18px;
+  width:max-content;max-width:70vw;background:linear-gradient(130deg,#193449,#081327);border:1px solid #c8a368;
+  line-height:1.8;box-shadow:0 6px 24px #0006;pointer-events:auto}
+#keeper-update small{display:block;color:#ecbf7c}
+#keeper-update div{display:flex;gap:22px;justify-content:end}
+#keeper-update button:first-child{color:#ffda80}
+#watch-post:has(#keeper-update:not([hidden])) :is(#watch-words,#watch-hint){visibility:hidden}
+#offline{position:absolute;left:50%;bottom:12%;translate:-50% 0;padding:5px 14px;
+  font-size:13px;letter-spacing:.24em;border-block:1px solid #bfa47296;background:#071121cf;color:#efd6a2;pointer-events:none}
+.feeds{text-align:center;padding:20px 0 32px;letter-spacing:.08em;color:#e9d7b0}
+.feeds a{display:inline-block;padding:10px}
+#gate-confirm small{display:block;line-height:1.7;word-break:break-word}
+#stage .skip-journal:focus,.skip-journal:focus{z-index:50}
+#stage[data-mode=explore][data-idle]:not([data-world]) :is(header,.calendar,footer,.tools):focus-within{opacity:1}
+#stage #beads circle:focus-visible{outline:none;stroke:#fff5c1;stroke-width:4px;r:9px;fill:#ed933a}
+@media(max-aspect-ratio:6/5){
+  #stage[data-english] #detail .inscription{width:min(54vw,240px);font-size:25px}
+  #stage[data-english] #verse{font-size:15px;margin-top:.3em}
+  #stage[data-english] .impression{display:none}
+  #stage:is([data-arrived=research],[data-arrived=far]) #open-notes{font-size:14px;top:26%;padding:6px 10px}
+  .houses{grid-template-columns:repeat(2,1fr)}
+  .shelf-head{padding-block:10px}
+  .shelf-page{font-size:clamp(12px,3.55vw,15px);padding:12px}
+  .mags li{font-size:clamp(10px,2.8vw,13px)}
+  #stage[data-english] #directory span{font-size:14px}
+  #stage[data-english] #directory strong{font-size:16px}
+  #stage[data-english] #directory nav button{padding-block:8px}
+  #stage[data-english] #directory nav svg{display:none}
+  #keeper-update{right:-12vw}
+}
+@media(max-height:520px){
+  #stage:is([data-arrived=research],[data-arrived=far]) #open-notes{top:32%;font-size:13px}
+  #stage[data-english] #detail .inscription{font-size:21px}
+  #stage[data-english] #verse{font-size:13px}
+  .shelf-head small{display:none}
+}
+
+/* 视口以外的天幕不与灯河叠画。跨屏期间仍保留相同的云雾、透视和全分辨率。 */
+#stage{contain:paint}
+#stage[data-submerged] :is(#field,#shower,#trail),#stage[data-arrived]:not([data-arrived=visual]) #field{content-visibility:hidden}
+#stage[data-submerged] #shower i,#stage:has(dialog[open]) #shower i{animation-play-state:paused}
+#stage[data-mode=explore] :is(.col,#chop,#chop:before,header,.calendar,footer,.tools,#signature,#skip,#detail,#verse,#motto,#terrace,#crest,#gate){will-change:auto}
+#stage[data-mode=explore] :is(.col,#chop){transform:none!important}
+#stage[data-arrived] #labels .label{will-change:auto}
+#stage[data-arrived] #luna{will-change:auto}
+#stage[data-arrived]:not([data-arrived=visual]) #luna{visibility:hidden}
+#turntable svg{contain:layout style}
+#play-disc{contain:layout style}
+#journal [data-inscription][lang=en]{font-family:Georgia,serif;letter-spacing:.02em}
+@media(max-height:480px) and (orientation:landscape){
+  #stage[data-english][data-micro] #detail .inscription{width:min(20vw,180px)}
+}

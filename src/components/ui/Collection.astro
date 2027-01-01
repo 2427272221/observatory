@@ -84,11 +84,13 @@ const places:Record<Direction,number[]>={east:[1,2],south:[3,6],west:[9,8],north
         </div>
         <button id="book-seasons" class="book-row"><span>节气集章 <span id="stamp-count"></span></span><span>查看节气环 ›</span></button>
         <ul id="stamp-dates"></ul>
+        <button id="book-mine" class="book-row">我的星座<small id="own-count"></small></button>
         <button id="book-years" class="book-row">年轮星环<small>按月回望 ›</small></button>
         <button id="book-capsules" class="book-row" aria-haspopup="dialog">时间胶囊<small>写给未来 ›</small></button>
         <h3>已点灯句 <span id="lamp-count"></span></h3>
         <ul id="album-lamps"></ul>
       </section>
+      <section id="mine" hidden><p id="own-note" class="book-note" role="status"></p><ul id="own-list"></ul><button class="line-button" id="more-stars">去连星</button></section>
       <section id="years" hidden>
         <div class="year-nav">
           <button id="year-prev" aria-label="上一年">‹</button>

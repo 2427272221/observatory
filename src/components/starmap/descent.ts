@@ -12,9 +12,10 @@ export function descent(stage:HTMLElement,motion:MediaQueryList,paused:()=>boole
     const t=ease(0,1,scrollY/stage.clientHeight);
     const still=motion.matches||paused()||t===0||t===1;
     stage.toggleAttribute('data-submerged',t===1);
+    stage.toggleAttribute('data-crossing',!still);
     mist.hidden=still;
-    field.style.transform=motion.matches||paused()?'':'translate3d(0,'+t*49+'%,0) scale('+(1+.31*t)+')';
-    town.style.transform=motion.matches||paused()?'':'translate3d(0,'+(-24*(1-t))+'%,0) scale('+(1+.18*(1-t))+')';
+    field.style.transform=motion.matches||paused()||t===0||t===1?'':'translate3d(0,'+t*49+'%,0) scale('+(1+.31*t)+')';
+    town.style.transform=motion.matches||paused()||t===0||t===1?'':'translate3d(0,'+(-24*(1-t))+'%,0) scale('+(1+.18*(1-t))+')';
     if(still)return;
     mist.style.opacity=String(ease(0,.5,t)*(1-ease(.5,1,t)));
     veil[0].style.transform='translate3d('+(-18*t)+'%,'+(25-56*t)+'%,0) scale('+(1+t)+')';

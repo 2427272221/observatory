@@ -3,8 +3,8 @@ import type { Star } from '../../lib/stars';
 interface Props { source: NonNullable<Star['data']['source']>; picture?: boolean }
 const { source, picture } = Astro.props;
 ---
-{picture ? '图源' : '出处'}
-<a href={source.url} rel="noreferrer">{picture ? 'Wikimedia Commons' : source.credit}</a>
-{picture && ' · ' + source.credit} ·
+{source.credit==='pub.kk'?'原创图文':picture?'图源':'出处'}
+{source.credit==='pub.kk'?' pub.kk':<a href={source.url} rel="noreferrer">{picture ? 'Wikimedia Commons' : source.credit}</a>}
+{picture && source.credit!=='pub.kk' && ' · ' + source.credit} ·
 {source.licenseUrl ? <a href={source.licenseUrl} rel="license noreferrer">{source.license}</a> : source.license}
 {source.changes && <span>{source.changes}</span>}

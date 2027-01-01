@@ -72,10 +72,14 @@ export function fixture() {
   build();
   const files = readdirSync(dist,{recursive:true});
   const pages = files.filter(n=>n.endsWith('.html'));
-  assert.equal(pages.length,17,JSON.stringify(pages));
+  assert.ok(pages.includes('404.html'));
+  assert.equal(pages.filter(p=>p!=='404.html').length,17,JSON.stringify(pages));
   const html = pages.map(p=>readFileSync(join(dist,p),'utf8')).join('');
   assert.doesNotMatch(html,/DO-NOT-PUBLISH-2A|静态验收|private-only|造物私密测试/);
   assert.ok(!files.some(n=>n.includes('private-only')), '私密图片进入了构建目录');
+  for(const file of ['rss.xml','atom.xml','sw.js']){
+    assert.doesNotMatch(readFileSync(join(dist,file),'utf8'),/DO-NOT-PUBLISH-2A|静态验收|private-only|造物私密测试|仅链接|visual\/direct|image\/direct/);
+  }
   console.log('隔离构建',root);
   return {root,dist};
 }

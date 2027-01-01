@@ -1,5 +1,6 @@
 ---
 import StarChart from './ui/StarChart.astro';
+import Station from './ui/Station.astro';
 import Roof from './ui/Roof.astro';
 import '../styles/summer.css';
 import Icon from './ui/Icon.astro';
@@ -34,7 +35,9 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
     <a class="to-map" href="#stage">回到星图 <Icon name="next"/></a>
     {!stars.length?<div class="silent"><p>此星未亮</p></div>:<h2 class="town-title">最近更新</h2>}
   </div>
-  <section id="wish-rack" aria-labelledby="wall-title">
+  <Station/>
+  <nav class="feeds" aria-label="订阅更新">订阅星图　<a href={base+'rss.xml'}>RSS</a>　·　<a href={base+'atom.xml'}>Atom</a></nav>
+  <section id="wish-rack" tabindex="-1" aria-labelledby="wall-title">
     <div class="rack-title"><span id="wall-title">星语墙</span><small id="wall-size"></small></div>
     <div class="rack-beam">
       <button id="older-wish" aria-label="上一架星灯">‹</button>
@@ -55,7 +58,7 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
           <li>
             <a href={hrefFor(star)}>
               <time datetime={dateOf(star)}>{dateOf(star).replaceAll('-','.')}</time>
-              <span>{patternFor(star.data.constellation).name} · {types[star.data.type]}</span>
+              <span><span data-inscription={star.data.constellation}>{patternFor(star.data.constellation).name}</span> · {types[star.data.type]}</span>
               <div><h3>{star.data.title}</h3>{star.data.notice && <small class="notice">{star.data.notice}</small>}{star.data.summary && <p>{star.data.summary}</p>}</div>
               <Icon name="next"/>
             </a>
@@ -68,14 +71,14 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
         {chapters.map(({pattern,items})=>(
           <li>
             <a href={'#chapter-'+pattern.id} data-visit={items.length?undefined:pattern.id}>
-              <StarChart pattern={pattern} stars={items}/><span>{pattern.name}</span>
+              <StarChart pattern={pattern} stars={items}/><span data-inscription={pattern.id}>{pattern.name}</span>
             </a>
           </li>
         ))}
       </ul>
       {chapters.map(({pattern,items})=>(
         <section class="chapter" id={'chapter-'+pattern.id} tabindex="-1">
-          <h3>{pattern.name}</h3>
+          <h3 data-inscription={pattern.id}>{pattern.name}</h3>
           {items.length ? items.map(s=><a href={hrefFor(s)}>{s.data.title}{s.data.notice && <small class="notice">{s.data.notice}</small>}</a>) : <p>此星未亮</p>}
           <a class="fold" href="#nav-title" aria-label="收起星座目录"><Icon name="close"/></a>
         </section>

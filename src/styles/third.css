@@ -1,0 +1,139 @@
+/* 八境与旧款操控共用同一条顶栏。窄屏时唱机落在右下第二行。 */
+#stage>#threads,#gold-dust,#shower,#trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#stage>#threads[aria-hidden=true]{display:none!important}
+#gold-dust{z-index:6}
+#stage #skip,#stage #signature{z-index:7}
+#stage:not([data-ready]) .aureole{animation:breathe 1.35s ease-in-out infinite alternate}
+#loading-poem{position:absolute;top:calc(50% + 115px);font-size:16px;color:#f3d399}
+#stage[data-ready] #loading-poem,#stage:not([data-ready]) .invitation{display:none}
+#stage[data-ready] #seed{display:none}
+.range[data-range="3"] .lantern{left:calc(51% + var(--dx));top:calc(66% + var(--dy))}
+#sky-strip{position:absolute;z-index:2;top:max(env(safe-area-inset-top),var(--edge));left:clamp(294px,24vw,500px);display:flex;gap:12px;align-items:center;color:#f9dda1;font-size:14px}
+#radio,#meteor-toggle{background:linear-gradient(104deg,#0a182be3,#172e41a8);border:1px solid #dfbb7959;border-radius:28px;display:flex;align-items:center;padding:0 10px;gap:6px}
+#radio button,#meteor-toggle{min-height:40px;letter-spacing:.06em}
+#radio-play{gap:7px}
+#radio-play[aria-pressed=true] .start,#radio-play[aria-pressed=false] .pause{display:none}
+#radio-play small{opacity:.85}
+#radio-next{width:34px}
+#meteor-toggle[aria-pressed=true],#radio:has([aria-pressed=true]){border-color:#ffd276bd;background:#392725ed}
+#broadcast{position:absolute;top:calc(100% + 10px);right:0;background:#07172df0;border-inline:1px solid #e0b87d;color:#ffe4ad;box-shadow:0 4px 20px #020a1566;line-height:1.7;width:max-content;max-width:min(364px,85vw);padding:10px 16px}
+#sky-strip:has(#broadcast:not([hidden])){z-index:3}
+#stage[data-mode=opening] #sky-strip{display:none}
+#stage[data-world] #meteor-toggle{display:flex}
+#stage #shower{z-index:1;overflow:hidden;contain:strict}
+#shower i{position:absolute;width:var(--length);height:2px;opacity:0;transform-origin:0 50%;background:linear-gradient(90deg,#fffde6,#ffc674df 8%,#f9ba55a1 28%,transparent);animation:falling var(--speed) var(--lag) infinite linear}
+#shower i:before{content:"";position:absolute;left:-2px;top:-1px;width:5px;height:5px;background:#fffdeb;border-radius:50%;box-shadow:0 0 9px 3px #ffca67,0 0 36px 8px #f4b75e77}
+@keyframes falling{0%{transform:translate(32vw,-20vw) rotate(-32deg) scaleX(.25)}12%{opacity:1}32%{opacity:.95}51%,100%{transform:translate(-40vw,25vw) rotate(-32deg) scaleX(1.4);opacity:0}}
+#shower[data-still] i{animation:none;opacity:.8;transform:translate(0,22vh) rotate(-32deg) scale(.66)}
+#shower[data-still] i:nth-child(even){display:none}
+#stage[data-mode=opening] #shower{display:none}
+#meteor-wish{color:#ffd98d;margin-bottom:12px}
+#trail{z-index:2;overflow:hidden}
+#trail i{position:absolute;left:-3px;top:-4px;width:7px;height:9px;border-radius:50%;background:#fff3b2;box-shadow:0 0 8px 2px #e88528c7}
+#trail i:first-child{border-block:1px solid #c34921;box-shadow:0 0 4px 2px #fec474,0 0 14px 5px #ef6526a1}
+#threads{z-index:1;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#gilding{stroke:#ffdb8baf;stroke-width:1.5}
+#stage:not([data-stitch]) #draft{display:none}
+#stage[data-stitch] #threads{pointer-events:auto;cursor:crosshair;background:#040e215e;touch-action:manipulation}
+#draft{stroke:#ffdf88;stroke-width:2.3}
+#beads circle{stroke:#ffd58899;stroke-width:1.5;fill:#fff6cf;cursor:pointer}
+#beads :is(.joined,:hover){stroke-width:7;stroke:#ffd364b5;fill:white}
+#stitch-bar{position:absolute;bottom:max(24px,7vh);left:50%;translate:-50% 0;z-index:3;padding:8px 18px;max-width:98%;width:max-content;background:#081729ed;text-align:center;border-block:1px solid #dfbc7555;color:#f6d799}
+#stitch-help{display:block;font-size:14px}
+#stitch-bar button{margin:0 7px}
+#stitch-bar button:disabled{opacity:.5;cursor:default}
+#stage[data-stitch] :is(#labels,#detail,#motto,#watch-post,#directions,.calendar,footer,.tools,#time-star,#luna,#sky-strip,header){visibility:hidden;pointer-events:none}
+#connect-stars{font-size:15px;color:#ffda8e;background:#101d30da;border:1px solid #e4b56359;border-radius:50px;min-width:57px;margin-right:10px}
+#station{width:min(90%,860px);text-align:center;margin:0 auto;padding:68px 0 45px;outline:none}
+#station h2{font:normal clamp(32px,4.6vw,48px) var(--brush);color:#ffdd9d;letter-spacing:.17em}
+#station p{font-size:15px;letter-spacing:.12em;color:#d2d9e6;margin:12px 0 26px}
+.doors{display:flex;gap:clamp(2px,4vw,46px);justify-content:center}
+.portal{flex:1;max-width:190px;display:block;color:#e6c086;position:relative;isolation:isolate}
+.portal:before{content:"";position:absolute;inset:8% 14% 22%;border-radius:100% 100% 0 0;background:radial-gradient(ellipse at 50% 84%,#f4b04d87,transparent 70%),url(/art/river.webp) center/cover;z-index:-1;opacity:.48;transition:opacity .4s}
+.portal:nth-child(2):before{background-position:80%;filter:hue-rotate(-20deg)}
+.portal svg{width:100%;display:block}
+.portal span{position:absolute;top:42%;left:50%;translate:-50% -50%;writing-mode:vertical-rl;white-space:nowrap;letter-spacing:.18em;font-size:clamp(14px,3.2vw,22px);line-height:1.35;text-shadow:0 1px 6px #000,0 0 12px #050f23;color:#ffe8bb}
+.portal small{display:block;margin-top:10px;letter-spacing:.14em}
+.portal:enabled:is(:hover,:focus-visible):before{opacity:1;box-shadow:0 0 42px #ffa54257}
+.portal:disabled{opacity:.58;filter:grayscale(.75);cursor:default}
+.lacquer{padding:24px clamp(15px,5vw,36px);text-align:center;border:1px solid #d5a95788;background:linear-gradient(145deg,#183049,#071326);width:min(420px,92%);max-height:92dvh;color:#f2e5cb}
+.lacquer::backdrop{background:#010715c9}
+.lacquer :is(h2,h3){font:normal 24px var(--serif);margin:0 0 1em}
+.lacquer :is(button,a){font:15px var(--serif);color:#ffda9e;text-decoration:none;padding:9px;letter-spacing:.07em}
+.lacquer div{display:flex;justify-content:space-around;margin-top:15px;border-top:1px solid #dcad6277;align-items:center}
+.lacquer small{overflow-wrap:anywhere}
+#star-name{width:100%;border:1px solid #e6bc737a;background:#071424;padding:12px;color:#ffde9b;text-align:center;font:20px var(--serif)}
+#line-error{font-size:14px;color:#ffd496;margin:10px 0}
+#own-list{list-style:none;padding:0}
+#own-list li{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #dec07a55;padding:12px 2px}
+#own-list strong{font-weight:400;font-size:18px;overflow-wrap:anywhere}
+#own-list small{display:block;color:#bdcbd5;font-size:12px;margin-top:5px}
+#own-list canvas{width:78px;height:78px;background:#041226b0;border:1px solid #ceae7155;border-radius:50%}
+#own-list div{margin-left:auto}
+#own-list button{font-size:14px;padding:0 8px;color:#efcf96}
+#own-list button:last-child{color:#f79073}
+#own-print{width:auto;max-width:100%;max-height:65dvh}
+#mine{text-align:center}
+#my-card{width:fit-content}
+#my-card div{margin-top:2px}
+#stage[data-arrived] :is(#terrace,#shore,#labels,#shade,#river,#directions){visibility:hidden}
+#stage:not([data-world]) #mountains{visibility:hidden}
+@media(min-width:1025px){
+  /* 撤销稳态标题、按钮和印章的常驻提升，让 Chrome 合并静态图层。 */
+  #stage[data-mode=explore] :is(.col,#chop,#chop:before,header,.calendar,footer,.tools,#signature,#skip,#detail,#verse,#motto,#terrace,#crest,#gate){will-change:auto}
+  #stage[data-mode=explore] :is(.col,#chop){transform:none!important}
+}
+@media(max-width:1390px){
+  .actions{gap:10px}
+  #sky-strip{left:24vw;gap:5px}
+  #radio-play small{display:none}
+}
+@media(max-width:1160px){
+  #sky-strip{left:auto;right:var(--side);top:calc(max(env(safe-area-inset-top),var(--edge)) + 48px)}
+  #sky-strip button{min-height:34px}
+  #radio,#meteor-toggle{padding:0 6px}
+  #sky-strip{font-size:13px}
+  #radio-play{gap:4px}
+  #radio-next{width:30px}
+  #meteor-toggle svg{width:19px}
+  #broadcast{font-size:13px}
+  #stage:has(:is(#day-options,#festival-options):not([hidden])) #sky-strip{visibility:hidden}
+}
+@media(max-width:860px){
+  #connect-stars{position:absolute;right:0;bottom:54px;min-height:38px;margin:0}
+}
+@media(max-width:660px){
+  #sky-strip{top:calc(max(env(safe-area-inset-top),var(--edge)) + 43px)}
+  #stage header{left:max(6px,2.6vw);right:max(6px,2.6vw);gap:2px}
+  .actions #search-stars{min-width:30px}
+  .actions{gap:1px}
+  .actions #day-toggle,.actions #inspect-sky,.actions #light-lamp,.actions button{min-width:33px}
+  .actions #soundscape span:last-child{display:none}
+  #radio-title{font-size:12px}
+  #meteor-toggle{font-size:12px;gap:3px}
+  #meteor-toggle span{max-width:3.5em}
+  #meteor-toggle,#radio{padding:0 5px}
+  #sky-strip button{min-height:31px}
+  #sky-strip #radio-play svg{width:16px}
+  #connect-stars{font-size:14px;min-width:48px}
+  #stage #luna{top:max(17%,115px)}
+}
+@media(max-width:375px){
+  #stage header{left:4px;right:4px}
+  .actions #day-toggle,.actions #inspect-sky,.actions #light-lamp,.actions button{min-width:29px}
+  .actions #share-world{font-size:11px}
+  .actions #soundscape{padding-inline:3px}
+  #sky-strip{font-size:12px}
+  #stage #luna{top:110px}
+  #stitch-bar{bottom:16px}
+}
+@media(max-height:480px){
+  #sky-strip{top:50px}
+  #sky-strip button{min-height:28px}
+  #connect-stars{bottom:45px}
+  #stitch-bar{bottom:6px;display:flex;align-items:center;gap:10px;padding-block:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #shower i{animation:none}
+  #trail,#gold-dust{display:none}
+}

@@ -1,10 +1,16 @@
 ---
 import { getCollection } from 'astro:content';
+import AppHead from '../components/ui/AppHead.astro';
+import Commands from '../components/ui/Commands.astro';
+import Radio from '../components/ui/Radio.astro';
+import Stitch from '../components/ui/Stitch.astro';
+import Search from '../components/ui/Search.astro';
 import Icon from '../components/ui/Icon.astro';
 import Turntable from '../components/ui/Turntable.astro';
 import Vista from '../components/ui/Vista.astro';
 import Vignette from '../components/ui/Vignette.astro';
 import Pavilion from '../components/ui/Pavilion.astro';
+import SkyNotes from '../components/ui/SkyNotes.astro';
 import Journal from '../components/Journal.astro';
 import StarChart from '../components/ui/StarChart.astro';
 import beasts from '../components/starmap/beasts.json';
@@ -23,6 +29,8 @@ import '../styles/watch.css';
 import '../styles/capsules.css';
 import '../styles/daylight.css';
 import '../styles/garden.css';
+import '../styles/third.css';
+import '../styles/fourth.css';
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const entries = published(await getCollection('stars'));
@@ -33,7 +41,7 @@ const catalog = groups.map(group=>group.map(e=>({
   title:e.data.title, href:hrefFor(e), point:position(e), brightness:e.data.brightness,
   cover:e.data.constellation==='image' ? (typeof e.data.cover==='string'?e.data.cover:e.data.cover.src) : ''
 })));
-const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star)}));
+const works = groups[visual].slice(0,3).map(star=>({...star, point:position(star)}));
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -49,6 +57,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
   <link rel="preload" as="font" type="font/woff2" href={base+'fonts/Brush.woff2'} crossorigin/>
   <link rel="preload" as="image" href={base+'art/river.webp'}/>
   <link rel="preload" as="image" href={base+'art/mist.webp'}/>
+  <AppHead/>
 </head>
 <body>
 <a class="skip-journal" href="#journal">跳至最近更新</a>
@@ -73,7 +82,11 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
     <div id="shade"></div>
     <canvas id="festival-sky" hidden></canvas>
   </div>
+  <canvas id="gold-dust" aria-hidden="true" hidden></canvas>
+  <div id="shower" aria-hidden="true" hidden></div>
+  <div id="trail" aria-hidden="true" hidden></div>
   <Lights/>
+  <Stitch/>
   <div id="seed" aria-hidden="true"></div>
   <span id="signature" aria-hidden="true">pub.kk</span>
   <button id="skip">跳过 <Icon name="skip"/></button>
@@ -130,13 +143,16 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
           </svg>图鉴
         </button>
         <button id="share-world" aria-haspopup="dialog">分享卡</button>
+        <Search/>
         <button id="index" aria-haspopup="dialog"><Icon name="index"/>星图索引</button>
         <button id="soundscape" aria-label="声景" aria-pressed="false" title="开启声景"><svg viewBox="0 0 26 24" aria-hidden="true" class="sound-mark" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-8v6"/><path class="muted" d="M2 2l21 20"/></svg><span>声景</span></button>
         <i class="divide"></i>
         <button id="fullscreen" class="square" aria-label="进入全屏" title="进入全屏"><Icon name="expand"/><Icon name="shrink"/></button>
       </div>
     </header>
+    <Radio/>
     <Keeper/>
+    <div id="offline" role="status" hidden>离线观星</div>
     <button id="time-star" type="button" aria-haspopup="dialog">
       <svg viewBox="-25 -25 50 50" fill="none" stroke="currentColor" aria-hidden="true">
         <circle r="18" stroke-dasharray="1 3"/>
@@ -149,7 +165,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       <div><i aria-hidden="true" class="sun-disc"></i><canvas id="moon" width="256" height="256" aria-hidden="true"></canvas></div>
       <figcaption><span id="phase"></span><span id="lit"></span></figcaption>
     </figure>
-    <div class="inscription" id="motto" aria-label="学完，就去看世界。">
+    <div class="inscription" id="motto" role="img" aria-label="学完，就去看世界。">
       <div aria-hidden="true" class="col">学完<span>，</span></div>
       <div aria-hidden="true" class="col last">就去看世界<span>。</span><b id="chop">观星</b></div>
     </div>
@@ -171,7 +187,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       </button>
     </div>
     <footer>
-      <a id="guide" href="#journal" aria-label="下沉穿云，前往生活小镇">
+      <a id="guide" href="#journal" aria-description="下沉穿云，前往生活小镇">
         <span><Icon name="drag"/>拖动环视</span>
         <span class="mouse"><Icon name="wheel"/>滚轮缩放</span>
         <span class="touch">双指缩放</span>
@@ -197,13 +213,14 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       </div>
       <div id="turn"><Icon name="drag"/>拖动旋转<span> · 方向键</span></div>
     </div>
+    <SkyNotes/>
     <div id="mountains" inert>
       {Array.from({length:5},(_,k)=>(
         <div class="range" data-range={k}>
           <img src={base+'art/range-'+k+'.webp'} width="1600" height="576" alt="" fetchpriority="low" />
           {k===1&&<canvas id="moon-trace" width="720" height="400" aria-hidden="true"></canvas>}
           {k<4&&<div class="fog"></div>}
-          {k>0&&k<3&&works[k-1]&&(
+          {k>0&&k<4&&works[k-1]&&(
             <a class="lantern" href={hrefFor(works[k-1])} aria-labelledby={'work-'+k} aria-describedby={'summary-'+k}
               style={{'--dx':(works[k-1].point.x-.5)*6+'%','--dy':(works[k-1].point.y-.5)*8+'%'}}>
               <i aria-hidden="true"></i>
@@ -218,6 +235,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       <Vista gorge/>
     </div>
     <div class="tools" role="group" aria-label="星图控制">
+      <button id="connect-stars" type="button" aria-pressed="false">连星</button>
       <button id="replay" aria-label="重播开场" title="重播开场"><Icon name="replay"/></button>
       <button id="pause" aria-label="暂停动画" title="暂停动画"><Icon name="pause"/><Icon name="play"/></button>
       <i class="divide"></i>
@@ -231,6 +249,7 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
       )}
     </nav>
   </div>
+  <Commands entries={entries}/>
   <Collection/>
   <Capsule/>
   <dialog id="bestiary" aria-labelledby="beast-name" aria-describedby="beast-side beast-stars">
@@ -287,7 +306,8 @@ const works = groups[visual].slice(0,2).map(star=>({...star, point:position(star
     </section>
   </dialog>
   <dialog id="directory" aria-labelledby="directory-title">
-    <div class="directory-head"><h2 id="directory-title">星图索引</h2><button id="close" class="square" aria-label="关闭索引"><Icon name="close"/></button></div>
+    <div class="directory-head"><h2 id="directory-title">星图索引</h2>
+      <button id="poetry" type="button" aria-pressed="false" aria-description="切换中英文题字" aria-keyshortcuts="Alt+l">中 / EN</button><button id="close" class="square" aria-label="关闭索引"><Icon name="close"/></button></div>
     <nav aria-label="选择星座">
       {patterns.map((p,i)=><button data-target={p.id}><small>{'0'+(i+1)}</small><strong>{p.name}</strong><span>{p.verse}</span><Icon name="next"/></button>)}
     </nav>

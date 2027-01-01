@@ -1,0 +1,98 @@
+---
+import {skyStats} from '../../lib/sky-stats';
+import {showers,calendarSource} from '../../lib/meteors';
+import orbit from '../../lib/iss.json';
+const {bins,groups,count}=skyStats();
+const max=Math.max(...bins.map(b=>b.count));
+const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+const pad=(n:number)=>String(n).padStart(2,'0');
+const md=(n:number)=>pad(Math.floor(n/100))+'.'+pad(n%100);
+const local=(iso:string)=>new Date(Date.parse(iso)+8*3600000).toISOString().slice(0,16).replace('T',' ');
+const bearing=(az:number)=>['北','东北','东','东南','南','西南','西','西北'][Math.round(az/45)%8];
+const peak=(iso:string)=>iso.replaceAll('-','.')+' – '+pad(new Date(Date.parse(iso)+86400000).getUTCDate());
+---
+<button id="open-notes" aria-haspopup="dialog" aria-controls="sky-notes">
+  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle cx="12" cy="12" r="10"/><path d="M4 16l5-8 5 6 6-8M4 19h16"/><circle cx="9" cy="8" r="2" fill="currentColor"/>
+  </svg>
+  <span class="research-note">星表小图</span><span class="far-note">观测日历</span>
+</button>
+<dialog id="sky-notes" aria-labelledby="notes-name">
+  <div class="shelf-head">
+    <div><small>观星台　/　pub.kk</small><h2 id="notes-name">观测手记</h2></div>
+    <button id="close-notes" type="button" autofocus aria-label="收起观测手记">收起　×</button>
+  </div>
+  <div class="shelf-page" tabindex="0" role="region" aria-label="观测手记正文">
+    <section class="research-note">
+      <h3>恒星的明暗 <small>HYG v4.0　·　{count} 颗</small></h3>
+      <p>每列从标出的星等起算，含左端，不含下一等。星等越小，星越亮。</p>
+      <ol class="mags" aria-label="按视星等分组的恒星数">
+        {bins.map(b=><li aria-label={b.from+' 至 '+(b.from+1)+' 等，'+b.count+' 颗'}>
+          <b>{b.count}</b><i style={'height:'+b.count*100/max+'px'}></i><span>{b.from}</span>
+        </li>)}
+      </ol>
+      <h3>二十八宿 <small>主星官连线中的不同恒星数</small></h3>
+      <div class="houses">
+        {['东 · 苍龙','北 · 玄武','西 · 白虎','南 · 朱雀'].map((title,i)=>
+          <div><h4>{title}</h4>
+            {groups.slice(i*7,i*7+7).map(g=><div class="lodge"><span>{g.name}</span>
+              <i><i style={'width:'+g.count/18*100+'%'}></i></i><b>{g.count}</b></div>)}
+          </div>)}
+      </div>
+      <p>站内星表优先保留星宿成员，再按亮度补足。分布仅代表所选样本，各宿按 HIP 编号分别去重。</p>
+      <p>数据取自 <a href="https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT">HYG · David Nash</a> 与
+        <a href="https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese">Stellarium 中国星图</a>。
+        <a href={base+'sky/NOTICE.txt'}>改编说明 · CC BY-SA 4.0</a></p>
+    </section>
+    <section class="far-note">
+      <h3>国际空间站过境 <small>假定上海　{orbit.latitude}°N　{orbit.longitude}°E</small></h3>
+      <p id="next-pass" role="status"></p>
+      <table id="passes">
+        <caption>北京时间 UTC+8 · 海拔 0 米</caption>
+        <thead><tr><th>日期</th><th>受光时段</th><th>方位</th><th>最高仰角</th></tr></thead>
+        <tbody>{orbit.passes.map(({start,peak,end})=>
+          <tr data-begin={start.time} data-end={end.time}><td>{local(start.time).slice(5,10)}</td>
+            <td>{local(start.time).slice(-5)} – {local(end.time).slice(-5)}</td>
+            <td>{bearing(start.az)} → {bearing(end.az)}</td><td>{peak.alt}°</td></tr>)}</tbody>
+      </table>
+      <p id="orbit" data-epoch={orbit.epoch} data-expires={orbit.expires}>
+        <a href="https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE">CelesTrak · 25544</a>
+        轨道历元 {local(orbit.epoch)}，推算至 {local(orbit.expires)}。SGP4 每 10 秒取样，仰角 ≥10°，太阳低于 −6°，圆柱地影外持续至少 30 秒。表内显示至分，轨道机动、地形和云层会影响观测。
+        <a href="https://spotthestation.nasa.gov/">查 NASA 最新过境</a>
+      </p>
+      <h3>流星雨年历 <small>2027　·　12 群</small></h3>
+      <table id="showers">
+        <caption>沿用 AMS 年历日期，峰夜未换算为上海时刻</caption>
+        <thead><tr><th>辐射点</th><th>活动期</th><th>预报峰夜</th></tr></thead>
+        <tbody>{showers.map(([name,a,b,day])=><tr><td>{name}</td><td>{md(a)} – {md(b)}</td><td>{peak(day)}</td></tr>)}</tbody>
+      </table>
+      <p>据 <a href={calendarSource}>美国流星学会 AMS 2026/27 年历</a>。象限仪座活动期跨年。峰夜为观测参考，星图里的流星为模拟景观。</p>
+    </section>
+  </div>
+</dialog>
+<script>
+  const notes=document.querySelector<HTMLDialogElement>('#sky-notes')!;
+  const page=notes.querySelector<HTMLElement>('.shelf-page')!;
+  const observer=notes.querySelector<HTMLElement>('#orbit')!.dataset;
+  const rows=[...notes.querySelectorAll<HTMLElement>('#passes tbody tr')];
+  let timer=0;
+  function refresh(){
+    const now=Date.now();
+    const next=rows.find(r=>Date.parse(r.dataset.end!)>=now);
+    for(const row of rows)row.classList.toggle('upcoming',row===next&&now>=Date.parse(observer.epoch!));
+    const status=now<Date.parse(observer.epoch!)?'观测历尚未开始':
+      now>=Date.parse(observer.expires!)?'轨道历表已过期，请查最新过境':
+      !next?'本期暂无后续过境':
+      now>=Date.parse(next.dataset.begin!)?'正在过境': '下一次过境';
+    notes.querySelector('#next-pass')!.textContent=status+(next&&now>=Date.parse(observer.epoch!)?'　'+next.innerText.replaceAll('\t','　'):'');
+  }
+  document.getElementById('open-notes')!.onclick=()=>{
+    const far=document.querySelector('main')!.dataset.arrived==='far';
+    notes.querySelector('#notes-name')!.textContent=far?'远方 · 观测日历':'研究 · 星表小图';
+    notes.showModal();page.scrollTop=0;
+    if(far){refresh();timer=window.setInterval(refresh,10000)}
+  };
+  notes.onclose=()=>clearInterval(timer);
+  notes.querySelector('button')!.onclick=()=>notes.close();
+  notes.onclick=e=>{if(e.target===notes)notes.close()};
+</script>

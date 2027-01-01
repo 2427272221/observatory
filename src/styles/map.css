@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body,h1,h2,p,figure,ul{margin:0}
 body{overflow-x:clip}
-html{scrollbar-width:none}
+html{scrollbar-width:thin;scrollbar-color:#bc9860 #0b1829}
 html:has(#directory[open]){overflow:hidden}
 button{background:none;border:none;padding:0;color:inherit;font:inherit;cursor:pointer;letter-spacing:.14em;display:inline-flex;align-items:center;justify-content:center;gap:.65em;min-height:44px;transition:color .2s}
 button:hover,button:focus-visible{color:#ffdc92}

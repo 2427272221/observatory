@@ -21,7 +21,7 @@ const profiles:Record<WorldId,{wave:OscillatorType;frequency:number;noise: Biqua
   make:{wave:'sawtooth',frequency:52,noise:'bandpass',cutoff:2100,bell:.72},
 };
 
-// 只在用户点击后创建 AudioContext。所有声源均由 Web Audio 节点合成，不请求音频文件。
+// 只在用户点击后创建 AudioContext。环境音由 Web Audio 实时合成，电台也通过这个总线播放。
 export class Soundscape{
   private context?:AudioContext;
   private master?:GainNode;

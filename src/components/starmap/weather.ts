@@ -29,7 +29,7 @@ export function atmosphere(f:Frame,sound:Soundscape,invalidate:()=>void){
     el('weather-name').textContent=names[weather];
     el('weather-mode').textContent=mode==='auto'?'自动':'模拟';
     switcher.title='切换模拟天气 · '+(mode==='auto'?'自动 · ':'')+names[weather];
-    switcher.setAttribute('aria-label',switcher.title);
+    switcher.setAttribute('aria-label',names[weather]+' '+el('weather-mode').textContent+'，切换模拟天气');
     for(const b of options)b.setAttribute('aria-pressed',String(b.dataset.skyWeather===mode));
     sound.setWeather(weather);
     invalidate();

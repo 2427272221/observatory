@@ -58,7 +58,7 @@ async function emptySite(base) {
   const catalog=JSON.parse(await p.locator('#catalog').textContent());
   if(catalog.some(group=>group.length)){await p.close();return}
   const pages=readdirSync('dist',{recursive:true}).filter(n=>n.endsWith('.html'));
-  if(!readdirSync('src/content',{recursive:true}).some(n=>n.endsWith('.md'))) assert.deepEqual(pages,['index.html']);
+  if(!readdirSync('src/content',{recursive:true}).some(n=>n.endsWith('.md'))) assert.deepEqual(pages.sort(),['404.html','index.html']);
   assert.equal(await p.locator('.lantern,.work-note,.timeline,.postscripts a,[href*="github.com"]').count(),0);
   assert.equal(await p.locator('.atlas-index a').count(),8);
   assert.equal(await p.locator('.postscripts,.timeline,.town-fire').count(),0);
@@ -159,9 +159,9 @@ async function contentSite(base,dist) {
   await readable(p);
   await shot(p,'05-reading');
   await p.locator('.zoom').click();
-  assert.ok(await p.locator('dialog').isVisible());
+  assert.ok(await p.locator('dialog[aria-label=图片放大预览]').isVisible());
   await press(p,'Escape');
-  assert.ok(await p.locator('dialog').isHidden());
+  assert.ok(await p.locator('dialog[aria-label=图片放大预览]').isHidden());
   assert.equal(p.url(),base+'visual/sample/');
   await press(p,'Escape');
   await p.waitForSelector('#stage[data-mode=explore]');
@@ -200,7 +200,7 @@ async function contentSite(base,dist) {
   await shot(phone,'05-reading-phone');
   await phone.locator('.zoom').tap();
   await phone.waitForSelector('dialog[open]');
-  await phone.locator('dialog button').tap();
+  await phone.locator('dialog[open] button').tap();
   await phone.locator('footer .home').tap();
   await phone.waitForSelector(title+':focus');
   await phone.close();

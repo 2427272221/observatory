@@ -33,7 +33,8 @@ await once(server,'listening');
 const url='http://127.0.0.1:'+server.address().port+'/observatory/';
 const browser=await chromium.launch({channel:'chrome'});
 const errors=[],reports=[];
-mkdirSync('.cache/3b-b',{recursive:true});
+const resultDir=process.env.BEAST_CAPTURE||'.cache/3b-b';
+mkdirSync(resultDir,{recursive:true});
 
 function instrument(){
   const g=CanvasRenderingContext2D.prototype,gl=WebGL2RenderingContext.prototype;
@@ -258,6 +259,6 @@ try{
   for(const {rates} of reports)for(const [key,r] of Object.entries(rates))assert.ok(r.fps>=59,key+' '+r.fps+' FPS');
   console.log('3B PASS');
 }finally{
-  writeFileSync('.cache/3b-b/verify.json',JSON.stringify({chrome:browser.version(),reports,errors},null,2));
+  writeFileSync(resultDir+'/verify.json',JSON.stringify({chrome:browser.version(),reports,errors},null,2));
   await browser.close();server.close();
 }

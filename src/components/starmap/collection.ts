@@ -28,7 +28,7 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
     return [];
   }
   const dialog=get<HTMLDialogElement>('collection'),heading=get('collection-title');
-  const wall=get('card-wall'),leaf=get('mansion-leaf'),ring=get('seasons'),book=get('album');
+  const mine=get('mine'),wall=get('card-wall'),leaf=get('mansion-leaf'),ring=get('seasons'),book=get('album');
   const album=get('view-book'),atlas=get('view-wall'),back=get('wall-back');
   const cells=Array.from(wall.querySelectorAll<HTMLButtonElement>('[data-animal]'));
   const stamps=Array.from(ring.querySelectorAll('li'));
@@ -118,7 +118,7 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
       resetYear=false;
     }
     if(!book.hidden){
-      const lines:{name:string;line:string;date:number}[]=[];
+      const lines:{name:string;line:string;date:number;meteor?:boolean}[]=[];
       const list=book.querySelectorAll('.tour-list li');
       for(const [i,p] of patterns.entries()){
         const seen=!!read(`world:${p.id}`);
@@ -137,18 +137,18 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
       get('lamp-count').textContent=String(lines.length);
       get('album-lamps').replaceChildren(...lines.sort((a,b)=>b.date-a.date).map(lamp=>{
         const li=document.createElement('li'),tag=document.createElement('small'),p=document.createElement('p');
-        tag.textContent=lamp.name+' · '+day(new Date(lamp.date));
+        tag.textContent=(lamp.meteor===true?'☄ 流星 · ':'')+lamp.name+' · '+day(new Date(lamp.date));
         p.textContent=lamp.line;li.append(tag,p);return li;
       }));
     }
-    get('collection-count').textContent=!wall.hidden?'已阅 '+opened+' / 4':!ring.hidden?count:!book.hidden||!years.hidden?'':'二十八宿';
+    get('collection-count').textContent=!wall.hidden?'已阅 '+opened+' / 4':!ring.hidden?count:!book.hidden||!years.hidden||!mine.hidden?'':'二十八宿';
     note();
   }
   function view(panel:HTMLElement,title:string,from?:HTMLElement){
     returnTo=from??null;
-    for(const tab of [wall,book,leaf,ring,years])tab.hidden=tab!==panel;
+    for(const tab of [wall,book,leaf,ring,years,mine])tab.hidden=tab!==panel;
     back.hidden=!from;
-    const inBook=panel===book||panel===years||from===get('book-seasons');
+    const inBook=panel===mine||panel===book||panel===years||from===get('book-seasons');
     back.textContent=inBook?'‹ 集星册':'‹ 图鉴';
     album.setAttribute('aria-pressed',String(inBook));
     atlas.setAttribute('aria-pressed',String(!inBook));
@@ -170,7 +170,7 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
   back.onclick=()=>{
     const button=returnTo;
-    if(button===get('book-seasons')||button===get('book-years'))showBook();else showWall();
+    if(button===get('book-mine')||button===get('book-seasons')||button===get('book-years'))showBook();else showWall();
     button?.focus();
   };
   for(const cell of cells){
@@ -192,6 +192,7 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
   for(const id of ['season-door','book-seasons']){
     get(id).onclick=()=>view(ring,'二十四节气',get(id));
   }
+  get('book-mine').onclick=()=>view(mine,'我的星座',get('book-mine'));
   get('book-years').onclick=()=>{resetYear=true;view(years,'年轮星环',get('book-years'))};
   sign.onclick=()=>{
     const now=new Date(),term=todaysTerm(now);

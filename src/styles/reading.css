@@ -79,3 +79,5 @@ dialog button{position:fixed;top:12px;right:12px;width:48px;height:48px;backgrou
   .prose{font-size:17px;letter-spacing:.015em}
   nav a{font-size:16px}
 }
+.masthead #offline{position:absolute;top:8px;right:6vw;color:var(--gold);letter-spacing:.2em;font:12px var(--serif)}
+@media print{.masthead #offline{display:none}}

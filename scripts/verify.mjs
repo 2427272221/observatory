@@ -59,7 +59,7 @@ async function returned(p){
 const snap=async(p,name)=>p.screenshot({path:out+'/'+name+'.png'});
 async function checkValley(p,mode){
   const count=await p.evaluate(()=>JSON.parse(document.getElementById('catalog').textContent)[3].length);
-  assert.equal(await p.locator('.lantern').count(),Math.min(2,count));
+  assert.equal(await p.locator('.lantern').count(),Math.min(3,count));
   if(!count){
     assert.equal(await p.locator('#verse').textContent(),'此星未亮');
     assert.equal(await p.locator('#mountains :is(a,button,.work-note)').count(),0);

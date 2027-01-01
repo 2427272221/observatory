@@ -1,0 +1,20 @@
+<section class="forecast" aria-label="今夜天象播报">
+  <span id="term-date"></span>
+  <h2>今夜天象播报</h2>
+  <time id="sky-hour"></time>
+  <dl>
+    <dt>月相</dt><dd id="moon-news">推算中…</dd>
+    <dt>行星</dt><dd id="planet-news"></dd>
+    <dt>流星雨</dt><dd id="shower-news"></dd>
+  </dl>
+  <small id="location-news"></small>
+  <small>节气按太阳视黄经推算，天数按当地日历计算。月相与行星采用 Astronomy Engine。流星雨按<a href="https://www.amsmeteors.org/calendar/" rel="noreferrer">美国流星学会 2026/27 年历</a>所列 12 群的典型活动日期与本夜求交，含首尾两日。历年日期可能有差异，实际可见性另受辐射点、月光与天气影响。</small>
+</section>
+<script>
+  import {updateForecast} from '../starmap/forecast';
+  function refresh(){if(!document.hidden)updateForecast()}
+  refresh();
+  addEventListener('pageshow',refresh);
+  document.addEventListener('visibilitychange',refresh);
+  setInterval(refresh,60000);
+</script>

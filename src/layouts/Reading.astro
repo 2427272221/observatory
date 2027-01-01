@@ -1,11 +1,17 @@
 ---
 import { render } from 'astro:content';
 import { Image } from 'astro:assets';
+import AppHead from '../components/ui/AppHead.astro';
+import Commands from '../components/ui/Commands.astro';
+import Search from '../components/ui/Search.astro';
+import Forecast from '../components/ui/Forecast.astro';
+import '../styles/commands.css';
 import Source from '../components/ui/Source.astro';
 import StarChart from '../components/ui/StarChart.astro';
 import Icon from '../components/ui/Icon.astro';
 import { dateOf, hrefFor, patternFor, types, type Star, type Page } from '../lib/stars';
 import '../styles/reading.css';
+import '../styles/paper.css';
 
 type Props = { star: Star; siblings: Star[]; previous?: Star; next?: Star } | { page: Page; other?: Page };
 const props = Astro.props;
@@ -33,17 +39,25 @@ const alt = source?.alt || title;
   {visibility !== 'public' && <meta name="robots" content="noindex, nofollow"/>}
   <title>{[title,pattern?.name,notice,'观星台','pub.kk'].filter(Boolean).join(' · ')}</title>
   <link rel="icon" href={base+'seal.svg'} type="image/svg+xml"/>
+  <AppHead/>
 </head>
 <body>
+  <a class="skip-prose" href="#article">跳至正文</a>
   <header class="masthead">
     <a href={back} id="return"><Icon name="back"/> {returnText}</a>
     <a class="imprint" href={base+'#journal'}>观星台 <span>pub.kk</span></a>
+    <span id="offline" role="status" hidden>离线阅读</span>
+    <Search/>
   </header>
-  <main>
+  <main id="article" tabindex="-1">
+    <div class="read-tools">
+      <button type="button" id="read-mode" aria-pressed="false" aria-controls="read-size">阅读模式</button>
+      <div id="read-size" role="group" aria-label="正文字号" hidden><span>字号</span>{['小','中','大'].map((n,i)=><button data-size={i}>{n}</button>)}</div>
+    </div>
     <article class:list={{note:!star, sample:!!notice}}>
       <header class="opening">
         {pattern ? <div class="bearing">
-          <span>{pattern.name}</span>
+          <span data-inscription={pattern.id}>{pattern.name}</span>
           <StarChart pattern={pattern} stars={pins} current={star}/>
         </div> : <img src={base+'seal.svg'} width="46" height="46" alt=""/>}
         <h1>{title}</h1>
@@ -62,6 +76,7 @@ const alt = source?.alt || title;
           {source && <figcaption><Source source={source} picture/></figcaption>}
         </figure>}
         <Content/>
+        {entry.id==='now'&&<Forecast/>}
         {!cover && source && <p class="citation"><Source source={source}/></p>}
         {!star && notice && <strong class="notice">{notice}</strong>}
       </div>
@@ -80,7 +95,28 @@ const alt = source?.alt || title;
     <button type="button" aria-label="关闭图片" autofocus><Icon name="close"/></button>
     <img alt=""/>
   </dialog>
+  <Commands/>
   <script>
+    const key='observatory:reading:v1';
+    const paper=document.documentElement,mode=document.getElementById('read-mode')!;
+    const sizes=[...document.querySelectorAll<HTMLButtonElement>('#read-size button')];
+    let active=false,scale=1;
+    try{
+      const saved=JSON.parse(localStorage.getItem(key)??'{}');
+      active=saved.active===true;
+      if([0,1,2].includes(saved.scale))scale=saved.scale;
+    }catch{}
+    function apply(save=true){
+      paper.toggleAttribute('data-paper',active);
+      paper.style.setProperty('--read-size',[18,21,25][scale]+'px');
+      mode.setAttribute('aria-pressed',String(active));
+      document.getElementById('read-size')!.hidden=!active;
+      sizes.forEach((b,i)=>b.setAttribute('aria-pressed',String(scale===i)));
+      if(save)try{localStorage.setItem(key,JSON.stringify({active,scale}))}catch{}
+    }
+    mode.onclick=()=>{active=!active;apply()};
+    sizes.forEach((b,i)=>b.onclick=()=>{scale=i;apply()});
+    apply(false);
     const viewer = document.querySelector('dialog')!;
     const large = viewer.querySelector('img')!;
     for (const img of document.querySelectorAll<HTMLImageElement>('.prose img')) {

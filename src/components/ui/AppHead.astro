@@ -1,0 +1,37 @@
+---
+const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+---
+<link rel="manifest" href={base+'manifest.webmanifest'}/>
+<link rel="apple-touch-icon" sizes="180x180" href={base+'icons/ring-180.png'}/>
+<link rel="alternate" type="application/rss+xml" title="观星台 · RSS" href={base+'rss.xml'}/>
+<link rel="alternate" type="application/atom+xml" title="观星台 · Atom" href={base+'atom.xml'}/>
+<script>
+  const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+  if(import.meta.env.PROD&&'serviceWorker' in navigator&&location.pathname.startsWith(base)){
+    const sw=navigator.serviceWorker;
+    const note=document.getElementById('keeper-update');
+    const offline=document.getElementById('offline');
+    const network=()=>{if(offline)offline.hidden=navigator.onLine};
+    addEventListener('online',network);addEventListener('offline',network);network();
+    let refresh=false;
+    sw.addEventListener('controllerchange',()=>{
+      if(refresh)location.reload();
+      else if(note)note.hidden=true;
+    });
+    function offer(worker:ServiceWorker|null){
+      if(!worker||!note||!sw.controller)return;
+      note.hidden=false;
+      note.querySelector('button')!.onclick=()=>{refresh=true;worker.postMessage('activate')};
+      note.querySelectorAll('button')[1].onclick=()=>{note.hidden=true;document.getElementById('keeper')?.focus()};
+    }
+    sw.register(base+'sw.js',{scope:base,updateViaCache:'none'}).then(reg=>{
+      offer(reg.waiting);
+      function watch(){
+        const next=reg.installing;
+        next?.addEventListener('statechange',()=>{if(next.state==='installed')offer(next)});
+      }
+      watch();reg.addEventListener('updatefound',watch);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)void reg.update().catch(()=>{})});
+    }).catch(()=>{ /* 无缓存权限时仍可在线读站。 */ });
+  }
+</script>

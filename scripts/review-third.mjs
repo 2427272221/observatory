@@ -9,9 +9,10 @@ import {chromium} from 'playwright';
 import {dest as third} from './third-visit.mjs';
 const fourth=process.argv.includes('--fourth');
 const fifth=process.argv.includes('--fifth');
-const count=fifth?18:8;
-const dest=fifth?(process.env.FIFTH_CAPTURE||'artifacts/batch5/local'):fourth?(process.env.FOURTH_CAPTURE||'artifacts/batch4/local'):third;
-const label=fifth?'批五':fourth?'批四':'批三';
+const sixth=process.argv.includes('--sixth');
+const count=sixth?10:fifth?18:8;
+const dest=sixth?(process.env.SIXTH_CAPTURE||'artifacts/batch6/local'):fifth?(process.env.FIFTH_CAPTURE||'artifacts/batch5/local'):fourth?(process.env.FOURTH_CAPTURE||'artifacts/batch4/local'):third;
+const label=sixth?'批六':fifth?'批五':fourth?'批四':'批三';
 const index=['desktop','mobile'].map(name=>JSON.parse(readFileSync(dest+'/'+name+'.json','utf8')));
 const history={artist:'pub.kk',files:{},chapters:[],layouts:[]};
 const hash=file=>{history.files[file]={bytes:statSync(dest+'/'+file).size,sha256:createHash('sha256').update(readFileSync(dest+'/'+file)).digest('hex')}};
@@ -28,7 +29,12 @@ for(const info of index){
   assert.ok(info.source.codec_name.startsWith('pcm_'));
   execFileSync('ffmpeg',['-nostdin','-v','error','-xerror','-i',dest+'/'+name+'.mp4','-map','0:v','-map','0:a','-f','null','-'],{windowsHide:true});
   hash(name+'.mp4');
-  if(fifth){
+  if(sixth){
+    assert.deepEqual(info.worlds,['life','make','research','visual','image','sound','text','far']);
+    assert.deepEqual(scenes.map(s=>s.id),['entry','charge','decode','still','cruise','plum','lotus','osmanthus','pine','quality']);
+    assert.ok(scenes.every(s=>s.error<5));
+    assert.equal(new Set(info.resolution).size,3);
+  }else if(fifth){
     assert.ok(info.seal&&info.ink&&scenes.every(s=>s.error<5));
     assert.equal(new Set(scenes.map(s=>s.id)).size,count);
     assert.deepEqual(scenes.slice(0,12).map(s=>s.id),Array.from({length:12},(_,i)=>'tour-'+i));
@@ -59,7 +65,7 @@ for(const info of index){
     figures.push('<figure><a href="'+src+'"><img width="'+width+'" height="'+height+'" src="'+src+'" alt="'+title+'"></a><figcaption>'+title+'</figcaption></figure>');
   }
   history.chapters.push({device:name,width:video.width,height:video.height,seconds:video.duration,frames:info.frames,chapterCount:scenes.length,audio:audio.codec_name,gapMs:gap*1000});
-  const extra=fifth?'':fourth?'<a href="'+name+'-update.png">守夜人更新提示 ↗</a>':'<a href="'+name+'-constellation.png">渡月舟 · 原尺寸卡片 ↗</a>';
+  const extra=sixth||fifth?'':fourth?'<a href="'+name+'-update.png">守夜人更新提示 ↗</a>':'<a href="'+name+'-constellation.png">渡月舟 · 原尺寸卡片 ↗</a>';
   chapters.push('<section><h2>'+(name==='desktop'?'桌面':'触屏模拟')+'<small>'+video.width+' × '+video.height+'</small></h2><video controls muted playsinline preload="metadata" src="'+name+'.mp4"></video><nav>'+links.join('')+'</nav>'+extra+'</section>');
 }
 writeFileSync(dest+'/index.html',`<!doctype html>
@@ -73,8 +79,8 @@ button,a{background:none;border:0;color:inherit;text-align:left;line-height:1.6;
 button{padding:8px 0;border-bottom:1px solid #ebba6844}button:hover,a:hover{color:#fff9df;background:#374257}section{min-width:0}figure{margin:0}
 .gallery{grid-template-columns:repeat(4,1fr);gap:24px 12px}.gallery img{display:block;width:100%;height:auto}
 @media(max-width:860px){main{grid-template-columns:1fr}.gallery{grid-template-columns:1fr 1fr}video{height:auto;max-height:72vh}}
-</style><h1>观星台 <small>${label}　/　pub.kk</small></h1><p>点选章节跳转，播放器默认静音。打开音量可听守夜人报幕与三首曲子。</p><main>${chapters.join('')}</main>
-<h2>${fifth?'十八':'八'}章留影</h2><div class="gallery">${figures.join('')}</div>
+</style><h1>观星台 <small>${label}　/　pub.kk</small></h1><p>点选章节跳转，播放器默认静音。${sixth?'开启声音可听星潮、守夜人报幕与八境声景。四季采用本地月份模拟。':'打开音量可听守夜人报幕与三首曲子。'}</p><main>${chapters.join('')}</main>
+<h2>${sixth?'十':fifth?'十八':'八'}章留影</h2><div class="gallery">${figures.join('')}</div>
 <script>document.querySelectorAll('section').forEach(s=>{const v=s.querySelector('video');s.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.currentTime=Number(b.dataset.time);v.play()});v.onplay=()=>document.querySelectorAll('video').forEach(o=>{if(o!==v)o.pause()})})</script></html>`);
 const browser=await chromium.launch({channel:'chrome'});
 try{

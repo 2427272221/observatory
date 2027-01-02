@@ -16,7 +16,7 @@ export const hoops:Hoop[]=[
 export function pose(f:Frame,i:number){
   const h=hoops[i],dt=f.intro-crossing[i],gate=i<2;
   const exit=gate?smooth(.04,2.34,dt):1;
-  const shift=f.time+Math.min(0,f.intro-9.4)*exit;
+  const shift=f.time+f.momentum+Math.min(0,f.intro-9.4)*exit;
   const a=h.axis+(i===0?-.146*exit:0)+h.speed*shift+(.34-i*.22)*(exit-1)*smooth(.12,.61,dt||0);
   const b=h.tilt-(i===0?.082*exit:0)+.125*Math.sin(shift*h.speed*1.73);
   const x=Math.cos(a),y=Math.sin(a),s=Math.sin(b),c=Math.cos(b);

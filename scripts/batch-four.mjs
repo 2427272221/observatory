@@ -4,10 +4,11 @@ import {appendFileSync,closeSync,mkdirSync,openSync,readFileSync,writeFileSync} 
 import {createHash} from 'node:crypto';
 import {cpus,freemem} from 'node:os';
 import assert from 'node:assert/strict';
-const fifth=process.argv[2]==='--fifth';
+const sixth=process.argv[2]==='--sixth';
+const fifth=sixth||process.argv[2]==='--fifth';
 const [name,...steps]=process.argv.slice(fifth?3:2);
 assert.match(name,/^[a-zA-Z0-9_-]+$/);
-const folder=fifth?'artifacts/batch5':'artifacts/batch4';
+const folder=sixth?'artifacts/batch6':fifth?'artifacts/batch5':'artifacts/batch4';
 const root=folder+'/'+name;
 mkdirSync(folder,{recursive:true});mkdirSync(root);
 const env={...process.env,ASTRO_TELEMETRY_DISABLED:'1'};
@@ -15,6 +16,7 @@ for(const key of ['GARDEN','DAYLIGHT','THIRD','FOURTH','BEAST','COLLECTION','WAT
   env[key+'_CAPTURE']=root+'/'+key.toLowerCase();
 }
 env.SKY_REPORT=root+'/sky';
+if(sixth)env.SIXTH_CAPTURE=root+'/sixth';
 if(fifth)env.FIFTH_CAPTURE=root+'/fifth';
 const log=line=>{const msg=new Date().toISOString()+' '+line;console.log(msg);appendFileSync(root+'/run.log',msg+'\n')};
 const dist=()=>createHash('sha256').update(readFileSync('dist/sw.js')).digest('hex');
@@ -64,7 +66,7 @@ function measure(){
     const a=scenes.filter(r=>r.group===g);return g+' '+a.filter(r=>r.fps>=59).length+'/'+a.length;
   });
   writeFileSync(root+'/performance.json',JSON.stringify({...summary,passed,groups,rows},null,2));
-  const lines=['# 观星台 · '+(fifth?'批五':'批四')+'原生帧率 · '+name,'',
+  const lines=['# 观星台 · '+(sixth?'批六':fifth?'批五':'批四')+'原生帧率 · '+name,'',
     '**'+passed+'/48** 达到 59 FPS。'+groups.join('，')+'。'+(passed>=44?'达到整轮目标。':'未达到整轮目标。'),
     '',begin+' 至 '+end+'。Chrome '+summary.chrome+'，'+summary.cpu+'，'+summary.cores+' 逻辑核。',
     '','桌面 1440 × 900 @1x，触屏模拟 390 × 844 @2x。每项原生 rAF 连续至少 5 秒，不录屏，不抛弃慢帧。四项空白对照单列。忙碌率来自窗口前后系统累计 CPU 时间，含浏览器。每组仍以单项全部过线为成功。三个命令依次通过情况为 '+codes.join(' / ')+'。',
@@ -75,7 +77,38 @@ function measure(){
   writeFileSync(root+'/performance.md',lines.join('\n')+'\n');
   log(passed+'/48 '+groups.join(', '));
 }
+// 批六固定三组连续运行。目录由 mkdirSync 独占，核对时序、两端、构建与原始帧，不允许补单项。
+function whole(){
+  const hash=dist();
+  measure();
+  const base=JSON.parse(readFileSync(root+'/performance.json','utf8'));
+  assert.equal(base.hash,hash);
+  const groups=[{group:'原有',passed:base.passed,total:48,report:'performance.md',controls:4,codes:base.codes}];
+  let end=base.end;
+  for(const part of ['fifth','sixth']){
+    const ok=run('measure:'+part);
+    const data=JSON.parse(readFileSync(root+'/'+part+'/fps.json','utf8'));
+    assert.equal(dist(),hash);assert.equal(data.hash,hash);assert.equal(data.chrome,base.chrome);
+    assert.ok(data.begin>=end&&data.end>=data.begin);
+    assert.equal(data.samples.length,12);assert.equal(data.threshold,59);assert.deepEqual(data.errors,[]);
+    for(const device of ['desktop','mobile'])assert.equal(new Set(data.samples.filter(s=>s.device===device).map(s=>s.scene)).size,6);
+    let previous=Date.parse(data.begin)-5000;
+    for(const s of data.samples){
+      assert.ok(Date.parse(s.started)>=previous+4950&&s.times[0]===0&&s.times.at(-1)>=5000);
+      assert.equal(s.fps,+((s.times.length-1)*1000/s.times.at(-1)).toFixed(2));
+      previous=Date.parse(s.started)+s.times.at(-1)-5000;
+    }
+    end=data.end;
+    assert.equal(data.passed,data.samples.filter(s=>s.fps>=59).length);
+    groups.push({group:part==='fifth'?'批五':'批六',passed:data.passed,total:12,report:part+'/fps.md',ok});
+    log(part+' '+data.passed+'/12');
+  }
+  writeFileSync(root+'/round.json',JSON.stringify({name,hash,begin:base.begin,end,chrome:base.chrome,threshold:59,groups},null,2));
+  writeFileSync(root+'/round.md',['# 观星台 · '+name+' 整轮原生采样','',base.begin+' 至 '+end+'，Chrome '+base.chrome+'。每项门槛 59 FPS，原有 4 项空白对照另列。','',
+    ...groups.map(g=>'- ['+g.group+']('+g.report+')　'+g.passed+' / '+g.total+' 项达到门槛。'),'','同一构建 `'+hash+'`。'].join('\n'));
+}
 for(const step of steps){
-  if(step==='measure')measure();
+  if(step==='whole'&&sixth)whole();
+  else if(step==='measure')measure();
   else if(!run(step)&&['check','build'].includes(step))break;
 }

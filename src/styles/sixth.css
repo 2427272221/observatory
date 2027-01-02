@@ -1,0 +1,113 @@
+/* 开场保留点星与跳过。两种选择都由真实手势触发。 */
+#entry-choice{position:absolute;z-index:8;left:50%;translate:-50% 0;display:flex;align-items:center;justify-content:center;color:#ffe5b2}
+#entry-choice{top:min(calc(50% + min(16vh,125px)),calc(100% - 142px));gap:13px;flex-wrap:wrap;width:min(98%,350px);font-size:15px}
+#entry-choice button{padding:0 1.12em;white-space:nowrap;border:1px solid #f3cb8a88;letter-spacing:.12em;border-radius:26px;background:#0a1935ed}
+#entry-choice #enter-sound{background:linear-gradient(115deg,#ffe1a3,#edc489);color:#302118}
+#entry-choice small{width:100%;text-align:center;color:#c4c9d6;letter-spacing:.09em;font-size:12px}
+#stage:has(#entry-choice:not([hidden])) :is(#opening-sound,.invitation,#loading-poem){visibility:hidden}
+#stage[data-mode=explore] #entry-choice{top:auto;bottom:calc(var(--edge) + 125px);padding:10px;background:#07132af5;border-radius:16px}
+#frame-advice{position:absolute;right:0;top:calc(100% + 8px);color:#ffe5b2;pointer-events:none;background:#0a1426f5;border-block:1px solid #ae9056;padding:9px 14px;font-size:13px;white-space:nowrap}
+#sky-strip:has(#broadcast:not([hidden])) #frame-advice{visibility:hidden}
+#definition-panel{padding:0;color:#ffe6b7;width:min(91vw,410px);border:1px solid #c2a06ca8;background:radial-gradient(ellipse at 25% 0%,#162d43,#071427 74%);box-shadow:0 24px 100px #0009}
+#definition-panel::backdrop{background:#01091680}
+#definition-panel section{padding:20px clamp(16px,5vw,30px) 26px}
+#definition-panel section>div{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#definition-panel h2{font:28px var(--brush);letter-spacing:.14em}
+#definition-panel p,#definition-panel small{font-size:14px;letter-spacing:.06em;color:#d1dbe7}
+#definition-panel small{font-size:12px}
+#definition-panel [role=group]{margin:24px 0 18px}
+#definition-panel [data-quality]{flex:1;flex-direction:column;border:1px solid #b79a666e;border-radius:3px;min-height:94px;font-size:15px}
+#definition-panel [aria-pressed=true]{border-color:#f0ca7e;background:#e1a25124;box-shadow:inset 0 0 26px #f7c07717}
+#definition-close{min-width:40px;font-size:24px}
+#sky-strip :is(#auto-tour,#definition){gap:5px;min-width:34px;white-space:nowrap}
+#auto-tour{color:#ffe7aa}
+#definition{padding:0 10px;border-radius:32px;border:1px solid #dfbb7959;background:#081628ce}
+#journey[data-auto] :is(#tour-rail button,#tour-prev,#tour-next){pointer-events:none}
+#journey[data-auto] :is(#tour-prev,#tour-next,#tour-rail button:nth-child(-n+3),#tour-rail button:nth-last-child(-n+2)){visibility:hidden}
+#journey[data-auto] #tour-rail{max-width:420px}
+#stage[data-cruise] #auto-tour{color:#ffca73}
+@media(max-width:1640px){
+  #auto-tour span,#definition span{display:none}
+  #definition{padding:0 6px}
+  #sky-strip{gap:5px}
+  #radio{gap:3px}
+}
+@media(min-width:1161px) and (max-width:1510px){
+  #sky-strip{left:23vw}
+  #sky-strip #radio-play small{display:none}
+}
+@media(min-width:1161px) and (max-width:1430px){
+  #sky-strip #meteor-toggle span{display:none}
+}
+@media(min-width:1161px) and (max-width:1250px){
+  #sky-strip #radio-title{display:none}
+}
+@media(min-width:1161px) and (max-width:1750px){
+  #stage[data-world] #sky-strip{left:24vw}
+}
+#journey[data-auto] #tour-rail:before,#journey[data-auto] #tour-rail i{inset-inline:20.8333%}
+@media(max-width:600px){
+  #sky-strip{right:3vw}
+  #sky-strip :is(#auto-tour,#definition){min-width:30px}
+  #definition{padding:0 4px}
+}
+@media(max-width:374px),(max-height:480px){
+  #meteor-toggle span{display:none}
+  #sky-strip{gap:3px}
+  #entry-choice{font-size:13px;gap:8px}
+}
+/* 题签固定宽高。用伪元素换墨，避免读屏重复播报。 */
+.label i{pointer-events:none}
+#stage[data-arrived] :is(#detail-name,.folio-label),#journey #tour-title{pointer-events:auto}
+.label i,.folio-label i,#detail-name i,#tour-title i{font:inherit;font-style:inherit}
+.decoding{position:relative;color:transparent!important;text-shadow:none!important}
+.cipher{position:absolute;top:50%;left:50%;translate:-50% -50%;width:1em;height:1em;overflow:hidden;contain:strict;writing-mode:horizontal-tb;color:#ffdb8b;pointer-events:none}
+#stage .cipher:before,#journey .cipher:before{content:attr(data-code);display:block;width:1em;height:4em;white-space:normal;word-break:break-all;font:1em/1 var(--serif);letter-spacing:0;animation:read-stars var(--resolve) steps(4) both}
+@keyframes read-stars{to{transform:translateY(-100%)}}
+#stage[data-travelling] #artwork,#stage[data-travelling] #gorge{contain:layout paint style}
+#stage[data-travelling] #artwork canvas{will-change:transform}
+#stage[data-tour] #gorge :is(.wind-chime,.glints,.streamlets i){will-change:auto}
+#home{touch-action:none}
+#stage[data-charge=gather] #home{color:#ffde86;filter:drop-shadow(0 0 7px #ffb849)}
+#stage[data-charge=gather] #home:before{content:"松开点亮暗星";position:absolute;bottom:110%;right:0;font:14px var(--serif);white-space:nowrap;background:#071322e6;padding:5px 10px;border-radius:12px}
+@media(max-width:860px){#stage[data-charge=gather] #home:before{bottom:210%}}
+#echo{position:absolute;pointer-events:none;width:min(95vw,86vh);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#fff3cbcf,#fcbb4917 31%,transparent 76%);animation:golden-echo 1.14s both}
+#echo i{position:absolute;inset:0;border:2px solid #ffde9d;border-radius:50%;box-shadow:0 0 20px #ffb73f91,inset 0 0 20px #ffca773d;animation:ring-echo 1.03s ease-out both}
+#echo i+i{animation-delay:.19s;border-width:1px}
+@keyframes golden-echo{0%{opacity:1}70%{opacity:.72}100%{opacity:0}}
+@keyframes ring-echo{from{scale:.08;opacity:.9}to{scale:1.36;opacity:0}}
+#still-night{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#still-night svg{position:absolute;animation:night-appears .66s both}
+#still-night[data-step="1"] svg:nth-child(n+2),#still-night[data-step="2"] svg:nth-child(n+3),#still-night[data-step="3"] svg:last-child{display:none}
+#still-night .wander-star{width:clamp(92px,13vw,220px);top:18%;left:58%;filter:drop-shadow(0 0 5px #eabc72);animation:star-sails 1.6s both}
+.roof-cat{left:19%;bottom:17%;width:clamp(47px,5.6vw,94px)}
+.quiet-lamp{right:12%;top:42%;width:clamp(28px,3vw,52px);filter:drop-shadow(0 0 13px #ffa33fcf)}
+.quiet-keeper{left:33%;bottom:12%;width:clamp(66px,7vw,118px)}
+#town-scene .roof-cat{left:27%;bottom:32%}
+#town-scene .quiet-keeper{left:65%;bottom:15%}
+#town-scene .quiet-lamp{top:29%;right:19%}
+@keyframes night-appears{from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
+@keyframes star-sails{0%{opacity:0;translate:96% -77%}to{opacity:.94;translate:0 0}}
+.botany{position:absolute;pointer-events:none;left:0;bottom:2%;width:clamp(130px,min(27vw,36vh),470px);aspect-ratio:320/260;overflow:hidden}
+.botany canvas{width:100%;height:100%;display:block}
+#mountains .botany{bottom:8%;left:auto;right:0;scale:-1 1}
+.botany i{position:absolute;left:51%;top:40%;width:2.4%;aspect-ratio:1.4;background:#f6c3aa;border-radius:95% 18%;animation:fall-petal 8s infinite linear;opacity:0}
+.botany[data-plant=松] i{background:#fff;border-radius:100%;width:1.6%}
+.botany[data-plant=桂] i{background:#ffc563}
+.botany i+i{left:30%;animation-delay:-3s}
+.botany i+i+i{left:46%;top:30%;animation-delay:-5s}
+@keyframes fall-petal{0%{translate:0 0}10%{opacity:.9}40%{translate:510% 1090%;rotate:126deg}90%{opacity:.68}100%{translate:140% 2520%;rotate:312deg;opacity:0}}
+#stage:not([data-world=visual]) #mountains .botany,#stage[data-tour]:not([data-cruise]) #mountains .botany{display:none}
+#stage:has(#pause[data-paused]) .botany i,#stage:has(#pause[data-paused])~#journal .botany i,#stage[data-travelling] .botany i{animation:none}
+@media(max-aspect-ratio:6/5){
+  #still-night .wander-star{left:40%;top:24%}
+  .roof-cat{bottom:22%;left:8%}
+  .quiet-keeper{bottom:18%;left:26%}
+  .quiet-lamp{right:4%;top:33%}
+  #mountains .botany{bottom:17%;width:40vw}
+  #town-scene .botany{bottom:3%;width:44vw}
+}
+@media(prefers-reduced-motion:reduce){
+  #echo,.botany i{display:none}
+  #still-night svg,#still-night .wander-star{animation:none}
+}

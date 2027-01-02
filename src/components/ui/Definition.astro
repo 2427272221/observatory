@@ -1,0 +1,19 @@
+<div id="entry-choice" role="group" aria-label="首次入园" hidden>
+  <button id="enter-sound"><svg width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 8v4m4-8v12m4-15v18m4-14v10m4-8v6"/></svg>带声入园</button>
+  <button id="enter-silent">静默入园</button>
+  <small>记住这次选择 · 可随时切换声景</small>
+</div>
+<dialog id="definition-panel" aria-labelledby="definition-title">
+  <section>
+    <div><h2 id="definition-title">星图画质</h2><button id="definition-close" aria-label="关闭画质">×</button></div>
+    <p>调整星尘密度与绘制分辨率</p>
+    <div role="group" aria-label="选择画质">
+      {['轻盈','均衡','精细'].map((name,i)=><button data-quality={name} aria-pressed={i===1}>
+        <svg width="36" height="30" viewBox="0 0 36 30" fill="currentColor" aria-hidden="true">
+          <path d="M18 4Q19 14 28 15Q19 16 18 26Q17 16 8 15Q17 14 18 4"/>
+          {[[5,9],[30,21],[28,5],[7,25],[3,17],[34,11]].slice(0,2*i+1).map(([x,y])=><circle cx={x} cy={y} r="1.25"/>)}
+        </svg>{name}</button>)}
+    </div>
+    <small>仅在本机记住 · 不自动降档</small>
+  </section>
+</dialog>

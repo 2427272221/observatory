@@ -15,6 +15,7 @@ export function random(seed:number){
 }
 export const duration=9.4, distance=330, crossing=[2.45,3.72];
 export type Frame={
+  quality:number;momentum:number;gather:number;flare:number;streak:number;
   w:number;h:number;cx:number;cy:number;focal:number;
   intro:number;time:number;zoom:number;yaw:number;pitch:number;
   view:Float32Array;eye:Vec;warp:number;travel:number;world:number;destination:number;
@@ -31,7 +32,7 @@ export type Frame={
   cursor:Pair;
 };
 export function initFrame():Frame{
-  return {w:0,h:0,cx:0,cy:0,focal:1,intro:0,time:0,zoom:1,yaw:0,pitch:0,
+  return {quality:1,momentum:0,gather:0,flare:0,streak:0,w:0,h:0,cx:0,cy:0,focal:1,intro:0,time:0,zoom:1,yaw:0,pitch:0,
     view:new Float32Array(9),eye:[0,0,0],warp:0,travel:0,world:0,destination:-1,driftX:0,driftY:0,
     glow:patterns.map(()=>0),draw:patterns.map(()=>0),captions:new Float32Array(3*patterns.length),
     ridge:new Float32Array(3),sun:new Float32Array([0,0,0,1]),zenith:new Float32Array(3),horizon:new Float32Array(3),

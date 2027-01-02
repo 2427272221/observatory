@@ -13,9 +13,10 @@ import {tracks} from '../src/components/starmap/music.ts';
 import {controls,dest} from './third-visit.mjs';
 import {fourthTour} from './fourth-tour.mjs';
 import {fifthTour} from './fifth-tour.mjs';
+const sixth=process.argv.includes('--sixth');
 const fifth=process.argv.includes('--fifth');
 const fourth=process.argv.includes('--fourth');
-const out=fifth?(process.env.FIFTH_CAPTURE||'artifacts/batch5/local'):fourth?(process.env.FOURTH_CAPTURE||'artifacts/batch4/local'):dest;
+const out=sixth?(process.env.SIXTH_CAPTURE||'artifacts/batch6/local'):fifth?(process.env.FIFTH_CAPTURE||'artifacts/batch5/local'):fourth?(process.env.FOURTH_CAPTURE||'artifacts/batch4/local'):dest;
 const raw=out+'/capture';
 mkdirSync(raw,{recursive:true});
 mkdirSync(out+'/screenshots',{recursive:true});
@@ -49,7 +50,10 @@ async function record(phone){
   }
   let matchFrames;
   try{
-    if(fifth){
+    if(sixth){
+      const {sixthTour}=await import('./sixth-tour.mjs');
+      matchFrames=await sixthTour(v,{cd,capture,mark,info,elapsed,frames,scenes,windows});
+    }else if(fifth){
       matchFrames=await fifthTour(v,{cd,capture,mark,info,elapsed,frames,scenes,windows});
     }else if(fourth){
       await fourthTour(v,{cd,capture,mark,info,elapsed,frames,scenes,windows});
@@ -159,7 +163,7 @@ async function record(phone){
     });
     save();
     encode(raw,name,frames,end,scenes);frames.length=0;
-    mux(info,out,fifth?18:8);
+    mux(info,out,sixth?10:fifth?18:8);
     assert.deepEqual(info.capture.filter(s=>!s.frames),[]);
     assert.deepEqual(errors,[]);
     info.passed=true;

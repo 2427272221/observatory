@@ -1,4 +1,5 @@
 import {clamp,mix,smooth} from './math';
+import {decode} from './decode';
 import {patterns} from './catalog';
 import {lettering,quiet} from './motion';
 
@@ -51,6 +52,8 @@ export function journey(guide:Guide){
     }catch{/* 解码或分配失败时使用原矢量与阴影。 */}
   }
   window.addEventListener('resize',prepareGate);
+  let auto=false,pan=0;
+  const head=root.querySelector<HTMLElement>('.veil-head span')!;
   let goal=0,at=0,before=-1,chapter=-1,snap=0;
   let drag:{id:number;x:number;y:number;from:number}|undefined;
   const seek=(v:number)=>{goal=clamp(v,0,last)};
@@ -60,16 +63,18 @@ export function journey(guide:Guide){
     clearTimeout(snap);snap=0;drag=undefined;
     delete stage.dataset.tour;delete stage.dataset.voyaging;delete stage.dataset.travelling;
     version++;gate.querySelector('canvas')?.remove();
-    guide.finish();
+    guide.finish();auto=false;delete root.dataset.auto;
+    head.textContent='观星台　·　长卷巡游';
     root.close();
     get('start-tour').focus({preventScroll:true});
   }
   function start(){
     if(root.open)return;
     guide.start();
-    at=goal=0;before=chapter=-1;
+    at=goal=auto?2:0;pan=0;before=chapter=-1;
     stage.dataset.tour='';
-    root.showModal();update(0);void prepareGate();
+    root.querySelector<HTMLElement>('.tour-controls')!.inert=auto;
+    root.showModal();update(0);if(!auto)void prepareGate();
   }
   get('start-tour').onclick=start;get('stop-tour').onclick=close;
   prev.onclick=()=>step(-1);next.onclick=()=>goal===last&&at===last?close():step(1);
@@ -124,7 +129,8 @@ export function journey(guide:Guide){
 
   function update(dt:number){
     const still=quiet();
-    if(still)at=goal=Math.round(goal);
+    if(auto)at=goal;
+    else if(still)at=goal=Math.round(goal);
     // 远距离选章限制速度，真实依次经过中间场景。滚动只更新目标，不在事件内绘制。
     else at+=clamp((goal-at)*(1-Math.exp(-dt*6.4)),-dt*1.62,dt*1.62);
     if(Math.abs(goal-at)<.002)at=goal;
@@ -139,10 +145,13 @@ export function journey(guide:Guide){
         isGate?['驿站','星门之外，还有两处灯火']:current===last?['回星图','走过八境，星光仍在']:
         [guide.name(world),guide.poem(world)];
       panel.lang=stage.hasAttribute('data-english')&&world>=0&&world<patterns.length?'en':'zh-CN';
-      get('tour-folio').textContent=String(current+1).padStart(2,'0')+'  /  '+String(last+1)+'　·　'+get('term').textContent;
+      const page=auto?world+1:current+1;
+      get('tour-folio').textContent=String(page).padStart(2,'0')+'  /  '+(auto?'08':String(last+1))+'　·　'+get('term').textContent;
       lettering(get('tour-title'),title);
+      // 快速跨章时题名尚在裁切区，不启动看不见的解码。选中目的地与电台逐境解码。
+      if(world>=0&&world<patterns.length&&(auto||Math.abs(goal-current)<.5))decode(get('tour-title'));
       lettering(get('tour-line'),verse,true);
-      get('tour-hint').textContent=current===last?'巡游终章 · 退出回到星图':still?'点选星轨或方向键跳转章节':'滚轮或滑动前行 · 点星选章';
+      get('tour-hint').textContent=auto?'自动巡游 · 任意操作退出':current===last?'巡游终章 · 退出回到星图':still?'点选星轨或方向键跳转章节':'滚轮或滑动前行 · 点星选章';
       prev.disabled=current===0;
       stars.forEach((s,i)=>{
         if(i===current)s.setAttribute('aria-current','step');else s.removeAttribute('aria-current');
@@ -154,7 +163,7 @@ export function journey(guide:Guide){
     if(next.textContent!==(end?'✓':'→')){
       next.textContent=end?'✓':'→';next.setAttribute('aria-label',end?'结束巡游':'下一章');
     }
-    line.style.transform='scaleX('+at/last+')';
+    line.style.transform='scaleX('+(auto?(at-2)/(patterns.length-1):at/last)+')';
     const cut=100*smooth(.12,.47,Math.abs(offset));
     panel.style.clipPath=offset<0?'inset(0 '+cut+'% 0 0)':'inset(0 0 0 '+cut+'%)';
     stage.toggleAttribute('data-voyaging',at>.1&&at<last-.1);
@@ -171,5 +180,11 @@ export function journey(guide:Guide){
     }
     return at;
   }
-  return {start,update,get moving(){return at!==goal||!Number.isInteger(at)},get active(){return root.open}};
+  return {start,update,close,
+    automatic(){
+      auto=true;root.dataset.auto='';head.textContent='守夜人电台　·　八境巡游';start();
+    },
+    glide(position:number,time:number){goal=position+2;pan=time},
+    get auto(){return auto},get pan(){return pan},
+    get moving(){return auto||at!==goal||!Number.isInteger(at)},get active(){return root.open}};
 }

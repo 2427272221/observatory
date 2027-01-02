@@ -4,7 +4,7 @@ import {weatherFragment,weatherVertex} from './weather';
 import {patterns} from './catalog';
 import {engrave,hoops,lathe,pose,ringFragment,ringVertex} from './engraving';
 import {crossing,smooth,track,type Frame} from './math';
-import {dust,skyDustCount,dustFragment,dustVertex,makeLights,spriteFragment,spriteVertex} from './stars';
+import {dust,fineDust,skyDustCount,dustFragment,dustVertex,makeLights,spriteFragment,spriteVertex} from './stars';
 
 const plane=`#version 300 es
 out vec2 uv;
@@ -264,12 +264,14 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
   gl.uniform1i(ring.use().script,1);
   let primed=false;
   const prior=[0,0,0];
-  let width=0,height=0;
+  let width=0,height=0,level=-1;
   return (f:Frame)=>{
     const {w,h,intro:t,view,eye,travel}=f;
-    if(width!==w||height!==h){
+    const density=[.52,1,1.35][f.quality];
+    if(width!==w||height!==h||level!==f.quality){
+      level=f.quality;
       width=w;height=h;
-      const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(746000/(w*h)));
+      const ratio=Math.min(devicePixelRatio*(level===0?.72:level===1?1:1.18),[1,1.5,2][level],Math.sqrt([397000,746000,1480000][level]/(w*h)));
       canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
       gl.viewport(0,0,canvas.width,canvas.height);
     }
@@ -329,7 +331,7 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
       for(const snow of [0,1]){
         if(primed&&(snow?f.snow:f.rain)<.002)continue;
         gl.uniform4f(air.weather,skyFade*f.rain,skyFade*f.snow,f.wind,snow);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,snow?(f.mobile?136:410):(f.mobile?210:680));
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,Math.round(density*(snow?(f.mobile?136:410):(f.mobile?210:680))));
       }
     }
     gl.enable(gl.DEPTH_TEST);
@@ -354,6 +356,9 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
     const motes=cloud.use();lens(motes);
     gl.uniform2f(motes.px,dx,dy);
     gl.uniform3fv(motes.stepEye,step.slice(0,3));
+    const dustCount=level===2?fineDust:Math.round(skyDustCount*density);
+    gl.uniform1f(motes.density,dustCount);
+    gl.uniform3f(motes.charge,f.gather,f.flare,f.streak);
     gl.uniform1f(motes.destination,t<5.9?0:f.destination);
     gl.uniform4f(motes.clock,t+f.time,t,f.warp,travel);
     const cursor=f.cursor;
@@ -362,8 +367,8 @@ export async function createSky(canvas:HTMLCanvasElement,first:Frame,flow:Quadra
     gl.uniform4f(motes.weights,smooth(.13,2.9,t)*(1-.52*glow)*(1-f.world)*(1-.66*skyFade)*(1-(1-f.sun[3]) * skyFade),smooth(.12,.85,t)*(1-smooth(4.1,5.9,t)),
       Math.max(smooth(.09,.77,t)*(1-smooth(2.7,4,t)),smooth(.31,.74,travel)*(1-f.world)),f.mobile?.8:1);
     // 落稳后，穿环与世界跃迁两组星尘均已熄灭。
-    if(t<6.4||f.destination>=0||f.sun[3]>.001)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,t>=5.9&&f.destination<0?skyDustCount:pts.length/6);
+    if(t<6.4||f.destination>=0||f.sun[3]>.001||f.gather+f.flare>0)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,t>=5.9&&f.destination<0?dustCount:pts.length/6);
     const geometry=lights(f);
     const s=sprite.use();
     gl.uniform2f(s.px,dx,-dy);

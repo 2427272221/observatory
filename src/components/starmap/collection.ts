@@ -8,7 +8,7 @@ import {ribbon} from './ribbon';
 
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const prefix='observatory:album:v1:';
-type Mark=`world:${Id}`|`card:${Direction}`|`term:${number}`|`lodge:${string}`|'eclipse';
+type Mark=`world:${Id}`|`card:${Direction}`|`term:${number}`|`lodge:${string}`|'eclipse'|'still';
 const archive=prefix+'seasons';
 
 // 比较两个本地午夜前一毫秒的黄经分区。跨过 0° 的春分也算，节气持续期内不补签。
@@ -134,6 +134,9 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
       }
       get('world-count').textContent=total+' / 8';
       get('night-seal').hidden=total!==patterns.length;
+      const still=read('still');
+      get('still-mark').hidden=!still;
+      get('still-mark').querySelector('time')!.textContent=still??'';
       const eclipse=read('eclipse');
       get('eclipse-mark').hidden=!eclipse;
       get('eclipse-mark').querySelector('time')!.textContent=eclipse??'';
@@ -210,6 +213,6 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
     refresh();
   };
   window.addEventListener('storage',refresh);
-  return {dialog,refresh,sighted,eclipse(){mark('eclipse');return !pending.has('eclipse')},
+  return {dialog,refresh,sighted,still(){mark('still')},eclipse(){mark('eclipse');return !pending.has('eclipse')},
     observe(name:string){mark(`lodge:${name}`);refresh()},visit:(id:Id)=>mark(`world:${id}`),opened(id:Direction){mark(`card:${id}`);refresh()}};
 }

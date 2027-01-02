@@ -175,6 +175,10 @@ export function worlds(attachRoof:()=>void,playback:(still:boolean)=>Playback){
     glow.getContext('2d')!.drawImage(layer,0,0);
     const ready={...entry,glow};
     album.set(id,ready);
+    // 提前落实画布上的延迟笔画，切章时不再把整幅电路或星云的栅格化挤进一帧。
+    if(typeof createImageBitmap==='function'&&(id==='make'||id==='research'||id==='sound')){
+      void createImageBitmap(entry.layers[0]).then(image=>image.close(),()=>{});
+    }
     return ready;
   }
   function preview(id:World,f:Frame){

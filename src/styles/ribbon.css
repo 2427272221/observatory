@@ -25,9 +25,9 @@
 .silk.moving .silk-card:not(.shelved),.silk.moving .silk-card:not(.shelved) .silk-print{will-change:transform;transition:none}
 .silk.moving .silk-card{box-shadow:none;filter:none}
 .silk.moving .silk-print{filter:none}
-#eclipse-mark{display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:20px;color:#f3d6a3}
-#eclipse-mark b,.rubric{background:#a63428;color:#fff5d9;letter-spacing:.08em;font:22px/1.2 var(--brush);padding:.28em;outline:1px solid #ffd6a5;outline-offset:-3px;rotate:-5deg}
-#eclipse-mark time{font:14px var(--mono)}
+:is(#eclipse-mark,#still-mark){display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:20px;color:#f3d6a3}
+:is(#eclipse-mark,#still-mark) b,.rubric{background:#a63428;color:#fff5d9;letter-spacing:.08em;font:22px/1.2 var(--brush);padding:.28em;outline:1px solid #ffd6a5;outline-offset:-3px;rotate:-5deg}
+:is(#eclipse-mark,#still-mark) time{font:14px var(--mono)}
 @media (hover:hover){
   .silk:not(.held,.moving) .silk-card:is(:hover,:focus-visible){z-index:2;border-radius:10% / 5%;border-color:#ffdf97;scale:1.14;cursor:pointer}
   .silk:not(.held,.moving) .silk-card:hover .silk-print{scale:1.08}

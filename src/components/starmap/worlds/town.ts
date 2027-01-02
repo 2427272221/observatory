@@ -205,7 +205,8 @@ export function* townLayers(p:Plate):Generator<void,Scene> {
     if(mark)lantern(x+r*.59,y+r*.32);
   }
   for(let row=0;row<9;row++){
-    if(row%3===0)yield;
+    // 远岸屋群密集，按行分摊绘制，普通入境仍在同一遍生成相同笔画。
+    yield;
     const t=.018+row**1.39*.052;
     const r=scale*(.067+.056*row);
     for(const side of [-1,1]){

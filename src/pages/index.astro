@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import AppHead from '../components/ui/AppHead.astro';
 import Commands from '../components/ui/Commands.astro';
+import Definition from '../components/ui/Definition.astro';
 import Radio from '../components/ui/Radio.astro';
 import Stitch from '../components/ui/Stitch.astro';
 import Search from '../components/ui/Search.astro';
@@ -34,6 +35,7 @@ import '../styles/third.css';
 import '../styles/fourth.css';
 import '../styles/excursion.css';
 import '../styles/ribbon.css';
+import '../styles/sixth.css';
 
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const entries = published(await getCollection('stars'));
@@ -89,6 +91,7 @@ const works = groups[visual].slice(0,3).map(star=>({...star, point:position(star
   <div id="shower" aria-hidden="true" hidden></div>
   <div id="trail" aria-hidden="true" hidden></div>
   <Lights/>
+  <Definition/>
   <Stitch/>
   <div id="seed" aria-hidden="true"></div>
   <span id="signature" aria-hidden="true">pub.kk</span>
@@ -219,7 +222,7 @@ const works = groups[visual].slice(0,3).map(star=>({...star, point:position(star
       <div id="folio" aria-hidden="true">
         {patterns.map((p,i)=><div data-chart={p.id} hidden>
           <StarChart pattern={p} stars={groups[i]}/>
-          <div>星表<small>{String(i+1).padStart(2,'0')} / 08</small></div>
+          <div><span class="folio-label">星表</span><small>{String(i+1).padStart(2,'0')} / 08</small></div>
         </div>)}
       </div>
       <div id="turn"><Icon name="drag"/>拖动旋转<span> · 方向键</span></div>
@@ -251,7 +254,7 @@ const works = groups[visual].slice(0,3).map(star=>({...star, point:position(star
       <button id="pause" aria-label="暂停动画" title="暂停动画"><Icon name="pause"/><Icon name="play"/></button>
       <i class="divide"></i>
       <button id="minus" aria-label="缩小" title="缩小"><Icon name="minus"/></button>
-      <button id="home" aria-label="浑天仪归位" title="浑天仪归位"><Icon name="locate"/></button>
+      <button id="home" aria-label="浑天仪归位" title="轻触归位 · 长按浑天仪蓄势" aria-description="长按蓄势，松开点亮暗星"><Icon name="locate"/></button>
       <button id="plus" aria-label="放大" title="放大"><Icon name="plus"/></button>
     </div>
     <nav id="directions" aria-label="四象图鉴">

@@ -3,14 +3,18 @@ import {clamp,crossing,mix,nodeAt,project,random,smooth,tau,track,type Frame} fr
 import {onHoop,pose} from './engraving';
 
 export const skyDustCount=8150;
+export const fineDust=10900;
 export function dust(){
   const rng=random(68249);
   const data:number[]=[];
   // 恒星壳、轨道附近的近星、沿相机穿行路线的星尘，全部固定在世界坐标系。
-  for(let i=0;i<skyDustCount;i++){
-    const a=rng()*tau,y=rng()*2-1,x=Math.cos(a)*Math.sqrt(1-y*y),z=Math.sin(a)*Math.sqrt(1-y*y);
-    const r=i<6080?430+rng()*1680:115+rng()*298;
-    data.push(r*x,r*y,r*z,rng(),rng(),0);
+  // 精细档多出的星尘用自己的随机序列，默认档穿环与抵达时仍沿用原来的取样点。
+  const fine=random(29840);
+  for(let i=0;i<fineDust;i++){
+    const next=i<skyDustCount?rng:fine;
+    const a=next()*tau,y=next()*2-1,x=Math.cos(a)*Math.sqrt(1-y*y),z=Math.sin(a)*Math.sqrt(1-y*y);
+    const r=i<6080?430+next()*1680:115+next()*298;
+    data.push(r*x,r*y,r*z,next(),next(),0);
   }
   for(let i=0;i<1280;i++){
     const t=.1+4.5*rng(),[x,y,z]=track(t),a=tau*rng(),r=(.6+29*rng()**1.4)*(.65+.4*t);
@@ -34,7 +38,8 @@ layout(location=1)in vec3 seed;
 uniform mat3 view;
 uniform vec3 eye,stepEye;
 uniform vec4 lens,clock,weights,gravity;
-uniform float destination;
+uniform float destination,density;
+uniform vec3 charge;
 uniform vec2 px;
 out vec2 uv;
 out vec4 light;
@@ -42,7 +47,7 @@ void main(){
   vec3 p=view*(point-eye);
   float d=-p.z;
   vec2 q=p.xy*lens.xy/max(d,.01)+lens.zw;
-  if((seed.z==1.&&weights.y==0.)||(seed.z>=2.&&seed.z!=2.+destination)||d<.35||max(abs(q.x),abs(q.y))>1.55){gl_Position=vec4(2.,2.,2.,1.);return;}
+  if((seed.z==0.&&float(gl_InstanceID)>=density)||(seed.z==1.&&weights.y==0.)||(seed.z>=2.&&seed.z!=2.+destination)||d<.35||max(abs(q.x),abs(q.y))>1.55){gl_Position=vec4(2.,2.,2.,1.);return;}
   // 光标附近的星尘被牵引成细流，远处星壳保持原位，减小对主星图的扰动。
   if(gravity.w>0.){
     vec2 pull=gravity.xy-q;
@@ -50,10 +55,17 @@ void main(){
     float field=gravity.z*smoothstep(1.12,0.,radius);
     q+=pull*field*(.42+.58*smoothstep(1.12,.12,radius));
   }
+  float tide=charge.x;
+  if(tide>0.){
+    float turn=tide*(1.6+seed.x*3.1);
+    float c=cos(turn),s=sin(turn);
+    q=lens.zw+mat2(c,s,-s,c)*(q-lens.zw)*(1.-tide*(.65+.33*seed.y));
+  }
   vec2 v=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.-1.;
   uv=v;
   float k=seed.x*seed.x*seed.x;
   float fade=seed.z<.5?weights.x:(seed.z<1.5?weights.y:weights.z);
+  fade+=tide*.93+charge.y*.61*(1.-k);
   float focus=seed.z<.5?1.:1.-smoothstep(75.,236.,d);
   float depth=min(3.8,35./d);
   float b=(.19+.66*k)*(.88+.12*sin(clock.x*(1.+seed.y)+seed.x*126.));
@@ -62,6 +74,8 @@ void main(){
   vec3 m=view*stepEye;
   vec2 motion=-(p.xy*m.z+m.xy*d)*lens.xy/(max(1.,d*(d-m.z))*px);
   motion+=q*clock.z*(.015+.09*seed.y)/px;
+  if(tide>0.)motion+=(lens.zw-q)*tide*.15/px;
+  else if(charge.z>0.)motion+=(q-lens.zw)*charge.z*(.022+.11*seed.y)/px;
   float len=min(164.,length(motion)*(.50+.65*seed.y));
   vec2 dir=normalize(motion+vec2(.0001));
   vec2 offset=dir*((v.x*.5-.5)*len+v.x*size)+vec2(-dir.y,dir.x)*v.y*size;
@@ -155,7 +169,9 @@ export function makeLights(){
         if(extent<1)star(end,unit*18,link);
       });
       pts.forEach((p,j)=>{
-        const magnitude=group.points[j][3];
+        const dimStar=group.points[j][3];
+        const wake=f.flare*(1-smooth(.28,.67,dimStar));
+        const magnitude=mix(dimStar,.95,wake);
         const seed=i===0&&j===0;
         const s=clamp(300/p[2],.72,2.7);
         const a=seed?1:reveal*smooth(0,.27,draw-j*.056);
@@ -163,7 +179,7 @@ export function makeLights(){
         const pulse=1+.05*Math.sin(f.time*2+j*4+i*7)+.38*(1-smooth(.48,.94,draw));
         const scale=(.55+.45*s)*(.84+.16*group.light);
         const radius=unit*((10+40*magnitude**1.42)*scale*(1+.31*Math.max(0,level))+arrival*75);
-        const flux=(1-f.daylight*(1-Math.max(0,level))*(1-flight)*smooth(4,6,t))*lit*(.64+.55*value)*a*pulse*(.74+.39*magnitude)*smooth(.4,3,p[2]);
+        const flux=(1-f.daylight*(1-wake)*(1-Math.max(0,level))*(1-flight)*smooth(4,6,t))*lit*(.64+.55*value)*a*pulse*(.74+.39*magnitude)*smooth(.4,3,p[2]);
         star(p,radius,flux,magnitude>.37||j%2===0?1:.26,blur,.07*i+.22*arrival);
         if(!j&&p[2]>0){
           const breath=f.breath*(1-flight);

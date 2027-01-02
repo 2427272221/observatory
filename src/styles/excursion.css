@@ -167,7 +167,7 @@ html:has(.full-veil[open]){overflow:hidden;overscroll-behavior:none}
 }
 
 /* 位移只作用于当前底片，停靠和退出均撤销。字形动画结束后由默认样式接管。 */
-#stage[data-travelling][data-world=visual] #mountains{opacity:1!important}
+#stage[data-travelling][data-world=visual]:not([data-cruise]) #mountains{opacity:1!important}
 #stage[data-travelling][data-world] #micro:not([hidden]),
 #stage[data-travelling][data-world=visual] #mountains,
 #stage[data-travelling]~#journey .tour-panel,

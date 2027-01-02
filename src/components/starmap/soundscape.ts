@@ -27,13 +27,14 @@ export class Soundscape{
   private master?:GainNode;
   private garden?:GainNode;
   private ducked=false;
+  private touring=false;
   onMute?:()=>void;
   get on(){return this.enabled}
   duck(active:boolean){
     if(active===this.ducked)return;
     this.ducked=active;
     if(!this.garden||!this.context)return;
-    this.garden.gain.setTargetAtTime(active?.14:1,this.context.currentTime,active?.055:.32);
+    this.garden.gain.setTargetAtTime(active&&!this.touring?.14:1,this.context.currentTime,active?.055:.32);
   }
   private voices=new Map<WorldId,Voice>();
   private noise?:AudioBufferSourceNode;
@@ -44,6 +45,22 @@ export class Soundscape{
   private air?:BiquadFilterNode;
   private airGain?:GainNode;
   private lastTick=0;
+  private riseTone?:{tone:OscillatorNode;volume:GainNode};
+  rise(){
+    if(!this.enabled||!this.context||!this.garden)return;
+    const ctx=this.context,t=ctx.currentTime,tone=ctx.createOscillator(),volume=ctx.createGain();
+    tone.frequency.setValueAtTime(118,t);tone.frequency.exponentialRampToValueAtTime(586,t+1.85);
+    volume.gain.setValueAtTime(0,t);volume.gain.linearRampToValueAtTime(.042,t+.85);
+    volume.gain.setTargetAtTime(.013,t+1.92,.54);
+    tone.connect(volume).connect(this.garden);tone.start(t);this.riseTone={tone,volume};
+  }
+  release(){
+    if(!this.riseTone||!this.context)return;
+    const {tone,volume}=this.riseTone,t=this.context.currentTime;
+    if(volume.gain.cancelAndHoldAtTime)volume.gain.cancelAndHoldAtTime(t);
+    else volume.gain.cancelScheduledValues(t);
+    volume.gain.setTargetAtTime(0,t,.032);tone.stop(t+.19);this.riseTone=undefined;
+  }
 
   private createNoise(context:AudioContext){
     const buffer=context.createBuffer(1,context.sampleRate*2,context.sampleRate);
@@ -130,6 +147,27 @@ export class Soundscape{
     oscillator.connect(gain).connect(master);oscillator.start(now);oscillator.stop(now+1.4);
   }
 
+  blend(a:WorldId,b:WorldId,t:number){
+    if(!this.enabled||!this.context||!this.garden)return;
+    const now=this.context.currentTime;
+    if(!this.touring){
+      this.touring=true;
+      this.garden.gain.setTargetAtTime(1,now,.15);
+    }
+    this.world=t<.5?a:b;
+    this.setWeather(this.weather);
+    for(const [key,voice] of this.voices){
+      const weight=key===a?Math.cos(t*Math.PI/2):key===b?Math.sin(t*Math.PI/2):0;
+      voice.gain.gain.setTargetAtTime(.032*weight,now,.09);
+      this.noiseGains.get(key)!.gain.setTargetAtTime(.013*weight,now,.09);
+    }
+  }
+  finishMix(id:string|null){
+    this.touring=false;
+    if(this.garden&&this.context)this.garden.gain.setTargetAtTime(this.ducked?.14:1,this.context.currentTime,.13);
+    this.setWorld(id);
+  }
+
   setWorld(id:string|null){
     this.world=id&&id in profiles?id as WorldId:null;
     this.setWeather(this.weather);
@@ -159,7 +197,7 @@ export class Soundscape{
   }
   private setEnabled(value:boolean){
     this.enabled=value;this.lastTick=Date.now();
-    if(!value)this.onMute?.();
+    if(!value){this.release();this.onMute?.()}
     const now=this.context!.currentTime;
     this.master!.gain.cancelScheduledValues(now);
     this.master!.gain.setTargetAtTime(this.enabled?.72:0,now,.18);

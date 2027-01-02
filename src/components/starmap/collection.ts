@@ -4,10 +4,11 @@ import {directions,isDirection,mansionNames,type Direction} from './compass';
 import {aggregate,yearbook,type Year} from './years';
 import {day,isDay} from './dates';
 import {readLamps} from './lamps';
+import {ribbon} from './ribbon';
 
 const get=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const prefix='observatory:album:v1:';
-type Mark=`world:${Id}`|`card:${Direction}`|`term:${number}`|`lodge:${string}`;
+type Mark=`world:${Id}`|`card:${Direction}`|`term:${number}`|`lodge:${string}`|'eclipse';
 const archive=prefix+'seasons';
 
 // 比较两个本地午夜前一毫秒的黄经分区。跨过 0° 的春分也算，节气持续期内不补签。
@@ -30,6 +31,8 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
   const dialog=get<HTMLDialogElement>('collection'),heading=get('collection-title');
   const mine=get('mine'),wall=get('card-wall'),leaf=get('mansion-leaf'),ring=get('seasons'),book=get('album');
   const album=get('view-book'),atlas=get('view-wall'),back=get('wall-back');
+  const silk=get('ribbon'),gallery=ribbon(dialog,silk);
+  const ribbonButton=document.getElementById('view-ribbon');
   const cells=Array.from(wall.querySelectorAll<HTMLButtonElement>('[data-animal]'));
   const stamps=Array.from(ring.querySelectorAll('li'));
   const sign=get<HTMLButtonElement>('stamp-today');
@@ -131,6 +134,9 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
       }
       get('world-count').textContent=total+' / 8';
       get('night-seal').hidden=total!==patterns.length;
+      const eclipse=read('eclipse');
+      get('eclipse-mark').hidden=!eclipse;
+      get('eclipse-mark').querySelector('time')!.textContent=eclipse??'';
       get('stamp-dates').replaceChildren(...saved.sort((a,b)=>b.date.localeCompare(a.date)).map(item=>{
         const li=document.createElement('li');li.textContent=item.name+' · '+item.date;return li;
       }));
@@ -141,18 +147,21 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
         p.textContent=lamp.line;li.append(tag,p);return li;
       }));
     }
-    get('collection-count').textContent=!wall.hidden?'已阅 '+opened+' / 4':!ring.hidden?count:!book.hidden||!years.hidden||!mine.hidden?'':'二十八宿';
+    get('collection-count').textContent=!silk.hidden?'':!wall.hidden?'已阅 '+opened+' / 4':!ring.hidden?count:!book.hidden||!years.hidden||!mine.hidden?'':'二十八宿';
     note();
   }
   function view(panel:HTMLElement,title:string,from?:HTMLElement){
     returnTo=from??null;
-    for(const tab of [wall,book,leaf,ring,years,mine])tab.hidden=tab!==panel;
+    for(const tab of [wall,book,leaf,ring,years,mine,silk])tab.hidden=tab!==panel;
     back.hidden=!from;
     const inBook=panel===mine||panel===book||panel===years||from===get('book-seasons');
     back.textContent=inBook?'‹ 集星册':'‹ 图鉴';
     album.setAttribute('aria-pressed',String(inBook));
-    atlas.setAttribute('aria-pressed',String(!inBook));
+    atlas.setAttribute('aria-pressed',String(!inBook&&panel!==silk));
+    ribbonButton?.setAttribute('aria-pressed',String(panel===silk));
+    atlas.textContent=panel===silk?'九宫格':'图鉴';
     heading.textContent=title;
+    if(panel===silk)gallery.measure();else gallery.close();
     refresh();
     get('collection').scrollTop=0;
     if(dialog.open)heading.focus({preventScroll:true});
@@ -166,6 +175,7 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
     dialog.showModal();showWall();
   };
   atlas.onclick=showWall;album.onclick=showBook;
+  if(ribbonButton)ribbonButton.onclick=()=>view(silk,'星河拾卷');
   get('collection-close').onclick=()=>dialog.close();
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
   back.onclick=()=>{
@@ -200,5 +210,6 @@ export function collection(openCard:(id:Direction)=>void,shareYear:(year:Year)=>
     refresh();
   };
   window.addEventListener('storage',refresh);
-  return {dialog,refresh,sighted,observe(name:string){mark(`lodge:${name}`);refresh()},visit:(id:Id)=>mark(`world:${id}`),opened(id:Direction){mark(`card:${id}`);refresh()}};
+  return {dialog,refresh,sighted,eclipse(){mark('eclipse');return !pending.has('eclipse')},
+    observe(name:string){mark(`lodge:${name}`);refresh()},visit:(id:Id)=>mark(`world:${id}`),opened(id:Direction){mark(`card:${id}`);refresh()}};
 }

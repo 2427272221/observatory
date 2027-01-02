@@ -1,0 +1,86 @@
+---
+import {patterns} from '../starmap/catalog';
+import Icon from './Icon.astro';
+const stops=['星图','小镇',...patterns.map(p=>p.name),'驿站','回星图'];
+const encounters=['守夜人','猫','灯笼','题字'];
+---
+<dialog id="journey" class="full-veil" aria-label="长卷巡游">
+  <div class="travel-layer" hidden aria-hidden="true">
+    <div class="travel-town"></div>
+    <div class="travel-gate">
+      <svg viewBox="0 0 400 420" stroke="currentColor" fill="none">
+        <path d="M58 397V170a142 142 0 1 1 284 0v227M40 398h320M22 407h356M72 397V170a128 128 0 1 1 256 0v227"/>
+        <path d="M50 397V170a150 150 0 1 1 300 0v227M81 397V170a119 119 0 1 1 238 0v227" stroke-dasharray="2 6"/>
+        <ellipse cx="200" cy="200" rx="90" ry="48" transform="rotate(-30 200 200)"/>
+        <ellipse cx="200" cy="200" rx="90" ry="48" transform="rotate(30 200 200)"/>
+        <circle cx="200" cy="200" r="98" stroke-dasharray="1 4"/>
+        <path d="M200 152Q204 196 240 200Q204 204 200 248Q196 204 160 200Q196 196 200 152M200 8l8 20-8 20-8-20Z" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="travel-mist"></div>
+  </div>
+  <div class="veil-head"><span>观星台　·　长卷巡游</span><button id="stop-tour" autofocus>退出 <Icon name="close"/></button></div>
+  <div class="tour-panel">
+    <small id="tour-folio"></small>
+    <h2 id="tour-title" aria-live="polite"></h2>
+    <p id="tour-line"></p>
+    <b class="rubric">观星</b>
+  </div>
+  <div class="tour-foot">
+    <div class="tour-controls">
+      <button id="tour-prev" aria-label="上一章">←</button>
+      <nav id="tour-rail" aria-label="巡游进度星轨">
+        <i></i>
+        {stops.map((name,i)=><button aria-label={'第'+(i+1)+'章 · '+name} title={name}><span></span></button>)}
+      </nav>
+      <button id="tour-next" aria-label="下一章">→</button>
+    </div>
+    <p id="tour-hint"></p>
+  </div>
+</dialog>
+<dialog id="night-walk" class="full-veil" aria-label="提灯夜游">
+  <div class="night-glass" aria-hidden="true"></div>
+  <div class="night-dust" aria-hidden="true"></div>
+  <div class="hidden-ink" aria-hidden="true">
+    <div class="encounter">
+      <svg viewBox="0 0 110 142" fill="#152037" stroke="#edbe7c" stroke-linejoin="round">
+        <path d="M12 130q20-54 18-78l17-14 23 14 9 54-11 23-26-6-14 8Z"/>
+        <path d="m34 55 23 27 10-28-20 34-4 35m-16-40q6 7 26 7m-19 39-3-16m28 0 5 16"/>
+        <path d="M35 27q0 24 15 24t16-24Z" fill="#cd8a54"/>
+        <path d="M10 32 50 6l40 26q-46 9-80 0Z"/><path d="M24 32 50 6 75 32M39 34 50 6l11 28M18 28q30 6 66 0"/>
+        <path d="m59 61 19 10 10-14 9 11-21 26-19-11M87 61h18m-6 0v16"/>
+        <rect x="91" y="76" width="16" height="23" rx="6" fill="#ffc372"/><path d="M99 99v10"/>
+      </svg>
+    </div>
+    <div class="encounter">
+      <svg viewBox="0 0 120 104" fill="#0c1528" stroke="#ffe4ae" stroke-linecap="round">
+        <path d="M66 92Q114 98 109 69Q105 52 97 68Q100 86 72 78" stroke-width="2"/>
+        <path d="M26 96Q23 82 33 51Q12 44 20 11L36 23Q43 20 53 22L69 9Q75 35 60 49Q86 60 84 95Z"/>
+        <path d="M38 71 37 95m11-24 1 24M25 38 7 35m18 7L4 44m56-6 16-3m-16 7 17 2"/>
+        <path d="M29 33q5-2 9 4-6 3-9-4m27 0q-5-2-9 4 6 3 9-4" fill="#fff7b9"/>
+        <path d="M32 51q11 7 29 0" stroke="#df5540" stroke-width="4"/><circle cx="43" cy="57" r="4" fill="#e8b061"/>
+      </svg>
+    </div>
+    <div class="encounter">
+      <svg viewBox="0 0 100 150" fill="none" stroke="#ffe1a0" stroke-width="1.7">
+        <path d="M50 0v32M22 30h56M22 105h56m-28 0v40m-4-26v23m8-23v23"/>
+        <rect x="9" y="34" width="82" height="67" rx="30" fill="#db4a23"/>
+        <ellipse cx="50" cy="67" rx="29" ry="34"/><ellipse cx="50" cy="67" rx="15" ry="34" fill="#ffb448"/>
+        <path d="M13 51h74M11 82h78M50 35v65"/><circle cx="50" cy="114" r="5" fill="#ffc166"/>
+      </svg>
+    </div>
+    <div class="encounter">一灯照见万重山<b class="rubric">夜游</b></div>
+  </div>
+  <div class="hand-lamp" aria-hidden="true"><i></i></div>
+  <div class="veil-head"><span>观星台　·　提灯夜游</span><button id="stop-night" autofocus>收灯 <Icon name="close"/></button></div>
+  <div class="night-note">
+    <p id="night-line" role="status"></p>
+    <div>{encounters.map(name=><button aria-label={'照亮'+name}>{name}</button>)}</div>
+    <button id="night-switch"></button>
+  </div>
+</dialog>
+<dialog id="eclipse" class="full-veil" aria-label="月食吞星">
+  <canvas aria-hidden="true"></canvas>
+  <button aria-label="结束月食" autofocus><Icon name="close"/></button>
+  <div role="status"><b class="rubric">吞星</b><span>月食 · 集星册留印</span></div>
+</dialog>

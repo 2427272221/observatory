@@ -17,7 +17,8 @@ export function controls({p,phone,hit,wait},slow=false){
     }
   }
   async function draw(){
-    await hit('#connect-stars');await waitFor('#stage[data-stitch] #beads circle:first-child');
+    // 星点先插入 DOM，下一次绘制才写入坐标。半径非零的圆在原点也会通过可见性检查。
+    await hit('#connect-stars');await waitFor('#stage[data-stitch] #beads circle:first-child[cx][cy]');
     const centers=await p.locator('#beads circle').evaluateAll(els=>els.map(el=>{
       const b=el.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];
     }));

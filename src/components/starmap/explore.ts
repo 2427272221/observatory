@@ -27,6 +27,10 @@ import {capsules} from './capsules';
 import {illuminations} from './festival';
 import {lanternWall} from './wall';
 import {descent} from './descent';
+import {journey} from './journey';
+import {nightWalk} from './night-walk';
+import {eclipse} from './eclipse';
+import {idleSteps,lettering,ordinaryMotion,writing} from './motion';
 
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const stage=el('stage'),frame=el('frame'),field=el('field'),skipButton=el('skip');
@@ -64,7 +68,7 @@ function showAlbum(mine=false){
 }
 const thread=stitch(f,invalidate,()=>showAlbum(true));
 const notes=el<HTMLDialogElement>('sky-notes');
-const modalOpen=()=>notes.open||commands.open||naming.open||letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
+const modalOpen=()=>tour.active||walk.open||shadow.open||notes.open||commands.open||naming.open||letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||heavens.dialog.open||guardians.card.open||lamps.dialog.open;
 const params=new URLSearchParams(location.search);
 const directWorld=patterns.findIndex(p=>p.id===params.get('world'));
 const directCard=params.get('card');
@@ -112,6 +116,25 @@ let english=false;
 try{english=localStorage.getItem('observatory:poetry')==='en'}catch{}
 const nameOf=(i:number)=>english?names[i]:patterns[i].name;
 const poem=(sector:number,i:number)=>english?poems[sector][i]:verseAt(sector,i);
+const currentPoem=(i:number)=>poem(Math.floor(f.longitude/15)%24,i);
+function prepareWalk(){
+  if(selected>=0||clock||thread.active)reset();
+  keeper.dismiss();guardians.leave();
+  hover=-1;hold=false;mouseOnField=false;mx=my=-400;speed=vertical=0;dirty=true;
+  showDetail(-1,0,true);
+}
+const walk=nightWalk(prepareWalk);
+const shadow=eclipse(library.eclipse);
+const tour=journey({
+  name:nameOf,poem:currentPoem,
+  start(){
+    scrollTo({top:0,behavior:'instant'});reset();prepareWalk();
+  },
+  finish(){
+    releaseTour();reset();hold=false;render(0);
+  }
+});
+ordinaryMotion();
 function setScript(){
   const lang=english?'en':'zh-CN';
   stage.toggleAttribute('data-english',english);
@@ -127,7 +150,7 @@ function setScript(){
       title.lang=lang;title.textContent=nameOf(i);
     }
   });
-  if(shown>=0)el('detail-name').textContent=nameOf(shown);
+  if(shown>=0)lettering(el('detail-name'),nameOf(shown),false,!inside||reduce||paused);
   lastDate='';hold=false;labelWidth=0;dirty=true;
 }
 let lastDate='';
@@ -175,7 +198,7 @@ function calendar(){
     const text=poem(sun.sector,i);
     label.setAttribute('aria-description',text);
     directory.querySelectorAll('[data-target] span')[i].textContent=text;
-    if(i===shown&&!stage.hasAttribute('data-empty'))verse.textContent=text;
+    if(i===shown&&!stage.hasAttribute('data-empty'))lettering(verse,text,true,!inside||reduce||paused);
   }
   el('term').textContent=sun.term;el('phase').textContent=sun.name;
   el('lit').textContent=(sun.fraction*100).toFixed(1)+'%';
@@ -189,7 +212,7 @@ function intro(t:number){
     stage.dataset.mode=end?'explore':'opening';
     frame.inert=!end;
     if(end){
-      micro.warmText(f,passage.warmScroll);
+      micro.warmText(f,passage.warmScroll);shadow.warm();
       if(!direct&&returnIndex<0)keeper.greet();
     }else keeper.dismiss();
     wakeControls();
@@ -246,6 +269,7 @@ function replay(){
 }
 const motto=el('motto'),detail=el('detail'),verse=el('verse'),entries=el('entries');
 let shown=-1,inside=false,opacity=1;
+let waitingInk=false;
 // 只保留一份题诗。上一句完全隐去才换字，快速划过或折返时只追踪最新目标。
 function showDetail(i:number,dt:number,immediate=false){
   const entering=selected>=0||(i>=0&&clock>0&&i===f.destination);
@@ -260,6 +284,7 @@ function showDetail(i:number,dt:number,immediate=false){
     old.style.opacity=String(opacity);
     if(opacity>0)return;
     shown=i;inside=entering;
+    waitingInk=i>=0&&entering&&!still;
     const empty=inside&&!catalog[i].length;
     stage.toggleAttribute('data-empty',empty);
     stage.toggleAttribute('data-micro',inside&&isMicro(patterns[i].id));
@@ -268,7 +293,7 @@ function showDetail(i:number,dt:number,immediate=false){
     entries.replaceChildren();
     if(i>=0){
       el('detail-name').textContent=nameOf(i);
-      verse.textContent=empty?(english?'A star yet to rise.':'此星未亮'):poem(Math.floor(f.longitude/15)%24,i);
+      verse.textContent=empty?(english?'A star yet to rise.':'此星未亮'):currentPoem(i);
       if(!stage.dataset.world)entries.replaceChildren(...catalog[i].slice(0,3).map(({title})=>{
         const li=document.createElement('li');
         li.textContent=title;
@@ -276,7 +301,13 @@ function showDetail(i:number,dt:number,immediate=false){
       }));
     }
   }
-  // 进出境均取底片本帧的透明度，不另起动画，也不在抵达后追帧。
+  // 底片开始显影时就落笔，避免整句已可阅读后再次变淡。
+  if(waitingInk&&i>=0&&inside&&f.world>.08){
+    waitingInk=false;
+    lettering(el('detail-name'),nameOf(i),false,still);
+    if(catalog[i].length)lettering(verse,currentPoem(i),true,still);
+  }
+  // 进出境均取底片本帧的透明度。
   opacity=still?1:inside?f.world:clock>.12?0:Math.min(1,opacity+dt/.19);
   const node=i<0?motto:inside?verse:detail;
   if(node.style.opacity!==String(opacity))node.style.opacity=String(opacity);
@@ -357,6 +388,10 @@ function step(dt:number){
     f.world=id==='research'||id==='make'?ease(.13,.84,clock):ease(.44,.97,clock);
     if(zooming&&clock===1&&!stage.dataset.arrived){
       stage.dataset.arrived=patterns[selected].id;
+      if(direct&&inside&&shown===selected&&!still){
+        lettering(el('detail-name'),nameOf(selected));
+        if(catalog[selected].length)lettering(verse,currentPoem(selected),true);
+      }
       if(selected===visual)mountains.inert=false;
       else micro.activate(true);
       lamps.arrive(patterns[selected].id);
@@ -442,18 +477,128 @@ function render(dt:number){
   }
   heavens.draw(Date.now(),paused||reduce);
   guardians.update(f,dt,reduce||paused,heavens.connect);
-  if(f.world!==1||f.destination===visual)paint(f);
+  if((!writing()||selected<0||f.destination===visual)&&(f.world!==1||f.destination===visual))paint(f);
   thread.draw(f.intro===duration&&!clock);
   trail(mx,my,!thread.active&&f.intro===duration&&!clock&&!paused&&!reduce&&mouseOnField&&mx>=0,dt);
-  paintLandscape(f);micro.draw(f,reduce||paused,f.travel);
+  paintLandscape(f);micro.draw(f,reduce||paused||writing(),f.travel);
   if(clock&&f.destination>=0)passage.draw(patterns[f.destination].id,f,f.travel);
   else passage.clear();
+}
+// 行进时星图停在原位。只有当前一幅底片进入合成树，落定后才接回实时绘制。
+const paper=el('micro');
+let tourPosition=-1,tourStop=-1,travelling=false,format='';
+let valley:HTMLCanvasElement|undefined;
+let cancelPreparation=()=>{};
+function releaseTour(){
+  cancelPreparation();micro.releaseTour();
+  valley?.remove();valley=undefined;
+  for(const node of [mountains,paper]){
+    node.style.removeProperty('clip-path');node.style.removeProperty('transform');
+  }
+  tourPosition=tourStop=-1;format='';travelling=false;
+}
+function tourCamera(at:number,destination:number){
+  f.destination=destination;
+  f.yaw=at*Math.PI*2/11;
+  f.pitch=Math.sin(at*Math.PI*4/11)*.31;
+  f.zoom=1+.62*Math.sin(at*Math.PI/11)**2;
+  f.driftX=f.driftY=f.warp=0;
+  f.travel=f.world=Number(destination>=0);
+  camera(f);
+}
+function mountainPlate(){
+  if(valley)return valley;
+  // 取同一着色器的完整山谷帧，再将共享的星图画布复原，避免读回 CPU 像素。
+  const source=chart.hidden?sky:chart;
+  const destination=f.destination;
+  tourCamera(visual+2,visual);paint(f);
+  valley=document.createElement('canvas');valley.className='tour-valley';
+  valley.width=source.width;valley.height=source.height;
+  valley.getContext('2d')!.drawImage(source,0,0);
+  tourCamera(destination<0?0:destination+2,destination);paint(f);
+  return valley;
+}
+function prepareTour(){
+  if(reduce||paused)return;
+  const queue=patterns.map(p=>p.id);
+  // 按途经次序逐帧准备，借用光点层时不得覆盖已停靠的实景。
+  cancelPreparation=idleSteps(()=>{
+    if(!tour.active||reduce||paused)return false;
+    if(tour.moving)return true;
+    const id=queue[0];
+    if(isMicro(id)){
+      if(!micro.prepare(id,f))return true;
+    }else mountainPlate();
+    queue.shift();
+    return queue.length>0;
+  },32);
+}
+function renderTour(dt:number){
+  const at=tour.update(dt),stop=Math.round(at),delta=at-stop;
+  const key=f.w+'/'+f.h+'/'+devicePixelRatio;
+  if(format!==key){
+    releaseTour();format=key;micro.clear();prepareTour();
+  }
+  const moving=tour.moving,still=reduce||paused;
+  const switched=tourStop!==stop||moving!==travelling;
+  if(!switched&&at===tourPosition&&(moving||still&&!dirty))return;
+  dirty=false;tourPosition=at;tourStop=stop;travelling=moving;
+  const i=stop-2,id=patterns[i]?.id;
+  const node=i===visual?mountains:paper;
+  if(switched){
+    stage.toggleAttribute('data-travelling',moving);
+    valley?.remove();micro.clear();
+    for(const item of [mountains,paper]){
+      item.style.removeProperty('clip-path');item.style.removeProperty('transform');
+    }
+    if(id)stage.dataset.world=id;else delete stage.dataset.world;
+    soundscape.setWorld(id??null);
+    if(moving){
+      if(f.world){
+        // 只有山谷曾借用星图画布。其余微型世界沿用后方尚未改动的星图。
+        const wasValley=f.destination===visual;
+        tourCamera(0,-1);if(wasValley)paint(f);paintLandscape(f);
+      }
+      if(id){
+        if(isMicro(id))micro.preview(id,f);
+        else mountains.append(mountainPlate());
+      }
+    }else{
+      tourCamera(at,id?i:-1);
+      if(id&&isMicro(id))micro.start(id,[],f);
+    }
+  }
+  if(moving){
+    if(id){
+      const reveal=1-smooth(.065,.5,Math.abs(delta));
+      node.style.clipPath='inset(0 '+(50*(1-reveal))+'%)';
+      node.style.transform='translate3d('+(-delta*18)+'%,0,0) scale('+(1+.11*(1-reveal))+')';
+    }
+    return;
+  }
+  if(!still&&!writing())f.time+=dt;
+  if(!id&&(stop===0||stop===patterns.length+3)&&switched){
+    placeLabels();
+    labels.forEach((label,index)=>{
+      const [x,y]=labelPoints[index];
+      label.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)';
+      label.style.opacity='1';label.classList.remove('active');
+      f.captions.set([x,y,1],index*3);
+    });
+  }
+  if(!switched&&(writing()||stop===1||stop===patterns.length+2))return;
+  sunClock.step(still);
+  if(!id||i===visual)paint(f);
+  paintLandscape(f);
+  micro.draw(f,still,f.travel);
 }
 let lastChart=0,previousScroll=0;
 function loop(now:number){
   requestAnimationFrame(loop);
   const dt=last?clamp((now-last)*.001,0,.12):0;last=now;
-  if(document.hidden||notes.open||commands.open||naming.open||letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||guardians.card.open||lamps.dialog.open)return;
+  if(document.hidden||shadow.open||notes.open||commands.open||naming.open||letters.dialog.open||library.dialog.open||share.dialog.open||directory.open||guardians.card.open||lamps.dialog.open)return;
+  if(tour.active){renderTour(dt);return}
+  if(walk.moving&&!dirty)return;
   // 穿云时合成器负责移动星图。仅在滚动位置变化的帧复用上一幅夜空，停下即恢复自转。
   const y=scrollY,scrolling=y!==previousScroll;
   previousScroll=y;
@@ -472,7 +617,8 @@ function loop(now:number){
     intro(f.intro+dt+extra);
     extra=0;
   }else if((paused||reduce)&&!dirty)return;
-  else if(!paused&&!reduce)f.time+=dt;
+  else if(!paused&&!reduce&&!writing())f.time+=dt;
+  if(!dirty&&writing()&&clock===1&&selected>=0)return;
   // 到达后，微型世界仍逐帧更新。静止的星图、命中区域和转场层等到交互或回程再更新。
   if(!dirty&&clock===1&&selected>=0&&selected!==visual&&inside&&shown===selected&&opacity===1){
     sunClock.step(reduce||paused);
@@ -694,6 +840,9 @@ function jump(target:string){
     dest.scrollIntoView({block:'center',behavior:'instant'});dest.focus({preventScroll:true});return;
   }
   scrollTo({top:0,behavior:'instant'});
+  if(target==='tour')tour.start();
+  if(target==='night')el('night-map').click();
+  if(target==='ribbon'){el('atlas-button').click();document.getElementById('view-ribbon')?.click()}
   if(target==='book'||target==='mine')showAlbum(target==='mine');
   if(target==='capsule')el('time-star').click();
   if(target==='connect')connect();

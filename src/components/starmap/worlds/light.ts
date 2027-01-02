@@ -104,7 +104,9 @@ function gpu(c:HTMLCanvasElement,gl:WebGL2RenderingContext):Light{
       if(pixelWidth!==c.width||pixelHeight!==c.height){
         pixelWidth=c.width;pixelHeight=c.height;
         gl.viewport(0,0,pixelWidth,pixelHeight);
-        gl.uniform2f(scale,2/c.clientWidth,-2/c.clientHeight);
+        // 巡游底片在离屏画布上绘制，不能依赖 DOM 的 clientWidth。
+        const ratio=Math.min(devicePixelRatio,2);
+        gl.uniform2f(scale,2/Math.round(pixelWidth/ratio),-2/Math.round(pixelHeight/ratio));
       }
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.blendFunc(gl.ONE,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);
@@ -133,8 +135,10 @@ function fallback(c:HTMLCanvasElement):Light{
   const color=(n:number)=>'#'+n.toString(16).padStart(6,'0');
   return {
     begin(additive){
-      ctx.setTransform(c.width/c.clientWidth,0,0,c.height/c.clientHeight,0,0);
-      ctx.clearRect(0,0,c.clientWidth,c.clientHeight);
+      const ratio=Math.min(devicePixelRatio,2);
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.clearRect(0,0,c.width,c.height);
+      ctx.scale(ratio,ratio);
       ctx.globalCompositeOperation=additive?'lighter':'source-over';
     },
     streak(x,y,u,v,width,ink,opacity){

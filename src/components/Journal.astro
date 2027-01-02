@@ -32,6 +32,7 @@ const groups=Array.from({length:Math.ceil(stars.length/6)},(_,i)=>stars.slice(6*
         <button id="town-next" aria-label="下一组灯火">›</button>
       </div>}
     </div>
+    <button id="night-town" class="wander" aria-haspopup="dialog">提灯夜游</button>
     <a class="to-map" href="#stage">回到星图 <Icon name="next"/></a>
     {!stars.length?<div class="silent"><p>此星未亮</p></div>:<h2 class="town-title">最近更新</h2>}
   </div>

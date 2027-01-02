@@ -8,8 +8,10 @@ import sharp from 'sharp';
 import {chromium} from 'playwright';
 import {dest as third} from './third-visit.mjs';
 const fourth=process.argv.includes('--fourth');
-const dest=fourth?(process.env.FOURTH_CAPTURE||'artifacts/batch4/local'):third;
-const label=fourth?'批四':'批三';
+const fifth=process.argv.includes('--fifth');
+const count=fifth?18:8;
+const dest=fifth?(process.env.FIFTH_CAPTURE||'artifacts/batch5/local'):fourth?(process.env.FOURTH_CAPTURE||'artifacts/batch4/local'):third;
+const label=fifth?'批五':fourth?'批四':'批三';
 const index=['desktop','mobile'].map(name=>JSON.parse(readFileSync(dest+'/'+name+'.json','utf8')));
 const history={artist:'pub.kk',files:{},chapters:[],layouts:[]};
 const hash=file=>{history.files[file]={bytes:statSync(dest+'/'+file).size,sha256:createHash('sha256').update(readFileSync(dest+'/'+file)).digest('hex')}};
@@ -18,15 +20,19 @@ const chapters=[];
 const figures=[];
 for(const info of index){
   const {name,scenes,capture,media}=info;
-  assert.ok(info.passed&&scenes.length===8&&capture.length===8);
+  assert.ok(info.passed&&scenes.length===count&&capture.length===count);
   const video=media.streams.find(s=>s.codec_type==='video');
   const audio=media.streams.find(s=>s.codec_type==='audio');
   const gap=Math.abs(+video.duration-Number(audio.duration));
-  assert.ok(gap<.06);assert.equal(media.chapters.length,8);
+  assert.ok(gap<.06);assert.equal(media.chapters.length,count);
   assert.ok(info.source.codec_name.startsWith('pcm_'));
   execFileSync('ffmpeg',['-nostdin','-v','error','-xerror','-i',dest+'/'+name+'.mp4','-map','0:v','-map','0:a','-f','null','-'],{windowsHide:true});
   hash(name+'.mp4');
-  if(!fourth){
+  if(fifth){
+    assert.ok(info.seal&&info.ink&&scenes.every(s=>s.error<5));
+    assert.equal(new Set(scenes.map(s=>s.id)).size,count);
+    assert.deepEqual(scenes.slice(0,12).map(s=>s.id),Array.from({length:12},(_,i)=>'tour-'+i));
+  }else if(!fourth){
     hash(name+'-constellation.png');
     const card=await sharp(dest+'/'+name+'-constellation.png').metadata();
     assert.deepEqual([card.width,card.height],[1080,1620]);
@@ -53,7 +59,8 @@ for(const info of index){
     figures.push('<figure><a href="'+src+'"><img width="'+width+'" height="'+height+'" src="'+src+'" alt="'+title+'"></a><figcaption>'+title+'</figcaption></figure>');
   }
   history.chapters.push({device:name,width:video.width,height:video.height,seconds:video.duration,frames:info.frames,chapterCount:scenes.length,audio:audio.codec_name,gapMs:gap*1000});
-  chapters.push('<section><h2>'+(name==='desktop'?'桌面':'触屏模拟')+'<small>'+video.width+' × '+video.height+'</small></h2><video controls muted playsinline preload="metadata" src="'+name+'.mp4"></video><nav>'+links.join('')+'</nav>'+(fourth?'<a href="'+name+'-update.png">守夜人更新提示 ↗</a>':'<a href="'+name+'-constellation.png">渡月舟 · 原尺寸卡片 ↗</a>')+'</section>');
+  const extra=fifth?'':fourth?'<a href="'+name+'-update.png">守夜人更新提示 ↗</a>':'<a href="'+name+'-constellation.png">渡月舟 · 原尺寸卡片 ↗</a>';
+  chapters.push('<section><h2>'+(name==='desktop'?'桌面':'触屏模拟')+'<small>'+video.width+' × '+video.height+'</small></h2><video controls muted playsinline preload="metadata" src="'+name+'.mp4"></video><nav>'+links.join('')+'</nav>'+extra+'</section>');
 }
 writeFileSync(dest+'/index.html',`<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>观星台 · ${label}验收 · pub.kk</title>
@@ -67,7 +74,7 @@ button{padding:8px 0;border-bottom:1px solid #ebba6844}button:hover,a:hover{colo
 .gallery{grid-template-columns:repeat(4,1fr);gap:24px 12px}.gallery img{display:block;width:100%;height:auto}
 @media(max-width:860px){main{grid-template-columns:1fr}.gallery{grid-template-columns:1fr 1fr}video{height:auto;max-height:72vh}}
 </style><h1>观星台 <small>${label}　/　pub.kk</small></h1><p>点选章节跳转，播放器默认静音。打开音量可听守夜人报幕与三首曲子。</p><main>${chapters.join('')}</main>
-<h2>八章留影</h2><div class="gallery">${figures.join('')}</div>
+<h2>${fifth?'十八':'八'}章留影</h2><div class="gallery">${figures.join('')}</div>
 <script>document.querySelectorAll('section').forEach(s=>{const v=s.querySelector('video');s.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.currentTime=Number(b.dataset.time);v.play()});v.onplay=()=>document.querySelectorAll('video').forEach(o=>{if(o!==v)o.pause()})})</script></html>`);
 const browser=await chromium.launch({channel:'chrome'});
 try{
@@ -80,7 +87,7 @@ try{
       return {width:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,muted:[...document.querySelectorAll('video')].every(v=>v.muted),
         shots:[...document.images].filter(i=>i.naturalWidth===+i.getAttribute('width')&&i.naturalHeight===+i.getAttribute('height')).length};
     });
-    assert.ok(l.muted&&l.overflow===0&&l.shots===16,JSON.stringify(l));history.layouts.push(l);
+    assert.ok(l.muted&&l.overflow===0&&l.shots===2*count,JSON.stringify(l));history.layouts.push(l);
     l.seeks=0;
     for(const [i,s] of (await p.locator('section').all()).entries()){
       for(const [j,b] of (await s.locator('button').all()).entries()){
@@ -90,7 +97,7 @@ try{
         l.seeks++;
       }
     }
-    assert.equal(l.seeks,16);
+    assert.equal(l.seeks,2*count);
     await p.close();
   }
   history.passed=true;console.log('PASS',history.chapters,history.layouts);

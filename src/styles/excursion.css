@@ -1,0 +1,178 @@
+/* 入卷和提灯与原有下沉入口同列。普通星图仍可用滚轮缩放、拖动和聚焦。 */
+#stage:not([data-mode=explore]) .wander,#stage[data-world] .wander,
+#stage:not([data-mode=explore]) #touch-moon,#stage[data-world] #touch-moon{display:none}
+#touch-moon{position:absolute;inset:0;border-radius:50%;min-width:44px;min-height:44px;touch-action:manipulation;margin:auto}
+#touch-moon:focus-visible{outline-color:#fff3c0}
+.wander{min-width:68px;gap:6px;color:#ffe2a6;font-size:15px;letter-spacing:.14em}
+.wander svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.25;fill:none}
+.wander svg,.tools button svg,.actions button svg,.portal svg,.veil-head button svg{transition:translate .2s ease-out}
+#night-town{position:absolute;top:var(--edge);left:var(--side);z-index:2}
+#night-town:before{content:"";width:11px;height:14px;border-radius:46%;border-block:2px solid #ffe097;background:#ffaf58;box-shadow:0 0 12px #fb9b38}
+#stage footer{gap:clamp(10px,1.2vw,25px)}
+#stage #guide{min-height:44px;gap:1.3vw}
+#stage #guide span:before{display:none}
+#stage #guide span:last-child{color:#f3deb0}
+@media (max-width:1340px){
+  #stage #guide span:not(:last-child){display:none}
+}
+@media (max-width:1020px),(max-aspect-ratio:6/5){
+  #stage footer{gap:14px}
+  .wander{font-size:14px;min-width:54px}
+}
+@media(max-width:860px) and (min-aspect-ratio:6/5){
+  #stage footer{gap:5px}
+  #stage footer svg:not(#back svg){display:none}
+}
+@media(max-width:600px){
+  #stage footer{gap:9px;left:46%}
+  #stage #guide{font-size:13px}
+  #stage footer .wander{font-size:13px}
+}
+@media(max-width:375px),(orientation:landscape) and (max-height:530px){
+  #stage footer .wander svg{display:none}
+  #stage footer .wander{min-width:43px}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #stage:not([data-world]) footer{left:47%}
+}
+
+/* 逐字动效仅在入境和巡游换章时出现，不参与段落排版。 */
+.ink-word,.brush-letter,.poem-letter{display:inline-block}
+.brush-letter{transform-origin:50% 75%;animation:ink-fall .57s cubic-bezier(.15,.67,.28,1) backwards}
+.poem-letter{animation:ink-rise .42s ease-out backwards}
+@keyframes ink-fall{
+  0%{opacity:.6;transform:translateY(-.14em) scale(.78,1.32)}
+  47%{opacity:1;transform:translateY(.03em) scale(1.13,.86)}
+  76%{transform:scale(.98,1.055)}
+  to{transform:none}
+}
+@keyframes ink-rise{from{opacity:.08;transform:translateY(.46em)}to{opacity:1;transform:none}}
+#stage:has(#pause[data-paused]) :is(.brush-letter,.poem-letter){animation:none}
+
+/* 三种全屏状态只锁住文档，退出时由原场景继续响应。 */
+html:has(.full-veil[open]){overflow:hidden;overscroll-behavior:none}
+.full-veil{padding:0;margin:0;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  overflow:hidden;border:0;color:#ffedcd;background:transparent;touch-action:none;user-select:none;overscroll-behavior:none;
+  text-shadow:0 2px 6px #010513,0 1px 22px #000}
+.full-veil::backdrop{background:transparent}
+.full-veil button{min-width:44px;color:#ffe2a6;text-shadow:inherit;touch-action:manipulation}
+.full-veil button:disabled{opacity:.32;cursor:default}
+.full-veil button:is(:hover,:focus-visible){color:#fff7e2}
+.veil-head{position:absolute;z-index:2;top:max(var(--edge),env(safe-area-inset-top));left:var(--side);right:var(--side);
+  display:flex;align-items:center;justify-content:space-between;letter-spacing:.2em;font-size:15px}
+.veil-head span{border-left:2px solid #dda968;padding-left:14px}
+.veil-head svg,#eclipse button svg{width:16px;height:16px}
+#stage:is([data-tour],[data-walk]) #frame>:not(#micro,#mountains,#luna,#labels),
+#stage[data-tour] :is(#turn,#sheets,#folio,#pins,#turntable,.lantern),
+#stage[data-voyaging] #labels,#stage[data-walk] #labels,
+#journal[data-walk] :is(.town-title,.to-map,#night-town,#town-controls,.fire-group){visibility:hidden}
+#stage[data-tour] #labels{transition:visibility .18s,opacity .18s}
+#stage[data-voyaging] #labels{opacity:0}
+#journey{background:linear-gradient(#01051394,transparent 22% 70%,#010716bf)}
+.travel-layer,.travel-town,.travel-mist,.travel-gate{position:absolute;inset:0}
+.travel-layer{background:#060e1f;pointer-events:none}
+.travel-town{background:linear-gradient(#020d2399,transparent 44% 65%,#030819aa),url(/art/town-wide.webp) center/100% 100%}
+.travel-gate{display:grid;place-items:center;color:#ffdf9a;background:radial-gradient(circle at 50% 53%,#da9d5144,transparent 45%)}
+.travel-gate svg{width:min(72vw,64vh);filter:drop-shadow(0 0 6px #ffaf45)}
+.travel-gate canvas{display:none}
+#stage[data-travelling]~#journey .travel-gate canvas{display:block}
+#stage[data-travelling]~#journey .travel-gate:has(canvas) svg{display:none}
+#stage[data-travelling]~#journey .travel-layer:not([hidden]) :is(.travel-gate:not([hidden]),.travel-town,.travel-mist){will-change:transform}
+.travel-mist{background:url(/art/mist.webp) center/cover;inset:66% -25% -12%;opacity:.55}
+.tour-panel{position:absolute;left:7vw;top:47%;transform:translateY(-50%);padding:4vw 3vw 4vw 2vw;
+  background:linear-gradient(90deg,#03091bcc,transparent);min-width:19vw;pointer-events:none}
+#tour-title{font:clamp(43px,5.4vw,92px)/1.32 var(--brush);letter-spacing:.12em;margin:10px 0}
+#tour-folio{font:13px var(--mono);color:#f5ca81;letter-spacing:.13em}
+#tour-line{font:clamp(15px,1.35vw,22px)/1.7 var(--serif);letter-spacing:.16em}
+.tour-panel:lang(en){max-width:33vw}
+.tour-panel:lang(en) #tour-title{font:italic 4.2vw Georgia,serif;letter-spacing:0}
+.tour-panel:lang(en) #tour-line{letter-spacing:0;font-family:Georgia,serif}
+.rubric{display:inline-block;margin-top:20px;font-size:15px;text-shadow:none}
+.tour-foot,.night-note{position:absolute;left:50%;bottom:max(var(--edge),env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;
+  width:min(92%,780px);font-size:14px;letter-spacing:.16em}
+.tour-controls{display:flex;align-items:center;gap:12px;justify-content:center}
+.tour-controls>button{font-size:24px}
+#tour-rail{flex:1;position:relative;display:flex;align-items:center}
+#tour-rail:before,#tour-rail i{content:"";position:absolute;height:1px;inset-inline:4.167%;background:#ceb88569;transform-origin:left}
+#tour-rail i{background:#ffeab4;box-shadow:0 0 6px #ffc15b}
+#tour-rail button{position:relative;flex:1;min-width:0}
+#tour-rail span{display:block;width:8px;aspect-ratio:1;background:#091325;border:1px solid #e7c57c;rotate:45deg}
+#tour-rail :is([aria-current],:hover,.past) span{background:#ffe5ab}
+#tour-rail [aria-current] span{width:12px;outline:1px solid #ffdb8b;outline-offset:4px;box-shadow:0 0 14px #ffc352}
+#tour-hint{font-size:13px;margin-top:5px;color:#ede3d6}
+
+#night-walk{cursor:none}
+#night-walk :is(.night-glass,.night-dust,.hidden-ink,.hand-lamp){position:absolute;pointer-events:none}
+.night-dust,.hidden-ink{inset:0}
+.night-glass{inset:-100% 0 0 -100%;contain:strict}
+.night-glass{background:radial-gradient(circle var(--radius) at center,#ffce732b 0%,#ffb24724 38%,#c8723224 60%,#091325ac 94%,#010715ec 157%)}
+.night-dust:before,.night-dust:after{content:"";position:absolute;inset:-70px;background-image:
+  radial-gradient(circle at 19% 25%,#ffdc8a 0 .8px,transparent 1.5px),
+  radial-gradient(circle at 66% 72%,#ffddb277 0 1.2px,transparent 2px),
+  radial-gradient(circle at 88% 5%,#ddeaffb0 0 .6px,transparent 1.3px);
+  background-size:159px 130px,271px 238px,133px 219px;animation:motes 16s linear infinite alternate}
+.night-dust:after{opacity:.62;background-size:245px 210px,148px 188px,188px 202px;animation-duration:11s;animation-direction:alternate-reverse}
+@keyframes motes{to{transform:translate3d(44px,-58px,0);opacity:.48}}
+#night-walk[data-still] .night-dust:before,#night-walk[data-still] .night-dust:after{animation:none}
+.hidden-ink{isolation:isolate;contain:layout paint}
+.encounter{position:absolute;opacity:0;translate:-50% -50%;width:calc(var(--radius)*.68);filter:drop-shadow(0 0 14px #ff952b99)}
+.encounter:nth-child(3){width:calc(var(--radius)*.55)}
+.encounter:last-child{writing-mode:vertical-rl;color:#fff2c5;letter-spacing:.06em;font:calc(var(--radius)*.18) var(--brush);width:auto;white-space:nowrap}
+.encounter .rubric{font-size:12px;margin-top:4px}
+.hand-lamp{top:0;left:0;width:0;height:0;color:#ffd98c}
+.hand-lamp:before{content:"";position:absolute;width:calc(var(--radius)*1.73);aspect-ratio:1;
+  translate:-50% -50%;border:1px solid #ffe2995e;border-radius:50%;box-shadow:0 0 42px #ffb54247,inset 0 0 25px #ffa43830}
+.hand-lamp i{position:absolute;left:calc(var(--radius)*.52);top:calc(var(--radius)*.52);width:20px;height:25px;border-block:3px solid #d69841;
+  background:radial-gradient(ellipse,#fff7cb,#ffad41 63%,#ce5724);border-radius:45%;box-shadow:0 0 14px 3px #ffa53377}
+.hand-lamp i:after{content:"";position:absolute;background:#ebac49;width:2px;height:9px;left:9px;bottom:-12px}
+.night-note{font-size:15px}
+.night-note div{display:flex;justify-content:center;gap:18px;margin-top:6px}
+.night-note div button{font-size:14px;position:relative;color:#b6c5df}
+.night-note div .seen:after{content:"";position:absolute;bottom:0;width:4px;height:4px;rotate:45deg;background:#df9c53}
+.night-note div button[aria-pressed=true]{color:#ffdf9d}
+#night-switch{margin-top:8px;font-size:14px}
+#eclipse canvas{position:absolute;inset:0;width:100%;height:100%}
+#eclipse canvas.corona{inset:0 auto auto 0;will-change:transform,opacity;pointer-events:none}
+#eclipse button{position:absolute;top:var(--edge);right:var(--side)}
+#eclipse [role=status]{position:absolute;left:50%;bottom:20%;translate:-50% 0;display:flex;align-items:center;gap:16px;
+  background:#081224ed;padding:14px 24px;white-space:nowrap;letter-spacing:.13em;border-block:1px solid #dab06794}
+#eclipse .rubric{margin:0;font-size:22px}
+@media(max-aspect-ratio:6/5){
+  .travel-town{background-image:linear-gradient(#020d23aa,transparent 44% 65%,#030819bb),url(/art/town-tall.webp)}
+  .tour-panel,.tour-panel:lang(en){top:12%;transform:none;left:5%;padding:12px;width:88%;max-width:none}
+  #tour-title{font-size:clamp(32px,8vw,54px);margin:4px 0}
+  .tour-panel:lang(en) #tour-title{font-size:30px}
+  #tour-line{font-size:15px;letter-spacing:.07em}
+  .tour-panel .rubric{position:absolute;top:14px;right:16%;font-size:12px}
+  .tour-controls{gap:0}
+  .tour-controls>button{min-width:36px}
+  .veil-head,.night-note{font-size:14px;letter-spacing:.08em}
+  #tour-rail [aria-current] span{width:9px;outline-offset:3px}
+  #tour-hint{font-size:12px}
+}
+@media(max-height:690px){
+  .night-note{bottom:6px}
+  #night-switch,.night-note div{margin:0}
+  .night-note div button{min-height:36px}
+}
+@media(max-height:530px) and (orientation:landscape){
+  .veil-head{top:4px}.tour-foot{bottom:4px}
+  .night-note{bottom:2px}.night-note div{gap:8px}
+  #night-switch{position:absolute;right:0;bottom:0}
+  .night-note p{font-size:13px}
+  .tour-panel{padding:14px;left:4%}
+  .tour-panel .rubric{margin-top:5px}
+  #tour-title{font-size:34px}
+  .encounter:last-child{font-size:14px}
+}
+
+/* 位移只作用于当前底片，停靠和退出均撤销。字形动画结束后由默认样式接管。 */
+#stage[data-travelling][data-world=visual] #mountains{opacity:1!important}
+#stage[data-travelling][data-world] #micro:not([hidden]),
+#stage[data-travelling][data-world=visual] #mountains,
+#stage[data-travelling]~#journey .tour-panel,
+#stage[data-travelling]~#journey #tour-rail i{will-change:transform}
+.tour-valley{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#stage:is([data-writing],[data-travelling],[data-eclipsed],[data-light-moving]) :is(.vista *,.still-life *,#keeper *,#shower i,.summer-town *),
+#stage[data-crossing] :is(#keeper *,#shower i){animation-play-state:paused!important}
+#stage[data-eclipsed]{will-change:transform,opacity}

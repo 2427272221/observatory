@@ -73,7 +73,14 @@ function roof(c:Ink,x:number,y:number,r:number,tower:boolean,lit:boolean){
   c.restore();
 }
 
+// 普通入境可同步完成。巡游在空闲帧依次铺夜空、远岸、灯楼、水面和屋舍。
 export function town(p:Plate):Scene {
+  const job=townLayers(p);
+  let part=job.next();
+  while(!part.done)part=job.next();
+  return part.value;
+}
+export function* townLayers(p:Plate):Generator<void,Scene> {
   const {w,h,unit,light}=p;
   const c=p.paper;
   const narrow=w/h<.87,rng=random(8763),scale=Math.min(w/9.2,h/6.6);
@@ -107,6 +114,7 @@ export function town(p:Plate):Scene {
     if(i%12===0)dot(c,2.3*R*u,2.3*R*v,1.55*unit,'#ffdaa7');
   }
   c.restore();
+  yield;
   mountains(p);
   halo(c,w*.468,h*.545,w*.285,'#ffa4554f',.19*h/w);
   // 远岸灯火沿着山路聚散，不能点击。
@@ -120,6 +128,7 @@ export function town(p:Plate):Scene {
       if(rng()<.11)lamp(x,y,r);
     }
   }
+  yield;
   // 观星楼独占一座山脊，楼顶浑仪对准天幕刻弧。
   c.beginPath();c.moveTo(towerX-R*3.3,ground+h*.109);
   for(let i=-70;i<=70;i++){
@@ -155,6 +164,7 @@ export function town(p:Plate):Scene {
     c.lineWidth=1.08;c.strokeStyle='#ffcf7c';c.stroke();
   }
   lantern(towerX,ground-R*1.201);
+  yield;
   // 弯曲的水巷把密处的灯和前景倒影隔开。
   const river=(t:number)=>w*(.506-.071*Math.sin(t*6.13)+.054*t);
   const radius=(t:number)=>w*(.012+.207*t**1.43);
@@ -195,6 +205,7 @@ export function town(p:Plate):Scene {
     if(mark)lantern(x+r*.59,y+r*.32);
   }
   for(let row=0;row<9;row++){
+    if(row%3===0)yield;
     const t=.018+row**1.39*.052;
     const r=scale*(.067+.056*row);
     for(const side of [-1,1]){
@@ -206,6 +217,7 @@ export function town(p:Plate):Scene {
       }
     }
   }
+  yield;
   // 拱桥和它的灯影。只在桥洞外铺石，保留水面。
   const t=.415,bx=river(t),by=level(t),br=radius(t)*1.28;
   c.save();c.translate(bx,by);c.scale(1,Math.min(.58,h/w*.71));

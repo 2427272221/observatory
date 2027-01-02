@@ -4,15 +4,18 @@ import {appendFileSync,closeSync,mkdirSync,openSync,readFileSync,writeFileSync} 
 import {createHash} from 'node:crypto';
 import {cpus,freemem} from 'node:os';
 import assert from 'node:assert/strict';
-const [name,...steps]=process.argv.slice(2);
+const fifth=process.argv[2]==='--fifth';
+const [name,...steps]=process.argv.slice(fifth?3:2);
 assert.match(name,/^[a-zA-Z0-9_-]+$/);
-const root='artifacts/batch4/'+name;
-mkdirSync('artifacts/batch4',{recursive:true});mkdirSync(root);
+const folder=fifth?'artifacts/batch5':'artifacts/batch4';
+const root=folder+'/'+name;
+mkdirSync(folder,{recursive:true});mkdirSync(root);
 const env={...process.env,ASTRO_TELEMETRY_DISABLED:'1'};
 for(const key of ['GARDEN','DAYLIGHT','THIRD','FOURTH','BEAST','COLLECTION','WATCH','READING','WORLD']){
   env[key+'_CAPTURE']=root+'/'+key.toLowerCase();
 }
 env.SKY_REPORT=root+'/sky';
+if(fifth)env.FIFTH_CAPTURE=root+'/fifth';
 const log=line=>{const msg=new Date().toISOString()+' '+line;console.log(msg);appendFileSync(root+'/run.log',msg+'\n')};
 const dist=()=>createHash('sha256').update(readFileSync('dist/sw.js')).digest('hex');
 function run(step){
@@ -61,7 +64,7 @@ function measure(){
     const a=scenes.filter(r=>r.group===g);return g+' '+a.filter(r=>r.fps>=59).length+'/'+a.length;
   });
   writeFileSync(root+'/performance.json',JSON.stringify({...summary,passed,groups,rows},null,2));
-  const lines=['# 观星台 · 批四原生帧率 · '+name,'',
+  const lines=['# 观星台 · '+(fifth?'批五':'批四')+'原生帧率 · '+name,'',
     '**'+passed+'/48** 达到 59 FPS。'+groups.join('，')+'。'+(passed>=44?'达到整轮目标。':'未达到整轮目标。'),
     '',begin+' 至 '+end+'。Chrome '+summary.chrome+'，'+summary.cpu+'，'+summary.cores+' 逻辑核。',
     '','桌面 1440 × 900 @1x，触屏模拟 390 × 844 @2x。每项原生 rAF 连续至少 5 秒，不录屏，不抛弃慢帧。四项空白对照单列。忙碌率来自窗口前后系统累计 CPU 时间，含浏览器。每组仍以单项全部过线为成功。三个命令依次通过情况为 '+codes.join(' / ')+'。',

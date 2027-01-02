@@ -31,6 +31,11 @@ time{font:13px Consolas,monospace;letter-spacing:.09em}
 .prose a{border-bottom:1px solid var(--line)}
 .prose figure,.prose img,.zoom{width:100%;height:auto;display:block;margin:0}
 .prose figure{margin-inline:auto}
+@media screen and (prefers-reduced-motion:no-preference){
+  #return svg{transition:translate .18s}
+  html:not([data-paper]) .depth-print{overflow:hidden}
+  html:not([data-paper]) .depth-print img{transform:translateY(var(--shift-y,0%)) scale(1.08)}
+}
 .prose figcaption{padding:12px 0 0}
 .prose figcaption span,.citation span{display:block;font-size:.9em}
 .prose .citation{font-size:15px;color:#b9c7da}

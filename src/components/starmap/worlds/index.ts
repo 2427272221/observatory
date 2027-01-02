@@ -1,6 +1,6 @@
 import type { Id, Pair } from '../catalog';
 import { clamp, tau, type Frame } from '../math';
-import { plate, type Scene } from './ink';
+import { canvas,plate, type Scene } from './ink';
 import { lights } from './light';
 import { circuit } from './circuit';
 import { nebula } from './nebula';
@@ -8,7 +8,7 @@ import { film } from './film';
 import type {Playback} from '../player';
 import { vinylPlanet } from './vinyl';
 import { scrollPlates } from './scrolls';
-import { town } from './town';
+import { town, townLayers } from './town';
 import { earth } from './earth';
 
 const artists={make:circuit,research:nebula,image:film,sound:vinylPlanet,text:scrollPlates,life:town,far:earth};
@@ -117,48 +117,81 @@ export function worlds(attachRoof:()=>void,playback:(still:boolean)=>Playback){
     for(const [i,color] of ['#030817','#0d1c3a','#132a48','#020b18'].entries())gradient.addColorStop(i/3,color);
     c.fillStyle=gradient;c.fillRect(0,0,w,h);
   }
-  function layout(f:Frame){
-    pressed=undefined;frozen=false;
-    lastScale=NaN;width=f.w;height=f.h;
-    live??=lights();
-    const {layer,pen}=live;
+  // 保留原尺寸底图和灯光的独立快照。只在巡游打开时缓存，退出或换尺寸即释放。
+  type Artwork={layers:HTMLCanvasElement[];scene:Scene};
+  const album=new Map<World,Artwork&{glow:HTMLCanvasElement}>();
+  let townJob:Generator<void,Artwork>|undefined;
+  function* prepareTown({w,h}:Frame):Generator<void,Artwork>{
+    const p=plate(w,h,(live??=lights()).pen,true);
+    const scene=yield* townLayers(p);
+    return {layers:[p.paper.canvas],scene};
+  }
+  function createArt(id:World,f:Frame):Artwork{
+    const {w,h}=f,{pen}=live??=lights();
     if(id==='text'){
       ticket++;
-      let sheets=matchRolls(width,height);
+      let sheets=matchRolls(w,h);
       if(!sheets){
-        const p=plate(width,height,pen,true),job=scrollPlates(p);
+        const p=plate(w,h,pen,true),job=scrollPlates(p);
         let piece=job.next();
         while(!piece.done)piece=job.next();
         sheets=piece.value;
-        rolls={w:width,h:height,ratio:p.ratio,art:sheets};
+        rolls={w,h,ratio:p.ratio,art:sheets};
       }
-      scene=sheets.open();
-      art.replaceChildren(...sheets.layers,layer);
-    }else if(id==='image'){
-      const cached=preloadFilm(f);
-      scene=cached.scene;
-      art.replaceChildren(cached.base,layer);
-    }else if(id==='far'){
-      const ratio=Math.min(devicePixelRatio,2);
-      const cached=farFrame&&farFrame.w===width&&farFrame.h===height&&farFrame.ratio===ratio;
-      if(cached){
-        scene=farFrame!.scene;
-        art.replaceChildren(farFrame!.base,layer);
-      }else{
-        const placeholder=farPlaceholder(f);
-        scene=placeholder.scene;
-        art.replaceChildren(placeholder.base,layer);
-        void preloadFar(f);
-      }
-    }else{
-      const p=plate(width,height,pen,id==='life');
-      art.replaceChildren(p.paper.canvas,layer);
-      scene=id==='sound'?vinylPlanet(p,playback):artists[id](p) as Scene;
-      if(id==='life')attachRoof();
+      return {layers:sheets.layers,scene:sheets.open()};
     }
-    const base=art.firstElementChild as HTMLCanvasElement;
+    if(id==='image'||id==='far'){
+      const cached=id==='image'?preloadFilm(f):
+        farFrame?.w===w&&farFrame.h===h&&farFrame.ratio===Math.min(devicePixelRatio,2)?farFrame:undefined;
+      if(!cached)void preloadFar(f);
+      const frame=cached??farPlaceholder(f);
+      return {layers:[frame.base],scene:frame.scene};
+    }
+    const p=plate(w,h,pen,id==='life');
+    return {layers:[p.paper.canvas],scene:id==='sound'?vinylPlanet(p,playback):artists[id](p)};
+  }
+  function fit(base:HTMLCanvasElement){
+    const {layer}=live!;
     if(layer.width!==base.width)layer.width=base.width;
     if(layer.height!==base.height)layer.height=base.height;
+    return layer;
+  }
+  function prepare(id:World,f:Frame){
+    const previous=album.get(id);
+    if(previous&&(id!=='far'||!farFrame||previous.scene===farFrame.scene))return previous;
+    let entry:Artwork;
+    if(id==='life'&&townJob){
+      let step=townJob.next();
+      while(!step.done)step=townJob.next();
+      entry=step.value;townJob=undefined;
+    }else entry=createArt(id,f);
+    return snapshot(id,entry,f);
+  }
+  function snapshot(id:World,entry:Artwork,f:Frame){
+    const layer=fit(entry.layers[0]);
+    // 借用已编译的灯光程序，只提交一次静帧。卷轴仍用原来的五幅高分辨率绢本。
+    entry.scene.draw(f.time,[-400,-400],true,-1,1);
+    const glow=canvas(layer.width,layer.height,1);
+    glow.getContext('2d')!.drawImage(layer,0,0);
+    const ready={...entry,glow};
+    album.set(id,ready);
+    return ready;
+  }
+  function preview(id:World,f:Frame){
+    const entry=prepare(id,f);
+    art.replaceChildren(...entry.layers,entry.glow);
+    if(id==='life')attachRoof();
+    art.style.transform=entry.scene.drift?'scale(1.024)':'';
+    root.style.opacity='1';root.hidden=false;root.inert=true;
+  }
+  function layout(f:Frame){
+    pressed=undefined;frozen=false;
+    lastScale=NaN;width=f.w;height=f.h;
+    const cached=album.get(id);
+    const entry=cached&&(id!=='far'||!farFrame||cached.scene===farFrame.scene)?cached:createArt(id,f);
+    scene=entry.scene;
+    art.replaceChildren(...entry.layers,fit(entry.layers[0]));
+    if(id==='life')attachRoof();
     pins.dataset.world=id;
   }
   function paginate(page:number){
@@ -224,7 +257,19 @@ export function worlds(attachRoof:()=>void,playback:(still:boolean)=>Playback){
   }
   art.onlostpointercapture=art.onpointercancel=release;
   return {
-    preloadFilm,warmText,
+    preloadFilm,warmText,preview,
+    prepare(id:World,f:Frame){
+      if(scene)return true;
+      if(id==='text'&&!matchRolls(f.w,f.h)||id==='far'&&farPending)return false;
+      if(id==='life'&&!album.has(id)){
+        townJob??=prepareTown(f);
+        const part=townJob.next();
+        if(!part.done)return false;
+        snapshot(id,part.value,f);townJob=undefined;return true;
+      }
+      prepare(id,f);return true;
+    },
+    releaseTour(){album.clear();townJob=undefined},
     start(target:World,items:Entry[],f:Frame){
       id=target;entries=items;
       layout(f);

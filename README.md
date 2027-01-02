@@ -18,6 +18,42 @@ npm run dev
 - `npm run verify` 运行交互与内容验收
 - `npm run new -- <constellation> <title>` 新建一条内容
 
+## 批五 · 长卷与提灯
+
+星图底部新增「巡游」和「夜游」。也可以在命令面板查找巡游、提灯夜游和缎带画廊。
+
+- 巡游从星图俯入小镇，经生活、造物、研究、视觉、影像、声音、文字和远方抵达驿站，再回望星图。滚轮、上下或横向滑动控制镜头，反向可折返。点选星轨、方向键、Page Up / Down、Home / End 均可选章。Esc 或「退出」回到星图。沿途只看景，进入普通八境才记访问章。
+- 打开图鉴，用「缎带」和「九宫格」切换。拖行、滚轮或方向键循环翻阅公开篇目。点卡片或聚焦后按回车进入文章。两篇无配图的诗采用对应的星座小图。内容和占位标识随公开集合更新。
+- 在星图或小镇点「夜游」，移动指针或触摸照亮守夜人、猫、灯笼和题字。也可以用方向键移灯或按下方名字定位。切换场景后收灯会返回出发位置。
+- 试试在星图连叩月亮五次。月食后打开「图鉴 → 集星册」查看吞星印，首次日期只存在当前浏览器。存储不可写时仅当前页有效。
+- 八境题字与当季题诗逐字入场。普通文档层的纵向滚轮使用加权缓动，原有星图缩放、触屏原生滚动和锚点不变。阅读配图可点开看原幅。系统减弱动态时巡游改为选章直达，题字、题诗和印章直显，取消滚轮缓动、磁吸和图片视差。声音仍须主动开启。
+
+## 批五 · 本地复验
+
+使用新的目录名，从本地构建开始串行执行。Chrome 手机端为触屏模拟。录屏需本机 FFmpeg、FFprobe。
+
+```bash
+npm run batch:five -- sample01 check build templates verify:fifth verify:layout verify:fourth verify:third verify:daylight verify:garden verify:wall verify verify:radio measure measure:fifth record:fifth review:fifth
+```
+
+输出在 `artifacts/batch5/sample01/`。检查 `run.log` 各项退出状态。原三组 48 个非对照场景与四项空白对照见 `performance.md`，单场 5 秒、至少 59 FPS，保留原有独立 3B 三秒断言。批五附加的 12 个交互窗口见 `fifth/fps.md`，巡游连续 9.5 秒穿过全程，其余各 5 秒。采样期间不得录屏或并行跑另一组浏览器测试。保留整轮原始数据，不跨轮拼场次。
+
+打开 `fifth/index.html` 查看双端各 18 章和对应合成帧。播放器初始静音，取消静音可听到页面的报幕与曲目。原始音频为立体声 PCM，MP4 使用 AAC。编码帧率不参与原生性能判断。
+
+### 批五性能复核
+
+用未使用过的目录名串行执行。下列命令在原批次工具外增加主机采样，每 5 秒记录 CPU 忙碌率和可用内存到 `artifacts/batch5/perf01-host.jsonl`。各场原始时间戳、窗口内负载、59 FPS 断言和两组分母沿用上面的规则。
+
+```bash
+npm run perf:five -- perf01 check build verify:motion verify:fifth verify measure measure:fifth record:motion profile:fifth
+```
+
+在 `artifacts/batch5/perf01/` 下查阅 `run.log`、`performance.md` 和 `fifth/fps.md`。完整保留原 48 场和批五 12 项的每次测量。批五目标为至少 10 项达标，原脚本对任一未过线项仍返回非零。
+
+- `verify:motion` 额外检查巡游移动时的 WebGL 提交、停靠恢复、旋屏与中断回收，覆盖缎带、提灯和吞星。
+- `record:motion` 分端实录巡游和缎带，生成无声双章预览 `fifth/motion/index.html`。实收帧间隔、视频哈希和解码画面与合成帧的差异见 `review.json`。
+- `profile:fifth` 在录屏结束后单独记录 `fifth/profile/cost.json`。含开发者工具探针的 14 个诊断窗口包括两次生活境题字，均不进入正式分母。各项耗时以毫秒每帧计，布局次数为窗口总数，栅格任务可跨线程重叠。
+
 ## 批四 · 访客指南
 
 - 进入星图索引，按「中 / EN」切换题字，也可用 Alt+L。八境名称、题诗和索引跟随切换，保留本机选择。题诗按 24 节气换景，正文保留原文。方向键和 Home、End 可在索引中选境。Enter 进入，Esc 返回，Tab 从返回键依次走到文章和观测手记。连星可用方向键选择、Enter 或空格落点、Tab 到命名键。页首 Tab 提供跳到小镇或正文的链接。

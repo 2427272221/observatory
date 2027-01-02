@@ -97,6 +97,7 @@ const alt = source?.alt || title;
   </dialog>
   <Commands/>
   <script>
+    import {ordinaryMotion} from '../components/starmap/motion';
     const key='observatory:reading:v1';
     const paper=document.documentElement,mode=document.getElementById('read-mode')!;
     const sizes=[...document.querySelectorAll<HTMLButtonElement>('#read-size button')];
@@ -123,7 +124,7 @@ const alt = source?.alt || title;
       if (img.closest('a,button')) continue;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'zoom';
+      button.className = 'zoom depth-print';
       button.setAttribute('aria-label','放大图片 '+img.alt);
       img.before(button);
       button.append(img);
@@ -133,6 +134,7 @@ const alt = source?.alt || title;
         viewer.showModal();
       };
     }
+    ordinaryMotion();
     viewer.onclick = () => viewer.close();
     document.addEventListener('keydown', e=>{
       if (e.key==='Escape' && !viewer.open && !e.defaultPrevented) document.getElementById('return')!.click();

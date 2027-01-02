@@ -12,8 +12,10 @@ import {tracks} from '../src/components/starmap/music.ts';
 
 import {controls,dest} from './third-visit.mjs';
 import {fourthTour} from './fourth-tour.mjs';
+import {fifthTour} from './fifth-tour.mjs';
+const fifth=process.argv.includes('--fifth');
 const fourth=process.argv.includes('--fourth');
-const out=fourth?(process.env.FOURTH_CAPTURE||'artifacts/batch4/local'):dest;
+const out=fifth?(process.env.FIFTH_CAPTURE||'artifacts/batch5/local'):fourth?(process.env.FOURTH_CAPTURE||'artifacts/batch4/local'):dest;
 const raw=out+'/capture';
 mkdirSync(raw,{recursive:true});
 mkdirSync(out+'/screenshots',{recursive:true});
@@ -45,8 +47,11 @@ async function record(phone){
     for(let i=0;frames.length===count&&i<200;i++)await wait(50);
     assert.ok(frames.length>count);
   }
+  let matchFrames;
   try{
-    if(fourth){
+    if(fifth){
+      matchFrames=await fifthTour(v,{cd,capture,mark,info,elapsed,frames,scenes,windows});
+    }else if(fourth){
       await fourthTour(v,{cd,capture,mark,info,elapsed,frames,scenes,windows});
     }else{
     await p.goto(url+'#stage');await ready();await set('2027-01-01T20:16:00+08:00');await period('night');
@@ -141,6 +146,7 @@ async function record(phone){
     info.codec=audio.codec;
     info.delayMs=Math.round((audio.at-frames[0].time)*1000);
     info.duration=end-frames[0].time;info.frames=frames.length;
+    if(matchFrames)await matchFrames();
     info.capture=scenes.map(({id,seconds,frame},i)=>{
       const stop=scenes[i+1]?.seconds??info.duration;
       const screenshot='screenshots/'+name+'-'+String(i+1).padStart(2,'0')+'-'+id+'.jpg';
@@ -153,7 +159,7 @@ async function record(phone){
     });
     save();
     encode(raw,name,frames,end,scenes);frames.length=0;
-    mux(info,out,8);
+    mux(info,out,fifth?18:8);
     assert.deepEqual(info.capture.filter(s=>!s.frames),[]);
     assert.deepEqual(errors,[]);
     info.passed=true;

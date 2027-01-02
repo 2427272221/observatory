@@ -5,6 +5,9 @@ import StarChart from './StarChart.astro';
 import {directions, type Direction} from '../starmap/compass';
 import {patterns, terms} from '../starmap/catalog';
 import beasts from '../starmap/beasts.json';
+import {hrefFor,patternFor,dateOf,type Star} from '../../lib/stars';
+interface Props {stars:Star[]}
+const {stars}=Astro.props;
 
 const wall = ['east','south','west','north'] as const;
 const numbers = ['一','二','三','四','五','六','七','八'];
@@ -15,7 +18,8 @@ const places:Record<Direction,number[]>={east:[1,2],south:[3,6],west:[9,8],north
   <div class="collection-inner">
     <div class="book-head">
       <div class="book-tabs" role="group" aria-label="切换图鉴与集星册">
-        <button id="view-wall" aria-pressed="true">图鉴</button>
+        <button id="view-wall" aria-label="图鉴九宫格" aria-pressed="true">图鉴</button>
+        {stars.length>0&&<button id="view-ribbon" aria-pressed="false">缎带</button>}
         <button id="view-book" aria-pressed="false">集星册</button>
       </div>
       <button class="square" id="collection-close" aria-label="关闭图鉴与集星册" autofocus><Icon name="close"/></button>
@@ -49,6 +53,33 @@ const places:Record<Direction,number[]>={east:[1,2],south:[3,6],west:[9,8],north
           <span>二十四节气</span><small id="term-count"></small>
         </button>
       </div>
+      <section id="ribbon" aria-label="缎带画廊" hidden>
+        <div class="silk">
+          <svg class="silk-thread" viewBox="0 0 1000 300" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <path d="M-20 34 Q500 282 1020 34 M-20 177 Q500 425 1020 177"/>
+            <path stroke-dasharray="1 6" d="M-20 22 Q500 270 1020 22 M-20 189 Q500 437 1020 189"/>
+          </svg>
+          {stars.map(({data},i)=>{
+            const cover=typeof data.cover==='string'?data.cover:data.cover?.src;
+            return <a class="silk-card" href={hrefFor(stars[i])} draggable="false" tabindex="-1">
+              <span class="silk-print" data-cover={cover||undefined}>
+                {!cover&&<StarChart pattern={patternFor(data.constellation)} stars={[stars[i]]}/>}
+              </span>
+              <span class="silk-caption">
+                <small><span data-inscription={data.constellation}>{patternFor(data.constellation).name}</span>　{dateOf(stars[i]).replaceAll('-','.')}</small>
+                <strong>{data.title}</strong>
+                {data.notice&&<small class="notice">{data.notice}</small>}
+              </span>
+            </a>
+          })}
+        </div>
+        <div class="silk-nav">
+          <button id="silk-prev" aria-label="上一篇">←</button>
+          <span id="silk-position" role="status"></span>
+          <button id="silk-next" aria-label="下一篇">→</button>
+        </div>
+        <p class="book-note">拖动、滚轮或方向键翻阅 · 点选入卷</p>
+      </section>
       <section id="mansion-leaf" hidden>
         <ul>
           {Array.from({length:7},()=><li><span class="unlit" aria-hidden="true"></span><b></b><small>未亮</small></li>)}
@@ -70,6 +101,7 @@ const places:Record<Direction,number[]>={east:[1,2],south:[3,6],west:[9,8],north
         <p class="book-note">仅在节气当日可盖印 · 按设备当地日期</p>
       </section>
       <section id="album" hidden>
+        <div id="eclipse-mark" hidden><b>吞星</b>月食留印 <time></time></div>
         <p class="book-note" id="last-visit" hidden></p>
         <div class="tour">
           <h3>已访世界 <span id="world-count"></span></h3>
